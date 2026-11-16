@@ -68,20 +68,20 @@
         <header class="upload-hero">
           <div class="upload-crest" aria-hidden="true">
             <img
-              src="assets/aistudio/Quizzard_Icon_2x_transparent_86cfc32a.png"
-              data-file-fallback="public/assets/aistudio/Quizzard_Icon_2x_transparent_86cfc32a.png"
+              src="assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
               alt=""
               class="upload-crest-img logo-for-light"
-              width="56"
-              height="56"
+              width="240"
+              height="90"
             />
             <img
-              src="assets/aistudio/Quizzard_Icon_1x_transparent_ef4b3154.png"
-              data-file-fallback="public/assets/aistudio/Quizzard_Icon_1x_transparent_ef4b3154.png"
+              src="assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
               alt=""
-              class="upload-crest-img upload-crest-img-dark logo-for-dark"
-              width="56"
-              height="56"
+              class="upload-crest-img logo-for-dark"
+              width="240"
+              height="90"
             />
           </div>
           <h1 id="upload-heading" class="hero-title" data-i18n="quiz_hero_title">Turn any CSV into a timed quiz</h1>
@@ -526,13 +526,82 @@
               <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false" data-i18n="lang_sq">Shqip</button>
             </div>
           </div>
-          <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
-              <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
-            </svg>
-            <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
-          </button>
+          <div class="modal-toolbar-actions">
+            <div class="agent-dropdown" id="agent-dropdown">
+              <button
+                type="button"
+                id="agent-dropdown-btn"
+                class="btn btn-secondary btn-sm agent-dropdown-btn"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="agent-dropdown-menu"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3L14.3 8.7L20 11L14.3 13.3L12 19L9.7 13.3L4 11L9.7 8.7L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+                </svg>
+                <span data-i18n="suggested_ai">Suggested AI</span>
+                <svg class="agent-dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <div id="agent-dropdown-menu" class="agent-dropdown-menu is-hidden" role="menu" hidden>
+                <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
+                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2V22M3.34 7L20.66 17M20.66 7L3.34 17M5.5 3.5L18.5 20.5M18.5 3.5L5.5 20.5" stroke="#D97757" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                  <span class="agent-menu-name">Claude</span>
+                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+                <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
+                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3.5C9.5 3.5 7.5 5.4 7.5 7.8C5.2 8.3 3.5 10.3 3.5 12.7C3.5 15.1 5.1 17.1 7.3 17.6C7.9 19.6 9.8 21 12 21C14.5 21 16.5 19.1 16.5 16.7C18.8 16.2 20.5 14.2 20.5 11.8C20.5 9.4 18.9 7.4 16.7 6.9C16.1 4.9 14.2 3.5 12 3.5Z" stroke="#10A37F" stroke-width="1.8" stroke-linejoin="round" />
+                    <circle cx="12" cy="12" r="2.6" stroke="#10A37F" stroke-width="1.6" />
+                  </svg>
+                  <span class="agent-menu-name">ChatGPT</span>
+                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+                <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
+                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2C12.9 7.4 16.6 11.1 22 12C16.6 12.9 12.9 16.6 12 22C11.1 16.6 7.4 12.9 2 12C7.4 11.1 11.1 7.4 12 2Z" fill="#4285F4" />
+                  </svg>
+                  <span class="agent-menu-name">Gemini</span>
+                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+                <a href="https://grok.com/" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
+                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" />
+                    <path d="M6.5 17.5L17.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                  </svg>
+                  <span class="agent-menu-name">Grok</span>
+                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+                <a href="https://www.perplexity.ai/" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
+                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2.5V21.5M5 6.5L12 11.5L19 6.5M5 17.5L12 12.5L19 17.5M5 6.5V17.5M19 6.5V17.5" stroke="#20808D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span class="agent-menu-name">Perplexity</span>
+                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+            <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+                <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
+            </button>
+          </div>
         </div>
 
         <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>

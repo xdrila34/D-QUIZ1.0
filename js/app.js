@@ -424,7 +424,29 @@
     }
   }
 
+  function initContentProtection() {
+    var imgs = document.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      imgs[i].setAttribute('draggable', 'false');
+    }
+
+    document.addEventListener('dragstart', function (event) {
+      var target = event.target;
+      if (target && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+        event.preventDefault();
+      }
+    });
+
+    document.addEventListener('contextmenu', function (event) {
+      var target = event.target;
+      if (!target || (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA')) {
+        event.preventDefault();
+      }
+    });
+  }
+
   function initApp() {
+    initContentProtection();
     resolveAssetFallbacks();
     if (app.I18n) {
       app.I18n.init();

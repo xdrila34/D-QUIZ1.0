@@ -100,6 +100,7 @@
       download_sample_link: 'Download Sample CSV',
       copy_prompt: 'Copy Prompt',
       copied_prompt: 'Copied \u2713',
+      suggested_ai: 'Suggested AI',
       modal_lang_label: 'Language',
       modal_prompt_title_home: 'AI CSV Prompt Generator',
       modal_prompt_desc_home:
@@ -345,6 +346,7 @@
       download_sample_link: 'Shkarko Shembull CSV',
       copy_prompt: 'Kopjo Prompt-in',
       copied_prompt: 'U kopjua \u2713',
+      suggested_ai: 'AI t\u00eb sugjeruara',
       modal_lang_label: 'Gjuha',
       modal_prompt_title_home: 'Gjeneruesi i AI CSV Prompt',
       modal_prompt_desc_home:

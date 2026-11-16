@@ -163,12 +163,57 @@
       });
     }
 
+    var agentDropdown = app.UI.byId('agent-dropdown');
+    var agentBtn = app.UI.byId('agent-dropdown-btn');
+    var agentMenu = app.UI.byId('agent-dropdown-menu');
+
+    function setAgentMenuOpen(open) {
+      if (!agentBtn || !agentMenu) {
+        return;
+      }
+      agentBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        agentMenu.hidden = false;
+        agentMenu.classList.remove('is-hidden');
+      } else {
+        agentMenu.classList.add('is-hidden');
+        agentMenu.hidden = true;
+      }
+    }
+
+    if (agentBtn && agentMenu) {
+      agentBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        var isOpen = agentBtn.getAttribute('aria-expanded') === 'true';
+        setAgentMenuOpen(!isOpen);
+      });
+
+      agentMenu.addEventListener('click', function (event) {
+        var item = event.target.closest('.agent-menu-item');
+        if (!item) {
+          return;
+        }
+        copyPrompt();
+        setAgentMenuOpen(false);
+      });
+
+      document.addEventListener('click', function (event) {
+        if (agentDropdown && !agentDropdown.contains(event.target)) {
+          setAgentMenuOpen(false);
+        }
+      });
+    }
+
     if (promptCloseBtn) {
-      promptCloseBtn.addEventListener('click', closePromptModal);
+      promptCloseBtn.addEventListener('click', function () {
+        setAgentMenuOpen(false);
+        closePromptModal();
+      });
     }
     if (promptModal) {
       promptModal.addEventListener('click', function (event) {
         if (event.target === promptModal) {
+          setAgentMenuOpen(false);
           closePromptModal();
         }
       });
@@ -215,6 +260,12 @@
       if (event.key !== 'Escape') {
         return;
       }
+      if (agentBtn && agentBtn.getAttribute('aria-expanded') === 'true') {
+        event.preventDefault();
+        setAgentMenuOpen(false);
+        agentBtn.focus();
+        return;
+      }
       if (isConfirmOpen()) {
         event.preventDefault();
         closeConfirm();
@@ -258,6 +309,13 @@
     var modal = app.UI.byId('ai-prompt-modal');
     if (!modal) {
       return;
+    }
+    var agentBtn = app.UI.byId('agent-dropdown-btn');
+    var agentMenu = app.UI.byId('agent-dropdown-menu');
+    if (agentBtn && agentMenu) {
+      agentBtn.setAttribute('aria-expanded', 'false');
+      agentMenu.classList.add('is-hidden');
+      agentMenu.hidden = true;
     }
     modal.classList.add('is-hidden');
     modal.hidden = true;
