@@ -47,7 +47,7 @@
 
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="index.html" class="nav-link is-active" aria-current="page" data-i18n="nav_home">Home</a>
-        <a href="#tutorial" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="tutorial.html" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
         <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
         <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
       </nav>
@@ -87,7 +87,7 @@
             <a href="flashcards.html" class="btn btn-secondary btn-lg home-cta-link" data-i18n="home_study_fc">
               Study Flashcards
             </a>
-            <a href="#tutorial" class="link-action home-tutorial-jump" data-i18n="home_how_to_use">
+            <a href="tutorial.html" class="link-action home-tutorial-jump" data-i18n="home_how_to_use">
               How to use (Tutorial)
             </a>
           </div>
@@ -172,88 +172,87 @@
       </section>
 
       <!-- =========================================================
-           TUTORIAL SECTION: HOW TO USE THE WEBSITE
+           CONTACT / REPORT AN ERROR (Formspree Basic HTML POST)
            ========================================================= -->
-      <section id="tutorial" class="home-section tutorial-section" aria-labelledby="tutorial-heading">
+      <section id="contact" class="home-section tutorial-section contact-section" aria-labelledby="contact-heading">
         <div class="home-section-header">
-          <h2 id="tutorial-heading" class="home-section-title" data-i18n="tut_title">How to Use This Website</h2>
-          <p class="home-section-desc" data-i18n="tut_desc">
-            Follow these four steps to create a study CSV from your notes or PDF slides and launch a session.
+          <h2 id="contact-heading" class="home-section-title" data-i18n="contact_title">Encountered an error? Let me know</h2>
+          <p class="home-section-desc" data-i18n="contact_desc">
+            If you spot a bug, a CSV validation issue, or anything broken while studying, send a quick message below and I will look into it.
           </p>
         </div>
 
-        <div class="tutorial-steps-grid">
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s1_num">Step 01</span>
-            <h3 class="tutorial-step-title" data-i18n="tut_s1_title">Generate or prepare your CSV</h3>
-            <p class="tutorial-step-text" data-i18n="tut_s1_text">
-              Click AI Prompt in the navigation bar, choose Quiz or Flashcards and English or Shqip, then copy the prompt into an AI assistant with your lecture PDF to generate a downloadable .csv file.
-            </p>
-          </article>
+        <div class="card contact-card">
+          <div id="contact-error" class="contact-banner contact-banner-error is-hidden" role="alert" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M12 8V13M12 16.5V16.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span id="contact-error-text" data-i18n="contact_error_generic">Something went wrong while sending your message. Please try again.</span>
+          </div>
 
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s2_num">Step 02</span>
-            <h3 class="tutorial-step-title" data-i18n="tut_s2_title">Choose Quiz or Flashcards</h3>
-            <p class="tutorial-step-text" data-i18n="tut_s2_text">
-              Open Quiz for timed exam practice or Flashcards for self-paced memorization. Flashcards automatically accepts both 3-column flashcard CSVs and 7-column Quiz CSVs.
-            </p>
-          </article>
+          <form
+            id="contact-form"
+            class="contact-form"
+            action="https://formspree.io/f/mqpqprrn"
+            method="POST"
+            novalidate
+          >
+            <input type="hidden" name="_subject" value="QUIZZARD by D.L — Error Report" />
+            <input type="text" name="_gotcha" class="contact-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s3_num">Step 03</span>
-            <h3 class="tutorial-step-title" data-i18n="tut_s3_title">Upload and validate instantly</h3>
-            <p class="tutorial-step-text" data-i18n="tut_s3_text">
-              Drag and drop your .csv file into the upload box or click Browse file. The validator checks headers, UTF-8 encoding, and row formatting up to 50 items.
-            </p>
-          </article>
-
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s4_num">Step 04</span>
-            <h3 class="tutorial-step-title" data-i18n="tut_s4_title">Practice, track &amp; review</h3>
-            <p class="tutorial-step-text" data-i18n="tut_s4_text">
-              Click Ready – Start Quiz or Ready – Start Studying. Answer with clicks or keyboard shortcuts, then review your score breakdown, explanations, or missed flashcards.
-            </p>
-          </article>
-        </div>
-
-        <!-- Reference Card: CSV Formats & Keyboard Shortcuts -->
-        <div class="card tutorial-reference-card">
-          <div class="tutorial-ref-columns">
-            <div class="tutorial-ref-block">
-              <h3 class="tutorial-ref-title" data-i18n="tut_headers_title">CSV Template Headers</h3>
-              <p class="tutorial-ref-label" data-i18n="tut_headers_quiz_label">Quiz CSV (2 to 4 options, 1–50 rows)</p>
-              <div class="code-preview">
-                <code>question,option_a,option_b,option_c,option_d,correct_answer,explanation</code>
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="contact-email" class="form-label" data-i18n="contact_email_label">Your Email</label>
+                <input
+                  type="email"
+                  id="contact-email"
+                  name="email"
+                  class="form-control"
+                  autocomplete="email"
+                  required
+                  placeholder="you@example.com"
+                  data-i18n-placeholder="contact_email_ph"
+                />
+                <span id="contact-email-error" class="field-error" hidden></span>
               </div>
-              <p class="tutorial-ref-label" data-i18n="tut_headers_fc_label">Flashcards CSV (hint is optional, 1–50 rows)</p>
-              <div class="code-preview">
-                <code>front,back,hint</code>
+
+              <div class="form-field">
+                <label for="contact-area" class="form-label" data-i18n="contact_area_label">Where did the issue happen?</label>
+                <select id="contact-area" name="area" class="form-control">
+                  <option value="General / Home Page" data-i18n="contact_area_home">General / Home Page</option>
+                  <option value="Quiz Mode" data-i18n="contact_area_quiz">Quiz Mode</option>
+                  <option value="Flashcards Mode" data-i18n="contact_area_fc">Flashcards Mode</option>
+                  <option value="CSV Upload / Validation" data-i18n="contact_area_csv">CSV Upload / Validation</option>
+                  <option value="AI Prompt Generator" data-i18n="contact_area_prompt">AI Prompt Generator</option>
+                  <option value="Other" data-i18n="contact_area_other">Other</option>
+                </select>
               </div>
             </div>
 
-            <div class="tutorial-ref-block">
-              <h3 class="tutorial-ref-title" data-i18n="tut_shortcuts_title">Keyboard Shortcuts</h3>
-              <ul class="shortcut-list">
-                <li><kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> <span data-i18n="tut_sc1">Select an answer option in Quiz mode</span></li>
-                <li><kbd>Space</kbd> or <kbd>Enter</kbd> <span data-i18n="tut_sc2">Flip the active flashcard</span></li>
-                <li><kbd>1</kbd> / <kbd>2</kbd> <span data-i18n="tut_sc3">Rate flashcard as Study Again / Know It</span></li>
-                <li><kbd>H</kbd> <span data-i18n="tut_sc4">Toggle hint on the front of a flashcard</span></li>
-                <li><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> <span data-i18n="tut_sc5">Move to previous or next question/card</span></li>
-              </ul>
+            <div class="form-field">
+              <label for="contact-message" class="form-label" data-i18n="contact_message_label">Describe the error</label>
+              <textarea
+                id="contact-message"
+                name="message"
+                class="form-control form-textarea"
+                rows="4"
+                required
+                placeholder="Tell me what happened, which file or button you used, and what browser you are on..."
+                data-i18n-placeholder="contact_message_ph"
+              ></textarea>
+              <span id="contact-message-error" class="field-error" hidden></span>
             </div>
-          </div>
 
-          <div class="tutorial-actions-bar">
-            <button type="button" id="home-open-prompt-btn" class="btn btn-primary" data-i18n="tut_open_prompt">
-              Open AI Prompt
-            </button>
-            <button type="button" id="home-download-quiz-sample-btn" class="btn btn-secondary" data-i18n="tut_dl_quiz_sample">
-              Download Sample Quiz CSV
-            </button>
-            <button type="button" id="home-download-fc-sample-btn" class="btn btn-secondary" data-i18n="tut_dl_fc_sample">
-              Download Sample Flashcards CSV
-            </button>
-          </div>
+            <div id="contact-cooldown-note" class="contact-cooldown-note" role="status" aria-live="polite" hidden></div>
+
+            <div class="contact-form-footer">
+              <span class="contact-note" data-i18n="contact_note">Please do not include sensitive passwords or private files.</span>
+              <button type="submit" id="contact-submit-btn" class="btn btn-primary" data-i18n="contact_submit">
+                Send Report
+              </button>
+            </div>
+          </form>
         </div>
       </section>
     </div>
@@ -287,7 +286,7 @@
       </div>
       <div class="footer-links">
         <a href="index.html" class="footer-link" data-i18n="nav_home">Home</a>
-        <a href="#tutorial" class="footer-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="tutorial.html" class="footer-link" data-i18n="nav_tutorial">Tutorial</a>
         <a href="flashcards.html" class="footer-link" data-i18n="nav_flashcards">Flashcards</a>
         <a href="quiz.html" class="footer-link" data-i18n="nav_quiz">Quiz</a>
       </div>

@@ -20,7 +20,8 @@
   }
 
   function isHomePage() {
-    return document.body && document.body.getAttribute('data-page') === 'home';
+    var page = document.body ? document.body.getAttribute('data-page') : '';
+    return page === 'home' || page === 'tutorial';
   }
 
   function getEffectiveMode() {

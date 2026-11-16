@@ -90,6 +90,30 @@
       tut_open_prompt: 'Open AI Prompt',
       tut_dl_quiz_sample: 'Download Sample Quiz CSV',
       tut_dl_fc_sample: 'Download Sample Flashcards CSV',
+      contact_title: 'Encountered an error? Let me know',
+      contact_desc:
+        'If you spot a bug, a CSV validation issue, or anything broken while studying, send a quick message below and I will look into it.',
+      contact_email_label: 'Your Email',
+      contact_email_ph: 'you@example.com',
+      contact_area_label: 'Where did the issue happen?',
+      contact_area_home: 'General / Home Page',
+      contact_area_quiz: 'Quiz Mode',
+      contact_area_fc: 'Flashcards Mode',
+      contact_area_csv: 'CSV Upload / Validation',
+      contact_area_prompt: 'AI Prompt Generator',
+      contact_area_other: 'Other',
+      contact_message_label: 'Describe the error',
+      contact_message_ph:
+        'Tell me what happened, which file or button you used, and what browser you are on...',
+      contact_note: 'Please do not include sensitive passwords or private files.',
+      contact_submit: 'Send Report',
+      contact_sending: 'Sending...',
+      contact_cooldown_btn: 'Wait {time}',
+      contact_cooldown_msg: 'Please wait {time} before sending another report.',
+      contact_success: 'Thank you! Your report has been sent.',
+      contact_error_generic: 'Something went wrong while sending your message. Please try again.',
+      contact_error_email: 'Please enter a valid email address.',
+      contact_error_message: 'Please describe the error before sending.',
       footer_note: 'Runs 100% locally in your browser. Uploaded CSV files never leave your device.',
 
       // Shared Upload & Modals
@@ -133,10 +157,10 @@
         'Click AI Prompt in the top bar, choose English or Shqip, and copy the prompt into any AI assistant alongside your lecture slides or notes.',
       quiz_tut_s2_title: 'Download or check your CSV',
       quiz_tut_s2_text:
-        'Save the generated .csv file (up to 50 questions) or download the sample file below to inspect the exact column structure.',
+        'Save the generated .csv file (up to 50 questions) or download the sample file above to inspect the exact column structure.',
       quiz_tut_s3_title: 'Upload & validate locally',
       quiz_tut_s3_text:
-        'Drag your file into the upload box above. Everything validates offline in your browser and reports exact row numbers if any field needs adjustment.',
+        'Open Quiz Mode and drag your file into the upload box. Everything validates offline in your browser and reports exact row numbers if any field needs adjustment.',
       quiz_tut_s4_title: 'Take the quiz & review',
       quiz_tut_s4_text:
         'Use keys 1\u20134 or A\u2013D to answer and Arrow keys to move between questions. Finish to inspect your score ring and explanations.',
@@ -209,7 +233,7 @@
         'Click AI Prompt in the top bar, pick English or Shqip, and paste it with your lecture PDF to generate a front,back,hint CSV.',
       fc_tut_s2_title: 'Upload Flashcards or Quiz CSV',
       fc_tut_s2_text:
-        'Drop either a 3-column Flashcard CSV or a 7-column Quiz CSV above. Quiz CSVs automatically convert questions and correct answers into flashcards.',
+        'Open Flashcards Mode and drop either a 3-column Flashcard CSV or a 7-column Quiz CSV. Quiz CSVs automatically convert questions and correct answers into flashcards.',
       fc_tut_s3_title: 'Flip cards & reveal hints',
       fc_tut_s3_text:
         'Press Space or Enter (or click the card) to flip between prompt and answer, and press H to toggle front-of-card hints.',
@@ -336,6 +360,30 @@
       tut_open_prompt: 'Hap AI Prompt',
       tut_dl_quiz_sample: 'Shkarko Shembull Kuiz CSV',
       tut_dl_fc_sample: 'Shkarko Shembull Kartela CSV',
+      contact_title: 'Has\u00ebt n\u00eb ndonj\u00eb gabim? M\u00eb njoftoni',
+      contact_desc:
+        'N\u00ebse v\u00ebreni ndonj\u00eb defekt, problem me validimin e CSV-s\u00eb ose di\u00e7ka q\u00eb nuk funksionon, d\u00ebrgoni nj\u00eb mesazh m\u00eb posht\u00eb.',
+      contact_email_label: 'Email-i juaj',
+      contact_email_ph: 'emri@shembull.com',
+      contact_area_label: 'Ku ndodhi problemi?',
+      contact_area_home: 'P\u00ebrgjith\u00ebsisht / Ballina',
+      contact_area_quiz: 'M\u00ebnyra Kuiz',
+      contact_area_fc: 'M\u00ebnyra Kartela',
+      contact_area_csv: 'Ngarkimi / Validimi CSV',
+      contact_area_prompt: 'Gjeneruesi AI Prompt',
+      contact_area_other: 'Tjet\u00ebr',
+      contact_message_label: 'P\u00ebrshkruani gabimin',
+      contact_message_ph:
+        'Tregoni \u00e7far\u00eb ndodhi, cilin skedar ose buton p\u00ebrdor\u00ebt dhe n\u00eb cilin shfletues jeni...',
+      contact_note: 'Ju lutem mos p\u00ebrfshini fjal\u00ebkalime ose skedar\u00eb privat\u00eb.',
+      contact_submit: 'D\u00ebrgo Raportin',
+      contact_sending: 'Duke d\u00ebrguar...',
+      contact_cooldown_btn: 'Prisni {time}',
+      contact_cooldown_msg: 'Ju lutem prisni {time} p\u00ebrpara se t\u00eb d\u00ebrgoni nj\u00eb raport tjet\u00ebr.',
+      contact_success: 'Faleminderit! Mesazhi juaj u d\u00ebrgua me sukses.',
+      contact_error_generic: 'Di\u00e7ka shkoi keq gjat\u00eb d\u00ebrgimit. Ju lutem provoni p\u00ebrs\u00ebri.',
+      contact_error_email: 'Ju lutem shkruani nj\u00eb adres\u00eb email t\u00eb vlefshme.',
+      contact_error_message: 'Ju lutem p\u00ebrshkruani gabimin p\u00ebrpara se ta d\u00ebrgoni.',
       footer_note: 'Punon 100% lokalisht n\u00eb shfletues. Skedar\u00ebt tuaj nuk largohen nga pajisja.',
 
       // Shared Upload & Modals
@@ -379,10 +427,10 @@
         'Klikoni AI Prompt n\u00eb krye t\u00eb faqes, zgjidhni English ose Shqip dhe ngjiteni n\u00eb nj\u00eb asistent AI me slajdet e ligj\u00ebratave.',
       quiz_tut_s2_title: 'Shkarkoni ose kontrolloni CSV-n\u00eb',
       quiz_tut_s2_text:
-        'Ruani skedarin e gjeneruar .csv (deri n\u00eb 50 pyetje) ose shkarkoni shembullin m\u00eb posht\u00eb p\u00ebr t\u00eb par\u00eb struktur\u00ebn e sakt\u00eb.',
+        'Ruani skedarin e gjeneruar .csv (deri n\u00eb 50 pyetje) ose shkarkoni shembullin m\u00eb sip\u00ebr p\u00ebr t\u00eb par\u00eb struktur\u00ebn e sakt\u00eb.',
       quiz_tut_s3_title: 'Ngarkoni & validoni lokalisht',
       quiz_tut_s3_text:
-        'T\u00ebrhiqni skedarin n\u00eb kutin\u00eb m\u00eb sip\u00ebr. Gjith\u00e7ka kontrollohet jasht\u00eb linje dhe tregon numrin e sakt\u00eb t\u00eb rreshtit p\u00ebr \u00e7do gabim.',
+        'Hapni M\u00ebnyr\u00ebn Kuiz dhe t\u00ebrhiqni skedarin n\u00eb kutin\u00eb e ngarkimit. Gjith\u00e7ka kontrollohet jasht\u00eb linje dhe tregon numrin e sakt\u00eb t\u00eb rreshtit p\u00ebr \u00e7do gabim.',
       quiz_tut_s4_title: 'Zgjidhni kuizin & rishikoni',
       quiz_tut_s4_text:
         'P\u00ebrdorni tastet 1\u20134 ose A\u2013D p\u00ebr t\u2019u p\u00ebrgjigjur dhe shigjetat p\u00ebr l\u00ebvizje. P\u00ebrfundoni p\u00ebr t\u00eb par\u00eb rezultatin dhe shpjegimet.',
@@ -455,7 +503,7 @@
         'Klikoni AI Prompt n\u00eb krye, zgjidhni English ose Shqip dhe ngjiteni me PDF-n\u00eb e ligj\u00ebrat\u00ebs p\u00ebr t\u00eb gjeneruar nj\u00eb CSV front,back,hint.',
       fc_tut_s2_title: 'Ngarkoni CSV Kartelash ose Kuizi',
       fc_tut_s2_text:
-        'L\u00ebshoni nj\u00eb CSV me 3 kolona ose nj\u00eb Kuiz CSV me 7 kolona m\u00eb sip\u00ebr. Skedar\u00ebt e kuizit konvertohen automatikisht n\u00eb kartela.',
+        'Hapni M\u00ebnyr\u00ebn Kartela dhe l\u00ebshoni nj\u00eb CSV me 3 kolona ose nj\u00eb Kuiz CSV me 7 kolona. Skedar\u00ebt e kuizit konvertohen automatikisht n\u00eb kartela.',
       fc_tut_s3_title: 'Ktheni kartelat & shihni sugjerimet',
       fc_tut_s3_text:
         'Shtypni Space ose Enter (ose klikoni kartel\u00ebn) p\u00ebr ta kthyer dhe shtypni H p\u00ebr t\u00eb shfaqur sugjerimin.',
@@ -552,6 +600,15 @@
       var key = el.getAttribute('data-i18n');
       if (key) {
         el.textContent = t(key);
+      }
+    }
+
+    var placeholderNodes = document.querySelectorAll('[data-i18n-placeholder]');
+    for (var j = 0; j < placeholderNodes.length; j++) {
+      var pEl = placeholderNodes[j];
+      var pKey = pEl.getAttribute('data-i18n-placeholder');
+      if (pKey) {
+        pEl.setAttribute('placeholder', t(pKey));
       }
     }
   }

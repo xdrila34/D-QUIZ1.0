@@ -593,9 +593,6 @@
     var startBtn = app.UI.byId('fc-start-btn');
     var openPromptBtn = app.UI.byId('upload-open-prompt-btn');
     var downloadSampleBtn = app.UI.byId('upload-download-sample-btn');
-    var tutorialPromptBtn = app.UI.byId('tutorial-open-prompt-btn');
-    var tutorialSampleBtn = app.UI.byId('tutorial-download-sample-btn');
-    var navTutorialLink = app.UI.byId('nav-tutorial-link');
     var navFlashcardsBtn = app.UI.byId('nav-flashcards-btn');
     var navPromptBtn = app.UI.byId('nav-prompt-btn');
 
@@ -675,33 +672,9 @@
       });
     }
 
-    if (tutorialPromptBtn) {
-      tutorialPromptBtn.addEventListener('click', function () {
-        app.Modal.openPromptModal();
-      });
-    }
-
-    if (tutorialSampleBtn) {
-      tutorialSampleBtn.addEventListener('click', function () {
-        app.Modal.downloadSampleCsv();
-      });
-    }
-
     if (navPromptBtn) {
       navPromptBtn.addEventListener('click', function () {
         app.Modal.openPromptModal();
-      });
-    }
-
-    if (navTutorialLink) {
-      navTutorialLink.addEventListener('click', function (event) {
-        event.preventDefault();
-        fcState().isSessionActive = false;
-        app.UI.showScreen('fc-upload');
-        var tutorialEl = app.UI.byId('tutorial');
-        if (tutorialEl && typeof tutorialEl.scrollIntoView === 'function') {
-          tutorialEl.scrollIntoView({ behavior: 'smooth' });
-        }
       });
     }
 

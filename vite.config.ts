@@ -31,6 +31,7 @@ export default defineConfig(() => {
             }
           }
           for (const file of [
+            'tutorial.html',
             'quiz.html',
             'flashcards.html',
             'sample-quiz.csv',

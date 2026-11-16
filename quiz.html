@@ -43,7 +43,7 @@
 
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="index.html" id="nav-front-link" class="nav-link" data-i18n="nav_home">Home</a>
-        <a href="#tutorial" id="nav-tutorial-link" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="tutorial.html" id="nav-tutorial-link" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
         <a href="flashcards.html" id="nav-flashcards-link" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
         <button type="button" id="nav-home-btn" class="nav-link is-active" aria-current="page" data-i18n="nav_quiz">Quiz</button>
       </nav>
@@ -193,59 +193,6 @@
           </ul>
         </aside>
       </div>
-
-      <!-- How to Use Tutorial (visible on Quiz Upload screen) -->
-      <section id="tutorial" class="home-section tutorial-section page-tutorial-section" aria-labelledby="quiz-tutorial-heading">
-        <div class="home-section-header">
-          <h2 id="quiz-tutorial-heading" class="home-section-title" data-i18n="quiz_tut_title">How to Use Quiz Mode</h2>
-          <p class="home-section-desc" data-i18n="quiz_tut_desc">
-            Create a formatted CSV from your study notes and launch a timed quiz in four quick steps.
-          </p>
-        </div>
-
-        <div class="tutorial-steps-grid">
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s1_num">Step 01</span>
-            <h3 class="tutorial-step-title" data-i18n="quiz_tut_s1_title">Copy the Quiz AI Prompt</h3>
-            <p class="tutorial-step-text" data-i18n="quiz_tut_s1_text">
-              Click AI Prompt in the top bar, choose English or Shqip, and copy the prompt into any AI assistant alongside your lecture slides or notes.
-            </p>
-          </article>
-
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s2_num">Step 02</span>
-            <h3 class="tutorial-step-title" data-i18n="quiz_tut_s2_title">Download or check your CSV</h3>
-            <p class="tutorial-step-text" data-i18n="quiz_tut_s2_text">
-              Save the generated .csv file (up to 50 questions) or download the sample file below to inspect the exact column structure.
-            </p>
-          </article>
-
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s3_num">Step 03</span>
-            <h3 class="tutorial-step-title" data-i18n="quiz_tut_s3_title">Upload &amp; validate locally</h3>
-            <p class="tutorial-step-text" data-i18n="quiz_tut_s3_text">
-              Drag your file into the upload box above. Everything validates offline in your browser and reports exact row numbers if any field needs adjustment.
-            </p>
-          </article>
-
-          <article class="card tutorial-step-card">
-            <span class="tutorial-step-num" data-i18n="tut_s4_num">Step 04</span>
-            <h3 class="tutorial-step-title" data-i18n="quiz_tut_s4_title">Take the quiz &amp; review</h3>
-            <p class="tutorial-step-text" data-i18n="quiz_tut_s4_text">
-              Use keys 1–4 or A–D to answer and Arrow keys to move between questions. Finish to inspect your score ring and explanations.
-            </p>
-          </article>
-        </div>
-
-        <div class="tutorial-actions-bar">
-          <button type="button" id="tutorial-open-prompt-btn" class="btn btn-primary" data-i18n="tut_open_prompt">
-            Open AI Prompt
-          </button>
-          <button type="button" id="tutorial-download-sample-btn" class="btn btn-secondary" data-i18n="tut_dl_quiz_sample">
-            Download Sample Quiz CSV
-          </button>
-        </div>
-      </section>
     </section>
 
     <!-- =========================================================

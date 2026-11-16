@@ -9,8 +9,8 @@
 (function (app) {
   'use strict';
 
-  function tr(key, fallback) {
-    return app.I18n ? app.I18n.t(key) : fallback;
+  function tr(key, fallback, vars) {
+    return app.I18n ? app.I18n.t(key, vars) : fallback;
   }
 
   function handleSelectedFile(file) {
@@ -106,8 +106,6 @@
     var startQuizBtn = app.UI.byId('start-quiz-btn');
     var openPromptBtn = app.UI.byId('upload-open-prompt-btn');
     var downloadSampleBtn = app.UI.byId('upload-download-sample-btn');
-    var tutorialPromptBtn = app.UI.byId('tutorial-open-prompt-btn');
-    var tutorialSampleBtn = app.UI.byId('tutorial-download-sample-btn');
 
     if (browseBtn && fileInput) {
       browseBtn.addEventListener('click', function (event) {
@@ -184,25 +182,6 @@
         app.Modal.downloadSampleCsv();
       });
     }
-
-    if (tutorialPromptBtn) {
-      tutorialPromptBtn.addEventListener('click', function () {
-        app.Modal.openPromptModal();
-      });
-    }
-
-    if (tutorialSampleBtn) {
-      tutorialSampleBtn.addEventListener('click', function () {
-        app.Modal.downloadSampleCsv();
-      });
-    }
-  }
-
-  function scrollToTutorial() {
-    var tutorialEl = app.UI.byId('tutorial');
-    if (tutorialEl && typeof tutorialEl.scrollIntoView === 'function') {
-      tutorialEl.scrollIntoView({ behavior: 'smooth' });
-    }
   }
 
   function wireNavEvents() {
@@ -250,34 +229,10 @@
     }
 
     if (tutorialLink) {
-      tutorialLink.addEventListener('click', function (event) {
-        event.preventDefault();
-        if (app.state.isQuizActive && app.state.currentScreen === 'quiz') {
-          app.Modal.openConfirm({
-            title: tr('confirm_leave_quiz_title', 'Leave Current Quiz?'),
-            message: tr(
-              'confirm_leave_quiz_tut',
-              'A quiz is currently in progress. Viewing the tutorial will discard your answers and stop the timer.'
-            ),
-            confirmLabel: tr('confirm_leave_btn', 'Leave Quiz'),
-            cancelLabel: tr('confirm_continue_btn', 'Continue Quiz'),
-            onConfirm: function () {
-              app.Timer.reset();
-              app.state.isQuizActive = false;
-              app.state.quizQuestions = [];
-              app.state.answers = [];
-              app.state.currentIndex = 0;
-              app.UI.showScreen('upload');
-              scrollToTutorial();
-            }
-          });
-          return;
-        }
-        app.Timer.reset();
-        app.state.isQuizActive = false;
-        app.UI.showScreen('upload');
-        scrollToTutorial();
-      });
+      tutorialLink.addEventListener(
+        'click',
+        confirmLeaveQuizNavigation(tutorialLink.getAttribute('href') || 'tutorial.html')
+      );
     }
 
     if (homeBtn) {
@@ -342,6 +297,259 @@
         downloadTextFile('sample-flashcards.csv', app.PromptData.SAMPLE_FLASHCARDS_CSV);
       });
     }
+
+    wireContactForm();
+  }
+
+  var syncContactCooldownUI = null;
+
+  function wireContactForm() {
+    var form = app.UI.byId('contact-form');
+    if (!form) {
+      return;
+    }
+
+    var COOLDOWN_MS = 5 * 60 * 1000;
+    var COOLDOWN_KEY = 'quizzard_report_last_sent';
+    var memoryLastSent = 0;
+    var cooldownTimer = null;
+
+    var emailInput = app.UI.byId('contact-email');
+    var messageInput = app.UI.byId('contact-message');
+    var emailError = app.UI.byId('contact-email-error');
+    var messageError = app.UI.byId('contact-message-error');
+    var errorBanner = app.UI.byId('contact-error');
+    var errorText = app.UI.byId('contact-error-text');
+    var cooldownNote = app.UI.byId('contact-cooldown-note');
+    var submitBtn = app.UI.byId('contact-submit-btn');
+
+    function readLastSent() {
+      try {
+        if (window.localStorage) {
+          var raw = window.localStorage.getItem(COOLDOWN_KEY);
+          if (raw) {
+            var parsed = parseInt(raw, 10);
+            if (!isNaN(parsed) && parsed > 0) {
+              return parsed;
+            }
+          }
+        }
+      } catch (err) {
+        // Ignore storage restrictions
+      }
+      return memoryLastSent;
+    }
+
+    function saveLastSent(ts) {
+      memoryLastSent = ts;
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(COOLDOWN_KEY, String(ts));
+        }
+      } catch (err) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function clearLastSent() {
+      memoryLastSent = 0;
+      try {
+        if (window.localStorage) {
+          window.localStorage.removeItem(COOLDOWN_KEY);
+        }
+      } catch (err) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function getRemainingCooldownMs() {
+      var lastSent = readLastSent();
+      if (!lastSent) {
+        return 0;
+      }
+      var remaining = COOLDOWN_MS - (Date.now() - lastSent);
+      if (remaining <= 0) {
+        clearLastSent();
+        return 0;
+      }
+      return remaining;
+    }
+
+    function formatCooldown(ms) {
+      var totalSeconds = Math.max(1, Math.ceil(ms / 1000));
+      var mins = Math.floor(totalSeconds / 60);
+      var secs = totalSeconds % 60;
+      return String(mins) + ':' + (secs < 10 ? '0' : '') + String(secs);
+    }
+
+    function stopCooldownTimer() {
+      if (cooldownTimer !== null) {
+        window.clearInterval(cooldownTimer);
+        cooldownTimer = null;
+      }
+    }
+
+    function updateCooldownState() {
+      var remaining = getRemainingCooldownMs();
+
+      if (remaining > 0) {
+        var formatted = formatCooldown(remaining);
+        if (cooldownNote) {
+          cooldownNote.textContent = tr(
+            'contact_cooldown_msg',
+            'Please wait ' + formatted + ' before sending another report.',
+            { time: formatted }
+          );
+          cooldownNote.hidden = false;
+        }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = tr('contact_cooldown_btn', 'Wait ' + formatted, {
+            time: formatted
+          });
+        }
+        return true;
+      }
+
+      stopCooldownTimer();
+      if (cooldownNote) {
+        cooldownNote.textContent = '';
+        cooldownNote.hidden = true;
+      }
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = tr('contact_submit', 'Send Report');
+      }
+      return false;
+    }
+
+    function startCooldownTimer() {
+      stopCooldownTimer();
+      if (updateCooldownState()) {
+        cooldownTimer = window.setInterval(updateCooldownState, 1000);
+      }
+    }
+
+    syncContactCooldownUI = function () {
+      updateCooldownState();
+    };
+
+    function setBanner(bannerEl, isVisible, messageEl, text) {
+      if (!bannerEl) {
+        return;
+      }
+      if (messageEl && typeof text === 'string') {
+        messageEl.textContent = text;
+      }
+      bannerEl.classList.toggle('is-hidden', !isVisible);
+      bannerEl.hidden = !isVisible;
+    }
+
+    function setFieldError(inputEl, errorEl, text) {
+      if (errorEl) {
+        if (text) {
+          errorEl.textContent = text;
+          errorEl.hidden = false;
+        } else {
+          errorEl.textContent = '';
+          errorEl.hidden = true;
+        }
+      }
+      if (inputEl) {
+        if (text) {
+          inputEl.setAttribute('aria-invalid', 'true');
+        } else {
+          inputEl.removeAttribute('aria-invalid');
+        }
+      }
+    }
+
+    function clearErrors() {
+      setFieldError(emailInput, emailError, '');
+      setFieldError(messageInput, messageError, '');
+      setBanner(errorBanner, false);
+    }
+
+    if (emailInput) {
+      emailInput.addEventListener('input', function () {
+        setFieldError(emailInput, emailError, '');
+      });
+    }
+
+    if (messageInput) {
+      messageInput.addEventListener('input', function () {
+        setFieldError(messageInput, messageError, '');
+      });
+    }
+
+    // Restore active cooldown on load and when returning via browser Back/Forward cache
+    startCooldownTimer();
+    window.addEventListener('pageshow', startCooldownTimer);
+
+    form.addEventListener('submit', function (event) {
+      clearErrors();
+
+      var remaining = getRemainingCooldownMs();
+      if (remaining > 0) {
+        event.preventDefault();
+        var formatted = formatCooldown(remaining);
+        setBanner(
+          errorBanner,
+          true,
+          errorText,
+          tr(
+            'contact_cooldown_msg',
+            'Please wait ' + formatted + ' before sending another report.',
+            { time: formatted }
+          )
+        );
+        startCooldownTimer();
+        return;
+      }
+
+      var emailVal = emailInput ? emailInput.value.trim() : '';
+      var messageVal = messageInput ? messageInput.value.trim() : '';
+      var isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+      var hasError = false;
+
+      if (!isEmailValid) {
+        setFieldError(
+          emailInput,
+          emailError,
+          tr('contact_error_email', 'Please enter a valid email address.')
+        );
+        hasError = true;
+      }
+
+      if (!messageVal) {
+        setFieldError(
+          messageInput,
+          messageError,
+          tr('contact_error_message', 'Please describe the error before sending.')
+        );
+        hasError = true;
+      }
+
+      if (hasError) {
+        event.preventDefault();
+        if (!isEmailValid && emailInput) {
+          emailInput.focus();
+        } else if (messageInput) {
+          messageInput.focus();
+        }
+        return;
+      }
+
+      // Allow native HTML POST to Formspree so Formspree's built-in CAPTCHA works,
+      // and record the 5-minute cooldown timestamp right after submission dispatches.
+      saveLastSent(Date.now());
+      window.setTimeout(function () {
+        if (submitBtn) {
+          submitBtn.textContent = tr('contact_sending', 'Sending...');
+        }
+        startCooldownTimer();
+      }, 0);
+    });
   }
 
   function wireQuizEvents() {
@@ -432,14 +640,14 @@
 
     document.addEventListener('dragstart', function (event) {
       var target = event.target;
-      if (target && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+      if (target && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA' && target.tagName !== 'SELECT') {
         event.preventDefault();
       }
     });
 
     document.addEventListener('contextmenu', function (event) {
       var target = event.target;
-      if (!target || (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA')) {
+      if (!target || (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA' && target.tagName !== 'SELECT')) {
         event.preventDefault();
       }
     });
@@ -463,6 +671,9 @@
         if (app.Flashcards && app.Flashcards.refreshLanguage) {
           app.Flashcards.refreshLanguage();
         }
+        if (typeof syncContactCooldownUI === 'function') {
+          syncContactCooldownUI();
+        }
       });
     }
     if (app.Theme) {
@@ -470,7 +681,7 @@
     }
     app.Modal.init();
     var page = document.body ? document.body.getAttribute('data-page') : 'quiz';
-    if (page === 'home') {
+    if (page === 'home' || page === 'tutorial') {
       wireHomeEvents();
       return;
     }
