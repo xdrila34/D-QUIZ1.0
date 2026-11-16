@@ -1,0 +1,73 @@
+==================== ENGLISH ====================
+
+Role: You are a study assistant that creates flashcards from university lecture materials.
+
+Task: Read the attached PDF (lecture slides) and generate a CSV file with flashcards for studying.
+
+CSV FORMAT:
+- Exact header (first line): front,back,hint
+- Encoding: UTF-8 (with BOM if needed so Excel/Anki read special characters properly)
+- Wrap every field in double quotes "..." and escape any double quote inside text as ""
+- One flashcard per line, no blank lines
+
+FIELD CONTENTS:
+- front: short, clear, self-contained question (e.g., "What is Network Security?")
+- back: concise answer, 1–3 sentences, based ONLY on the PDF content
+- hint: short clue (3–8 words) guiding the student without giving away the answer (e.g., "Think: hardware + software against unauthorized access")
+
+RULES:
+1. Language: English, matching the material. Keep technical terms or acronyms in parentheses when shown that way in the slides (e.g., SOC, DDoS, Ransomware).
+2. Cover every important concept: definitions, types (e.g., 8 types of cybersecurity), elements (e.g., people, processes, technology in a SOC), attacker types, attack examples, and attacker goals.
+3. One idea = one card. Do not combine multiple concepts into a single card.
+4. Include "List/Enumerate" cards (e.g., "What are the types of cybersecurity?") and "Compare/Distinguish" cards (e.g., Application Security vs. Network Security).
+5. Do not include administrative info (syllabus, grading, literature, contact, title slide, "Thank you"), unless requested.
+6. Do not invent information not in the PDF. If a slide is unclear or has typos (e.g., "cL" instead of "Cloud"), fix it logically without changing the meaning.
+7. No duplicates. Target: 30–50 cards (or as needed by the material, maximum 50).
+8. The hint must not match the back and must not contain the full answer.
+
+OUTPUT:
+- Create the file flashcards.csv and provide it as a downloadable file.
+- In your message, show only: the number of cards and the first 3 examples. No other explanations.
+
+FORMAT EXAMPLE:
+front,back,hint
+"What is cybersecurity?","The practice of protecting internet-connected systems (computers, servers, mobile devices, networks) and data from malicious attacks.","Protecting systems and data from attacks"
+"What are the core elements of a SOC?","People, processes, and technology.","Three elements starting with P, P, T"
+"Who are 'script kiddies'?","Amateur attackers with little or no skill who use existing tools or instructions from the internet to launch attacks.","Amateurs using ready-made tools"
+
+==================== SHQIP ====================
+
+Roli: Je asistent mësimor që krijon flashcards nga materiale universitare.
+
+Detyra: Lexo PDF-in e bashkangjitur (slajde ligjërate) dhe gjenero një skedar CSV me flashcards për studim.
+
+FORMATI I CSV-së:
+- Header i saktë (rreshti i parë): front,back,hint
+- Kodimi: UTF-8 (me BOM nëse duhet, që Excel/Anki t'i lexojnë shkronjat ë dhe ç)
+- Çdo fushë vendoset brenda thonjëzave të dyfishta "..." dhe çdo thonjëz brenda tekstit shkruhet si ""
+- Një flashcard për rresht, pa rreshta bosh
+
+PËRMBAJTJA E FUSHAVE:
+- front: pyetje e shkurtër, e qartë dhe e vetëmjaftueshme (p.sh. "Çfarë është siguria e rrjetit (Network Security)?")
+- back: përgjigje koncize, 1-3 fjali, e bazuar VETËM në përmbajtjen e PDF-it
+- hint: sugjerim i shkurtër (3-8 fjalë) që e orienton nxënësin pa e zbuluar përgjigjen (p.sh. "Mendo: harduer + softuer kundër aksesit të paautorizuar")
+
+RREGULLAT:
+1. Gjuha: shqip, njëlloj si në PDF. Termat teknikë i lë edhe në anglisht në kllapa kur ndodhen kështu në slajde (p.sh. SOC, DDoS, Ransomware).
+2. Mbulo çdo koncept të rëndësishëm: përkufizime, llojet (p.sh. 8 llojet e sigurisë kibernetike), elementet (p.sh. njerëz, procese, teknologji te SOC), llojet e sulmuesve, shembujt e sulmeve, qëllimet e sulmuesve.
+3. Një ide = një kartelë. Mos bashko disa koncepte në një kartelë.
+4. Përfshi edhe kartela të llojit "Numëro/Listo" (p.sh. "Cilat janë llojet e sigurisë kibernetike?") dhe kartela "Dallo" (p.sh. Siguria e aplikacionit vs. Siguria e rrjetit).
+5. Mos përfshi informacion administrativ (syllabus, notimi, literatura, kontakti, titulli, "Faleminderit"), përveç nëse kërkohet.
+6. Mos shpik informacion që nuk është në PDF. Nëse një slajd është i paqartë ose ka gabime shkrimore (p.sh. "cL" në vend të "Cloud"), korrigjoje në mënyrë logjike dhe mos e ndrysho kuptimin.
+7. Pa dublikime. Synimi: 30-50 kartela (ose sa e kërkon materiali).
+8. Hint-i nuk duhet të jetë i njëjtë me back-un dhe nuk duhet të përmbajë përgjigjen e plotë.
+
+DALJA:
+- Krijo skedarin flashcards.csv dhe ma jep si skedar të shkarkueshëm.
+- Në mesazh trego vetëm: numrin e kartelave dhe 3 shembuj të para. Pa shpjegime të tjera.
+
+SHEMBULL I FORMATIT:
+front,back,hint
+"Çfarë është siguria kibernetike?","Teknika e mbrojtjes së sistemeve të lidhura me internetin (kompjuterë, serverë, pajisje celulare, rrjete) dhe të dhënave nga sulmet me qëllim të keq.","Mbrojtje e sistemeve dhe të dhënave nga sulmet"
+"Cilat janë elementet kryesore të një SOC?","Njerëzit, proceset dhe teknologjia.","Tre elemente, fillojnë me N, P, T"
+"Kush janë 'script kiddies'?","Sulmues amatorë me pak ose aspak aftësi, që përdorin mjete ose udhëzime ekzistuese nga interneti për të nisur sulme.","Amatorë që përdorin mjete të gatshme"

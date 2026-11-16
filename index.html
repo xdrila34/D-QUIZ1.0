@@ -29,6 +29,7 @@
 
       <nav class="nav-links" aria-label="Primary Navigation">
         <button type="button" id="nav-home-btn" class="nav-link is-active">Home</button>
+        <a href="flashcards.html" id="nav-flashcards-link" class="nav-link">Flashcards</a>
         <button type="button" id="nav-prompt-btn" class="nav-link">AI Prompt</button>
       </nav>
     </div>
@@ -316,6 +317,23 @@
         <p class="modal-description">
           Copy this prompt and give it to any AI agent. It will generate a CSV file in the exact format this website accepts.
         </p>
+
+        <div class="modal-toolbar">
+          <div class="modal-toolbar-group">
+            <span class="modal-toolbar-label">Language</span>
+            <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
+              <button type="button" class="filter-tab is-active" data-lang="en" role="tab" aria-selected="true">English</button>
+              <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false">Shqip</button>
+            </div>
+          </div>
+          <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+              <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span id="copy-prompt-top-text">Copy Prompt</span>
+          </button>
+        </div>
 
         <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
         <textarea

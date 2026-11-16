@@ -30,7 +30,13 @@ export default defineConfig(() => {
               fs.cpSync(srcFolder, distFolder, {recursive: true, force: true});
             }
           }
-          for (const file of ['sample-quiz.csv', 'ai-prompt.txt']) {
+          for (const file of [
+            'sample-quiz.csv',
+            'ai-prompt.txt',
+            'flashcards.html',
+            'sample-flashcards.csv',
+            'flashcards-ai-prompt.txt',
+          ]) {
             const srcFile = path.resolve(__dirname, file);
             const distFile = path.resolve(distDir, file);
             if (fs.existsSync(srcFile)) {

@@ -178,6 +178,7 @@
   function wireNavEvents() {
     var brandLink = app.UI.byId('nav-brand');
     var homeBtn = app.UI.byId('nav-home-btn');
+    var flashcardsLink = app.UI.byId('nav-flashcards-link');
     var promptBtn = app.UI.byId('nav-prompt-btn');
 
     if (brandLink) {
@@ -189,6 +190,25 @@
 
     if (homeBtn) {
       homeBtn.addEventListener('click', navigateHome);
+    }
+
+    if (flashcardsLink) {
+      flashcardsLink.addEventListener('click', function (event) {
+        if (app.state.isQuizActive && app.state.currentScreen === 'quiz') {
+          event.preventDefault();
+          app.Modal.openConfirm({
+            title: 'Leave Current Quiz?',
+            message: 'A quiz is currently in progress. Switching to Flashcards will discard your answers and stop the timer.',
+            confirmLabel: 'Go to Flashcards',
+            cancelLabel: 'Continue Quiz',
+            onConfirm: function () {
+              app.Timer.reset();
+              app.state.isQuizActive = false;
+              window.location.href = flashcardsLink.getAttribute('href') || 'flashcards.html';
+            }
+          });
+        }
+      });
     }
 
     if (promptBtn) {
@@ -259,6 +279,11 @@
 
   function initApp() {
     app.Modal.init();
+    var isFlashcards = document.body && document.body.getAttribute('data-page') === 'flashcards';
+    if (isFlashcards && app.Flashcards) {
+      app.Flashcards.init();
+      return;
+    }
     wireNavEvents();
     wireUploadEvents();
     wireQuizEvents();

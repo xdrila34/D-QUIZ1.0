@@ -12,17 +12,95 @@
   var copyResetTimeout = null;
   var confirmCallback = null;
   var lastFocusedElement = null;
+  var activePromptLang = 'en';
 
-  function init() {
+  function isFlashcardsPage() {
+    return document.body && document.body.getAttribute('data-page') === 'flashcards';
+  }
+
+  function getPromptText() {
+    if (isFlashcardsPage()) {
+      return activePromptLang === 'sq'
+        ? app.PromptData.FLASHCARD_AI_PROMPT_SQ
+        : app.PromptData.FLASHCARD_AI_PROMPT_EN;
+    }
+    return activePromptLang === 'sq'
+      ? app.PromptData.AI_PROMPT_SQ
+      : app.PromptData.AI_PROMPT_EN;
+  }
+
+  function setPromptLanguage(lang) {
+    activePromptLang = lang === 'sq' ? 'sq' : 'en';
+
     var textarea = app.UI.byId('ai-prompt-textarea');
     if (textarea) {
-      textarea.value = app.PromptData.AI_PROMPT;
+      textarea.value = getPromptText();
     }
+
+    var langTabs = app.UI.byId('prompt-lang-tabs');
+    if (langTabs) {
+      var buttons = langTabs.querySelectorAll('.filter-tab');
+      for (var i = 0; i < buttons.length; i++) {
+        var btn = buttons[i];
+        var isActive = btn.getAttribute('data-lang') === activePromptLang;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      }
+    }
+
+    resetCopyButtons();
+  }
+
+  function resetCopyButtons() {
+    if (copyResetTimeout !== null) {
+      window.clearTimeout(copyResetTimeout);
+      copyResetTimeout = null;
+    }
+    var copyBtn = app.UI.byId('copy-prompt-btn');
+    var topCopyText = app.UI.byId('copy-prompt-top-text');
+    if (copyBtn) {
+      copyBtn.textContent = 'Copy Prompt';
+    }
+    if (topCopyText) {
+      topCopyText.textContent = 'Copy Prompt';
+    }
+  }
+
+  function getSampleCsvConfig() {
+    if (isFlashcardsPage()) {
+      return {
+        filename: 'sample-flashcards.csv',
+        content: app.PromptData.SAMPLE_FLASHCARDS_CSV
+      };
+    }
+    return {
+      filename: 'sample-quiz.csv',
+      content: app.PromptData.SAMPLE_CSV
+    };
+  }
+
+  function init() {
+    setPromptLanguage('en');
 
     var promptModal = app.UI.byId('ai-prompt-modal');
     var promptCloseBtn = app.UI.byId('modal-prompt-close');
     var copyBtn = app.UI.byId('copy-prompt-btn');
+    var copyTopBtn = app.UI.byId('copy-prompt-top-btn');
     var downloadSampleBtn = app.UI.byId('download-sample-csv-btn');
+    var langTabs = app.UI.byId('prompt-lang-tabs');
+
+    if (langTabs) {
+      langTabs.addEventListener('click', function (event) {
+        var btn = event.target.closest('.filter-tab');
+        if (!btn) {
+          return;
+        }
+        var lang = btn.getAttribute('data-lang');
+        if (lang) {
+          setPromptLanguage(lang);
+        }
+      });
+    }
 
     if (promptCloseBtn) {
       promptCloseBtn.addEventListener('click', closePromptModal);
@@ -36,6 +114,9 @@
     }
     if (copyBtn) {
       copyBtn.addEventListener('click', copyPrompt);
+    }
+    if (copyTopBtn) {
+      copyTopBtn.addEventListener('click', copyPrompt);
     }
     if (downloadSampleBtn) {
       downloadSampleBtn.addEventListener('click', downloadSampleCsv);
@@ -185,7 +266,7 @@
    * to "Copied ✓" for 2 seconds.
    */
   function copyPrompt() {
-    var text = app.PromptData.AI_PROMPT;
+    var text = getPromptText();
 
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       navigator.clipboard.writeText(text).then(
@@ -208,9 +289,10 @@
       textarea.select();
       textarea.setSelectionRange(0, textarea.value.length);
       try {
-        document.execCommand('copy');
-        showCopiedState();
-        return;
+        if (document.execCommand('copy')) {
+          showCopiedState();
+          return;
+        }
       } catch (err) {
         // Continue to off-screen fallback below
       }
@@ -233,16 +315,21 @@
 
   function showCopiedState() {
     var copyBtn = app.UI.byId('copy-prompt-btn');
-    if (!copyBtn) {
+    var topCopyText = app.UI.byId('copy-prompt-top-text');
+    if (!copyBtn && !topCopyText) {
       return;
     }
     if (copyResetTimeout !== null) {
       window.clearTimeout(copyResetTimeout);
     }
-    copyBtn.textContent = 'Copied \u2713';
+    if (copyBtn) {
+      copyBtn.textContent = 'Copied \u2713';
+    }
+    if (topCopyText) {
+      topCopyText.textContent = 'Copied \u2713';
+    }
     copyResetTimeout = window.setTimeout(function () {
-      copyBtn.textContent = 'Copy Prompt';
-      copyResetTimeout = null;
+      resetCopyButtons();
     }, 2000);
   }
 
@@ -250,13 +337,13 @@
    * Triggers a client-side download of sample-quiz.csv via Blob.
    */
   function downloadSampleCsv() {
-    var csvContent = app.PromptData.SAMPLE_CSV;
-    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    var sample = getSampleCsvConfig();
+    var blob = new Blob([sample.content], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
 
     var link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', 'sample-quiz.csv');
+    link.setAttribute('download', sample.filename);
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();

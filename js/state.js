@@ -28,7 +28,8 @@
       B: 'option_b',
       C: 'option_c',
       D: 'option_d'
-    }
+    },
+    FLASHCARD_REQUIRED_HEADERS: ['front', 'back']
   };
 
   QuizApp.state = {
@@ -40,7 +41,18 @@
     currentIndex: 0,
     isQuizActive: false,
     elapsedMs: 0,
-    activeFilter: 'all'      // 'all' | 'correct' | 'incorrect' | 'unanswered'
+    activeFilter: 'all',     // 'all' | 'correct' | 'incorrect' | 'unanswered'
+    flashcards: {
+      currentScreen: 'fc-upload', // 'fc-upload' | 'fc-study' | 'fc-summary'
+      sourceFormat: null,         // 'flashcard' | 'quiz' | null
+      parsedCards: [],            // Validated normalized cards from CSV
+      deckCards: [],              // Active study deck (full or missed-only)
+      cardStatuses: [],           // 'unreviewed' | 'known' | 'again'
+      currentIndex: 0,
+      isFlipped: false,
+      isHintVisible: false,
+      isSessionActive: false
+    }
   };
 
   /**
@@ -55,6 +67,21 @@
     QuizApp.state.isQuizActive = false;
     QuizApp.state.elapsedMs = 0;
     QuizApp.state.activeFilter = 'all';
+  };
+
+  /**
+   * Resets flashcard upload and study session state back to initial defaults.
+   */
+  QuizApp.resetFlashcardsState = function () {
+    QuizApp.state.selectedFile = null;
+    QuizApp.state.flashcards.sourceFormat = null;
+    QuizApp.state.flashcards.parsedCards = [];
+    QuizApp.state.flashcards.deckCards = [];
+    QuizApp.state.flashcards.cardStatuses = [];
+    QuizApp.state.flashcards.currentIndex = 0;
+    QuizApp.state.flashcards.isFlipped = false;
+    QuizApp.state.flashcards.isHintVisible = false;
+    QuizApp.state.flashcards.isSessionActive = false;
   };
 
   global.QuizApp = QuizApp;

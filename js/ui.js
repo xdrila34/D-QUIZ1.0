@@ -12,15 +12,18 @@
   }
 
   /**
-   * Switches the active visible screen ('upload' | 'quiz' | 'results').
+   * Switches the active visible screen across either index.html or flashcards.html.
    *
-   * @param {'upload'|'quiz'|'results'} screenName
+   * @param {'upload'|'quiz'|'results'|'fc-upload'|'fc-study'|'fc-summary'} screenName
    */
   function showScreen(screenName) {
     var screenMap = {
       upload: byId('screen-upload'),
       quiz: byId('screen-quiz'),
-      results: byId('screen-results')
+      results: byId('screen-results'),
+      'fc-upload': byId('screen-fc-upload'),
+      'fc-study': byId('screen-fc-study'),
+      'fc-summary': byId('screen-fc-summary')
     };
 
     Object.keys(screenMap).forEach(function (key) {
@@ -39,7 +42,11 @@
       }
     });
 
-    app.state.currentScreen = screenName;
+    if (screenName.indexOf('fc-') === 0) {
+      app.state.flashcards.currentScreen = screenName;
+    } else {
+      app.state.currentScreen = screenName;
+    }
 
     var homeNavBtn = byId('nav-home-btn');
     if (homeNavBtn) {
@@ -121,8 +128,38 @@
   }
 
   /**
+   * Shows green validation success message for Flashcards mode.
+   *
+   * @param {number} cardCount
+   * @param {'flashcard'|'quiz'} sourceFormat
+   */
+  function showFlashcardUploadSuccess(cardCount, sourceFormat) {
+    var errorBox = byId('upload-errors');
+    var successBox = byId('upload-success');
+    var successText = byId('upload-success-text');
+    var startWrap = byId('start-quiz-wrap');
+
+    if (errorBox) {
+      errorBox.classList.add('is-hidden');
+    }
+    if (successText) {
+      var unit = cardCount === 1 ? 'flashcard' : 'flashcards';
+      var formatNote =
+        sourceFormat === 'quiz' ? ' (converted from Quiz CSV)' : ' (Flashcard CSV)';
+      successText.textContent =
+        'File loaded successfully \u2013 ' + cardCount + ' ' + unit + ' detected' + formatNote;
+    }
+    if (successBox) {
+      successBox.classList.remove('is-hidden');
+    }
+    if (startWrap) {
+      startWrap.classList.remove('is-hidden');
+    }
+  }
+
+  /**
    * Displays validation errors cleanly using textContent (XSS-safe)
-   * and keeps the Start Quiz button hidden.
+   * and keeps the Start button hidden.
    *
    * @param {string[]} errors
    */
@@ -196,6 +233,7 @@
     formatFileSize: formatFileSize,
     showFileMeta: showFileMeta,
     showUploadSuccess: showUploadSuccess,
+    showFlashcardUploadSuccess: showFlashcardUploadSuccess,
     showUploadErrors: showUploadErrors,
     resetUploadView: resetUploadView
   };

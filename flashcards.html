@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcards — CSV Quiz Maker</title>
+  <meta name="description" content="Upload a flashcard or quiz CSV file to study with interactive 3D flip cards, self-rating, and keyboard shortcuts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="flashcards">
+  <!-- Sticky Top Navigation Bar -->
+  <header class="navbar" role="banner">
+    <div class="navbar-inner">
+      <a href="index.html" id="nav-brand-quiz" class="brand" aria-label="CSV Quiz Maker Home">
+        <svg class="brand-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="2" />
+          <path d="M8 9.5L10.5 12L8 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M12.5 14.5H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span class="brand-title">CSV Quiz Maker</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="index.html" id="nav-quiz-link" class="nav-link">Quiz</a>
+        <button type="button" id="nav-flashcards-btn" class="nav-link is-active">Flashcards</button>
+        <button type="button" id="nav-prompt-btn" class="nav-link">AI Prompt</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Application Container -->
+  <main class="main-container">
+    <!-- =========================================================
+         SCREEN 1: FLASHCARDS UPLOAD SCREEN
+         ========================================================= -->
+    <section id="screen-fc-upload" class="screen is-active" aria-labelledby="fc-upload-heading">
+      <div class="upload-layout">
+        <header class="upload-hero">
+          <h1 id="fc-upload-heading" class="hero-title">Turn any CSV into study flashcards</h1>
+          <p class="hero-subtitle">
+            Upload a Flashcards CSV (<code>front,back,hint</code>) or an existing Quiz CSV to study with flip cards and self-rating.
+          </p>
+        </header>
+
+        <div class="card upload-card">
+          <!-- Drag & Drop Zone -->
+          <div
+            id="drop-zone"
+            class="drop-zone"
+            role="region"
+            aria-label="Flashcards CSV file upload area"
+            tabindex="0"
+          >
+            <input
+              type="file"
+              id="csv-file-input"
+              class="visually-hidden"
+              accept=".csv,text/csv"
+              aria-label="Choose CSV file"
+            />
+            <div class="drop-zone-icon" aria-hidden="true">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M4 15V17C4 18.6569 5.34315 20 7 20H17C18.6569 20 20 18.6569 20 17V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </div>
+            <p class="drop-zone-title">Drag and drop your CSV file here</p>
+            <p class="drop-zone-meta">Accepts Flashcard CSV or Quiz CSV &middot; Up to 50 cards</p>
+            <button type="button" id="browse-file-btn" class="btn btn-secondary">
+              Browse file
+            </button>
+          </div>
+
+          <!-- Selected File Bar -->
+          <div id="file-info-bar" class="file-info-bar is-hidden" aria-live="polite">
+            <div class="file-info-details">
+              <svg class="file-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M14 2H7C5.89543 2 5 2.89543 5 4V20C5 21.1046 5.89543 22 7 22H17C18.1046 22 19 21.1046 19 20V7L14 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M14 2V7H19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <div class="file-meta-text">
+                <span id="selected-file-name" class="file-name"></span>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span id="selected-file-size" class="file-size"></span>
+              </div>
+            </div>
+            <button type="button" id="remove-file-btn" class="btn-text-danger">
+              Remove file / Upload another
+            </button>
+          </div>
+
+          <!-- Validation Success Feedback -->
+          <div id="upload-success" class="alert alert-success is-hidden" role="status" aria-live="polite">
+            <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M8.5 12.5L10.8 14.8L15.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="upload-success-text" class="alert-message"></span>
+          </div>
+
+          <!-- Validation Error Feedback -->
+          <div id="upload-errors" class="alert alert-error is-hidden" role="alert" aria-live="assertive">
+            <div class="alert-error-header">
+              <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                <path d="M12 8V12.5M12 16H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span id="upload-error-summary" class="alert-title">Could not load CSV file</span>
+            </div>
+            <ul id="upload-error-list" class="error-list"></ul>
+          </div>
+
+          <!-- Start Studying CTA (hidden until validation passes) -->
+          <div id="start-quiz-wrap" class="start-quiz-wrap is-hidden">
+            <button type="button" id="fc-start-btn" class="btn btn-primary btn-lg">
+              ✅ Ready – Start Studying
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Template Guide -->
+        <aside class="format-guide" aria-label="Flashcards CSV format reference">
+          <div class="format-guide-header">
+            <h2 class="format-guide-title">Accepted CSV Formats</h2>
+            <div class="format-guide-actions">
+              <button type="button" id="upload-open-prompt-btn" class="link-action">
+                Generate with AI Prompt
+              </button>
+              <span class="meta-sep" aria-hidden="true">&middot;</span>
+              <button type="button" id="upload-download-sample-btn" class="link-action">
+                Download Sample CSV
+              </button>
+            </div>
+          </div>
+          <div class="code-preview" aria-label="Flashcard CSV header row">
+            <code>front,back,hint</code>
+          </div>
+          <ul class="format-rules">
+            <li><strong>Flashcard CSV:</strong> <code>front</code> and <code>back</code> are required; <code>hint</code> is optional.</li>
+            <li><strong>Quiz CSV compatible:</strong> You can also upload any 7-column Quiz CSV (<code>question,option_a,...,correct_answer,explanation</code>) and it will convert automatically.</li>
+            <li><strong>Limits &amp; encoding:</strong> UTF-8 comma-separated, 1 to 50 cards, wrap fields containing commas or quotes in double quotes.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 2: FLASHCARDS STUDY SCREEN
+         ========================================================= -->
+    <section id="screen-fc-study" class="screen" aria-labelledby="fc-card-front-text" hidden>
+      <div class="quiz-layout">
+        <!-- Top Status Bar: Progress & Deck Controls -->
+        <div class="quiz-topbar">
+          <div class="quiz-progress-meta">
+            <span id="fc-progress-text" class="progress-text">Card 1 of 1</span>
+            <span class="meta-sep" aria-hidden="true">&middot;</span>
+            <span id="fc-mastery-counts" class="answered-count">0 known &middot; 0 study again</span>
+          </div>
+          <div class="fc-topbar-actions">
+            <button type="button" id="fc-shuffle-btn" class="btn btn-secondary btn-sm">
+              Shuffle Deck
+            </button>
+            <button type="button" id="fc-finish-btn" class="btn btn-secondary btn-sm">
+              Finish Session
+            </button>
+          </div>
+        </div>
+
+        <!-- Linear Progress Bar -->
+        <div class="progress-track" role="progressbar" id="fc-progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="fc-progress-fill" class="progress-fill"></div>
+        </div>
+
+        <!-- 3D Flip Card Stage -->
+        <div class="fc-stage">
+          <div
+            id="fc-card-flipper"
+            class="fc-card-inner"
+            role="button"
+            tabindex="0"
+            aria-pressed="false"
+            aria-label="Flashcard. Press Space or click to flip."
+          >
+            <!-- Front Face -->
+            <div class="card fc-face fc-face-front">
+              <div class="fc-face-header">
+                <span class="fc-side-label">Front &middot; Prompt</span>
+                <span id="fc-status-text-front" class="fc-card-status"></span>
+              </div>
+              <div class="fc-face-content">
+                <h2 id="fc-card-front-text" class="fc-main-text"></h2>
+                <div id="fc-hint-wrap" class="fc-hint-wrap is-hidden">
+                  <button type="button" id="fc-hint-toggle-btn" class="link-action">
+                    Show Hint (H)
+                  </button>
+                  <p id="fc-hint-text" class="fc-hint-box is-hidden"></p>
+                </div>
+              </div>
+              <div class="fc-face-footer">
+                <span class="fc-flip-cue">Click card or press Space to reveal answer</span>
+              </div>
+            </div>
+
+            <!-- Back Face -->
+            <div class="card fc-face fc-face-back">
+              <div class="fc-face-header">
+                <span class="fc-side-label">Back &middot; Answer</span>
+                <span id="fc-status-text-back" class="fc-card-status"></span>
+              </div>
+              <div class="fc-face-content">
+                <p id="fc-card-back-text" class="fc-main-text fc-answer-text"></p>
+                <p id="fc-card-explanation" class="fc-explanation-text is-hidden"></p>
+              </div>
+              <div class="fc-face-footer">
+                <span class="fc-flip-cue">Click card or press Space to flip back</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Study Controls & Self-Rating -->
+        <div class="card fc-controls-card">
+          <div class="fc-rating-row" aria-label="Rate your recall">
+            <button type="button" id="fc-rate-again-btn" class="btn fc-btn-again">
+              Study Again (1)
+            </button>
+            <button type="button" id="fc-flip-btn" class="btn btn-secondary">
+              Flip Card
+            </button>
+            <button type="button" id="fc-rate-known-btn" class="btn fc-btn-known">
+              Know It (2)
+            </button>
+          </div>
+
+          <div class="quiz-controls">
+            <button type="button" id="fc-prev-btn" class="btn btn-secondary">
+              Previous
+            </button>
+            <button type="button" id="fc-next-btn" class="btn btn-primary">
+              Next
+            </button>
+          </div>
+        </div>
+
+        <!-- Card Navigator -->
+        <nav class="navigator-panel" aria-label="Flashcard navigator">
+          <div class="navigator-header">
+            <span class="navigator-title">Deck Navigator</span>
+            <span class="navigator-hint">Space to flip &middot; 1 Again / 2 Know It &middot; Arrows to move</span>
+          </div>
+          <div id="fc-navigator" class="navigator-grid">
+            <!-- Numbered circle buttons rendered dynamically via JS -->
+          </div>
+        </nav>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 3: FLASHCARDS SUMMARY SCREEN
+         ========================================================= -->
+    <section id="screen-fc-summary" class="screen" aria-labelledby="fc-summary-heading" hidden>
+      <div class="results-layout">
+        <div class="card results-summary-card">
+          <div class="results-hero">
+            <div class="score-ring-wrap" aria-hidden="true">
+              <svg class="score-ring" viewBox="0 0 120 120">
+                <circle class="score-ring-bg" cx="60" cy="60" r="52" />
+                <circle id="fc-ring-progress" class="score-ring-fill" cx="60" cy="60" r="52" />
+              </svg>
+              <div class="score-ring-center">
+                <span id="fc-summary-percentage" class="score-percentage">0%</span>
+              </div>
+            </div>
+
+            <div class="results-headline-group">
+              <h1 id="fc-summary-heading" class="results-score-title">Session complete</h1>
+              <p id="fc-summary-feedback" class="results-feedback"></p>
+              <div class="results-actions">
+                <button type="button" id="fc-study-missed-btn" class="btn btn-primary is-hidden">
+                  Study Missed Cards Only
+                </button>
+                <button type="button" id="fc-restart-deck-btn" class="btn btn-secondary">
+                  Restart Full Deck
+                </button>
+                <button type="button" id="fc-upload-new-btn" class="btn btn-secondary">
+                  Upload New CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-stats-grid fc-stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Total Cards</span>
+              <span id="fc-stat-total" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Know It</span>
+              <span id="fc-stat-known" class="stat-value stat-correct">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Study Again</span>
+              <span id="fc-stat-again" class="stat-value stat-unanswered">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Unreviewed</span>
+              <span id="fc-stat-unreviewed" class="stat-value">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       AI PROMPT MODAL
+       ========================================================= -->
+  <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <h2 id="modal-prompt-title" class="modal-title">AI Flashcards CSV Prompt</h2>
+        <button type="button" id="modal-prompt-close" class="modal-close-btn" aria-label="Close AI Prompt modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-description">
+          Copy this prompt and give it to any AI agent. It will generate a Flashcards CSV file in the exact format this website accepts.
+        </p>
+
+        <div class="modal-toolbar">
+          <div class="modal-toolbar-group">
+            <span class="modal-toolbar-label">Language</span>
+            <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
+              <button type="button" class="filter-tab is-active" data-lang="en" role="tab" aria-selected="true">English</button>
+              <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false">Shqip</button>
+            </div>
+          </div>
+          <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+              <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span id="copy-prompt-top-text">Copy Prompt</span>
+          </button>
+        </div>
+
+        <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
+        <textarea
+          id="ai-prompt-textarea"
+          class="prompt-textarea"
+          readonly
+          rows="14"
+        ></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="download-sample-csv-btn" class="btn btn-secondary">
+          Download Sample CSV
+        </button>
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary">
+          Copy Prompt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CONFIRMATION MODAL
+       ========================================================= -->
+  <div id="confirm-modal" class="modal-backdrop is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
+        <button type="button" id="confirm-modal-close" class="modal-close-btn" aria-label="Close confirmation dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="modal-description"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirm-accept-btn" class="btn btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts in strict dependency order (classic scripts for file:// compatibility) -->
+  <script src="js/state.js"></script>
+  <script src="js/csv-parser.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/prompt-data.js"></script>
+  <script src="js/timer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/results.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/flashcards.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+front,back,hint
+"Photosynthesis","The process by which green plants convert sunlight, water, and carbon dioxide into glucose and oxygen.","Happens inside chloroplasts"
+"HTTP Status 404","Not Found — the requested resource could not be located on the server.","Client error in the 4xx range"
+"Newton's Second Law","Force equals mass multiplied by acceleration (F = m × a).","Relates F, m, and a"
+"Big O of Binary Search","O(log n) in the worst and average cases on a sorted array.","Halves the search space each step"
+"Mitochondria","Organelle responsible for generating most of the cell's ATP via cellular respiration.","Known as the ""powerhouse"" of the cell"

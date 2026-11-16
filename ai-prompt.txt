@@ -1,29 +1,53 @@
-You are a quiz content generator. Your job is to create a CSV file with multiple-choice quiz questions on the topic I give you. The CSV will be uploaded to a website, so you MUST follow the format below EXACTLY or the upload will fail.
+==================== ENGLISH ====================
 
-TOPIC: [WRITE YOUR TOPIC HERE]
-NUMBER OF QUESTIONS: [WRITE A NUMBER FROM 1 TO 50]
-DIFFICULTY: [Easy / Medium / Hard]
-LANGUAGE: [e.g., English]
+You are an expert in exam question design. Based ONLY on the content of the attached file (PDF/PowerPoint), create multiple-choice questions and save them to a CSV file.
 
-STRICT FORMAT RULES:
-1. Output ONLY the raw CSV content inside a single code block. No extra text before or after.
-2. The first line must be exactly this header (no changes, no extra spaces):
-question,option_a,option_b,option_c,option_d,correct_answer,explanation
-3. Use a comma as the delimiter and UTF-8 encoding.
-4. Create exactly the number of questions I requested. NEVER exceed 50 questions.
-5. Every question must have 4 options (option_a, option_b, option_c, option_d), all filled in.
-6. The column correct_answer must contain ONLY one capital letter: A, B, C, or D.
-7. The explanation column must contain a short (1–2 sentence) explanation of why the answer is correct.
-8. If any field contains a comma, a quotation mark, or a line break, wrap the entire field in double quotes, and escape inner double quotes by doubling them (""). To be safe, wrap ALL text fields in double quotes.
-9. Do not use line breaks inside fields. Each question must be on exactly ONE line.
-10. Do not add numbering, bullet points, markdown tables, or blank lines.
-11. Distribute the correct answers evenly across A, B, C, and D (do not make most answers the same letter).
-12. Make wrong options plausible, and make sure there is only ONE clearly correct answer per question.
-13. Do not repeat questions.
+QUESTION GUIDELINES:
+1. Create [40] questions (adjust the number as needed, maximum 50).
+2. Language of questions, options, and explanations: English.
+3. Every question must have exactly 4 options (A, B, C, D) and only ONE correct answer.
+4. Wrong options must be plausible (realistic distractors), not silly or obvious.
+5. Distribute the correct answer evenly across a, b, c, and d.
+6. Cover all topics in the file evenly, not just the beginning.
+7. Mix difficulty levels: ~30% easy (definitions), ~50% medium (comprehension/comparison), ~20% hard (application/scenarios).
+8. Do not use options like "none of the above" or "all of the above".
+9. Do not invent information not found in the file. Do not include questions about the professor's name, date, literature, or syllabus.
+10. The explanation must be 1–2 sentences stating why the answer is correct.
 
-EXAMPLE OF THE EXACT OUTPUT FORMAT:
-question,option_a,option_b,option_c,option_d,correct_answer,explanation
-"What is the capital of France?","Berlin","Madrid","Paris","Rome","C","Paris is the capital and largest city of France."
-"Which planet is known as the Red Planet?","Venus","Mars","Jupiter","Saturn","B","Mars appears red because of iron oxide on its surface."
+FILE REQUIREMENTS (MANDATORY):
+- You must create a real downloadable FILE named quiz.csv. Do NOT display the content only as text in chat.
+- Encode in UTF-8 with BOM (utf-8-sig) so special characters open properly in Excel.
+- The first line (header) must be exactly:
+  question,option_a,option_b,option_c,option_d,correct_answer,explanation
+- Each question on a single line; wrap every field in double quotes so commas inside text do not break columns.
+- The correct_answer column must contain only a single lowercase letter: a, b, c, or d.
+- No blank lines, no numbering, and no markdown inside the file.
+- Use Python (the csv module with quoting=csv.QUOTE_ALL) to generate the file, and before delivering verify that: the file has the exact number of rows, every row has 7 columns, and correct_answer is only a/b/c/d.
+- In your reply, give me only the file link and a single line with the number of questions created.
 
-After generating the CSV, the user will save it as a file with the .csv extension (UTF-8) and upload it to the quiz website.
+==================== SHQIP ====================
+
+Ti je ekspert në hartimin e pyetjeve për provime. Bazuar VETËM në përmbajtjen e file-it të bashkëngjitur (PDF/PowerPoint), krijo pyetje me zgjedhje të shumëfishtë (multiple choice) dhe ruaji në një file CSV.
+
+UDHËZIME PËR PYETJET:
+1. Krijo [40] pyetje (ndrysho numrin sipas nevojës, maksimumi 50).
+2. Gjuha e pyetjeve, opsioneve dhe shpjegimeve: shqip.
+3. Çdo pyetje ka saktësisht 4 opsione (A, B, C, D) dhe vetëm NJË përgjigje të saktë.
+4. Opsionet e gabuara duhet të jenë të besueshme (distraktorë realë), jo qesharake ose të dukshme.
+5. Shpërndaje përgjigjen e saktë në mënyrë të balancuar mes a, b, c dhe d.
+6. Mbulo të gjitha temat e file-it në mënyrë të barabartë, jo vetëm fillimin.
+7. Përziej nivelet: ~30% të lehta (përkufizime), ~50% të mesme (kuptim/krahasim), ~20% të vështira (aplikim/skenarë).
+8. Mos përdor opsione si "asnjëra nga sa më sipër" ose "të gjitha të mësipërmet".
+9. Mos shpik informacion që nuk gjendet në file. Mos përfshi pyetje për emrin e profesorit, datën, literaturën ose syllabusin.
+10. Shpjegimi (explanation) duhet të jetë 1-2 fjali që thonë pse përgjigjja është e saktë.
+
+KËRKESA PËR FILE-IN (E DETYRUESHME):
+- Duhet të krijosh një FILE të vërtetë me emrin pyetjet.csv dhe të ma japësh për shkarkim. MOS ma shfaq përmbajtjen vetëm si tekst në bisedë.
+- Koduar në UTF-8 me BOM (utf-8-sig), që shkronjat shqipe (ë, ç) të hapen saktë në Excel.
+- Rreshti i parë (header) duhet të jetë saktësisht:
+  question,option_a,option_b,option_c,option_d,correct_answer,explanation
+- Çdo pyetje në një rresht të vetëm; çdo fushë në thonjëza të dyfishta, që presjet brenda tekstit të mos prishin kolonat.
+- Kolona correct_answer përmban vetëm një shkronjë të vogël: a, b, c ose d.
+- Pa rreshta bosh, pa numërim, pa markdown brenda file-it.
+- Përdor Python (modulin csv me quoting=csv.QUOTE_ALL) për të gjeneruar file-in, dhe para dorëzimit kontrollo që: file-i ka numrin e saktë të rreshtave, secili rresht ka 7 kolona, dhe correct_answer është vetëm a/b/c/d.
+- Në përgjigje, jepmë vetëm linkun e file-it dhe një rresht të vetëm me numrin e pyetjeve të krijuara.
