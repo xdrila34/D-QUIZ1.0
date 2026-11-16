@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quiz Mode — QUIZZARD</title>
   <meta name="description" content="QUIZZARD — Upload a CSV file to launch an interactive timed multiple-choice quiz with instant scoring, answer review, and an AI prompt generator." />
+  <link rel="icon" type="image/png" href="assets/aistudio/Quizzard_Icon_1x_transparent_ef4b3154.png" />
+  <link rel="apple-touch-icon" href="assets/aistudio/Quizzard_Icon_1x_transparent_ef4b3154.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -16,13 +18,24 @@
   <header class="navbar" role="banner">
     <div class="navbar-inner">
       <a href="index.html" id="nav-brand-home" class="brand" aria-label="QUIZZARD by D.L Home">
-        <svg class="brand-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="2" />
-          <path d="M8 9.5L10.5 12L8 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M12.5 14.5H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-        <span class="brand-title">QUIZZARD</span>
-        <span class="brand-author">by D.L</span>
+        <span class="nav-logo-crop">
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-light"
+            width="224"
+            height="63"
+          />
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-dark"
+            width="224"
+            height="63"
+          />
+        </span>
       </a>
 
       <nav class="nav-links" aria-label="Primary Navigation">
@@ -53,6 +66,24 @@
     <section id="screen-upload" class="screen is-active" aria-labelledby="upload-heading">
       <div class="upload-layout">
         <header class="upload-hero">
+          <div class="upload-crest" aria-hidden="true">
+            <img
+              src="assets/aistudio/Quizzard_Icon_2x_transparent_86cfc32a.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Icon_2x_transparent_86cfc32a.png"
+              alt=""
+              class="upload-crest-img logo-for-light"
+              width="56"
+              height="56"
+            />
+            <img
+              src="assets/aistudio/Quizzard_Icon_1x_transparent_ef4b3154.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Icon_1x_transparent_ef4b3154.png"
+              alt=""
+              class="upload-crest-img upload-crest-img-dark logo-for-dark"
+              width="56"
+              height="56"
+            />
+          </div>
           <h1 id="upload-heading" class="hero-title" data-i18n="quiz_hero_title">Turn any CSV into a timed quiz</h1>
           <p class="hero-subtitle" data-i18n="quiz_hero_subtitle">
             Upload a formatted CSV file of multiple-choice questions to start an interactive quiz right in your browser.
@@ -361,6 +392,35 @@
       </div>
     </section>
   </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="site-footer-inner">
+      <div class="footer-brand-note">
+        <span class="footer-logo-badge">
+          <span class="footer-logo-crop">
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-light"
+              width="194"
+              height="55"
+            />
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-dark"
+              width="194"
+              height="55"
+            />
+          </span>
+        </span>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span data-i18n="footer_note">Runs 100% locally in your browser. Uploaded CSV files never leave your device.</span>
+      </div>
+    </div>
+  </footer>
 
   <!-- Floating Settings Gear Widget (Theme + Language) -->
   <div id="settings-widget" class="settings-widget">

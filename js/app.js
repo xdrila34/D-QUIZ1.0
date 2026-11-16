@@ -403,7 +403,29 @@
     }
   }
 
+  function resolveAssetFallbacks() {
+    var imgs = document.querySelectorAll('img[data-file-fallback]');
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        img.addEventListener('error', function onAssetError() {
+          var fallback = img.getAttribute('data-file-fallback');
+          if (fallback && img.getAttribute('src') !== fallback) {
+            img.setAttribute('src', fallback);
+          }
+          img.removeEventListener('error', onAssetError);
+        });
+        if (img.complete && img.naturalWidth === 0) {
+          var fallbackNow = img.getAttribute('data-file-fallback');
+          if (fallbackNow && img.getAttribute('src') !== fallbackNow) {
+            img.setAttribute('src', fallbackNow);
+          }
+        }
+      })(imgs[i]);
+    }
+  }
+
   function initApp() {
+    resolveAssetFallbacks();
     if (app.I18n) {
       app.I18n.init();
       app.I18n.onChange(function () {

@@ -21,11 +21,11 @@
   --text-secondary: #414d4a;
   --text-muted: #626e6a;
 
-  /* Color 2: Deep Teal (Primary Brand & Quiz) */
-  --accent-primary: #0f766e;
-  --accent-primary-hover: #115e59;
-  --accent-primary-soft: #e6f4f1;
-  --accent-primary-ring: rgba(15, 118, 110, 0.24);
+  /* Color 2: Wizard Plum #724d7e (Primary Brand & Quiz) */
+  --accent-primary: #724d7e;
+  --accent-primary-hover: #5c3d66;
+  --accent-primary-soft: #f3edf5;
+  --accent-primary-ring: rgba(114, 77, 126, 0.24);
   --on-primary: #ffffff;
 
   /* Color 3: Burnt Amber (Standout AI Prompt CTA, Warnings, Study Again) */
@@ -78,25 +78,25 @@
   color-scheme: dark;
 
   /* 60% Neutral Canvas (Deep Obsidian) */
-  --bg-canvas: #0c1213;
-  --bg-subtle: #182224;
-  --navbar-bg: rgba(12, 18, 19, 0.9);
-  --backdrop-bg: rgba(4, 7, 8, 0.72);
+  --bg-canvas: #0f1014;
+  --bg-subtle: #20222c;
+  --navbar-bg: rgba(15, 16, 20, 0.9);
+  --backdrop-bg: rgba(5, 5, 8, 0.72);
 
   /* 30% Structural Surfaces & Typography */
-  --bg-surface: #131c1e;
-  --border-hairline: #243235;
-  --border-strong: #374a4e;
-  --text-primary: #edf3f1;
-  --text-secondary: #b4c2be;
-  --text-muted: #849691;
+  --bg-surface: #17181f;
+  --border-hairline: #2a2c38;
+  --border-strong: #3e4152;
+  --text-primary: #f2f0f5;
+  --text-secondary: #c1bcc9;
+  --text-muted: #8e8999;
 
-  /* Color 2: Luminous Teal */
-  --accent-primary: #2dd4bf;
-  --accent-primary-hover: #5eead4;
-  --accent-primary-soft: rgba(45, 212, 191, 0.14);
-  --accent-primary-ring: rgba(45, 212, 191, 0.28);
-  --on-primary: #062825;
+  /* Color 2: Luminous Wizard Plum */
+  --accent-primary: #b88cc7;
+  --accent-primary-hover: #caa4d7;
+  --accent-primary-soft: rgba(114, 77, 126, 0.24);
+  --accent-primary-ring: rgba(184, 140, 199, 0.32);
+  --on-primary: #1a0f1f;
 
   /* Color 3: Warm Amber CTA & Study Again */
   --prompt-cta-bg: #f59e0b;
@@ -145,6 +145,8 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-body);
@@ -208,38 +210,48 @@ code {
   gap: 1rem;
 }
 
+.logo-for-light {
+  display: block;
+}
+
+.logo-for-dark {
+  display: none;
+}
+
+[data-theme="dark"] .logo-for-light {
+  display: none;
+}
+
+[data-theme="dark"] .logo-for-dark {
+  display: block;
+}
+
 .brand {
   justify-self: start;
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
+  align-items: center;
   text-decoration: none;
   color: var(--text-primary);
   white-space: nowrap;
   flex-shrink: 0;
   border-radius: var(--radius-sm);
+  padding: 0.125rem 0;
 }
 
-.brand-icon {
-  align-self: center;
-  color: var(--accent-primary);
-  flex-shrink: 0;
+.nav-logo-crop {
+  width: 212px;
+  height: 38px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.brand-title {
-  font-family: var(--font-display);
-  font-size: 1.1875rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.brand-author {
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  letter-spacing: 0.01em;
+.nav-logo-img {
+  width: 224px;
+  height: 63px;
+  max-width: none;
+  pointer-events: none;
 }
 
 .nav-links {
@@ -474,6 +486,8 @@ code {
    Main Layout & Screen Transitions
    ========================================================================== */
 .main-container {
+  flex: 1;
+  width: 100%;
   max-width: 1080px;
   margin: 0 auto;
   padding: 2.25rem 1.5rem 5.5rem;
@@ -625,6 +639,29 @@ code {
 .upload-hero {
   text-align: center;
   padding-top: 0.5rem;
+}
+
+.upload-crest {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 0.75rem;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-crest-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.42);
+  pointer-events: none;
+}
+
+.upload-crest-img-dark {
+  transform: scale(1.52);
 }
 
 .hero-title {
@@ -1825,15 +1862,59 @@ code {
 }
 
 .home-hero {
-  padding: 2rem 0 0.5rem;
-  max-width: 780px;
+  padding: 1.75rem 0 0.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.home-hero-copy {
+  min-width: 0;
+}
+
+.home-hero-visual {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.home-brand-card {
+  width: 100%;
+  max-width: 400px;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.home-wordmark-crop {
+  width: 100%;
+  aspect-ratio: 2.35 / 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-brand-wordmark {
+  width: 100%;
+  height: auto;
+  transform: scale(1.3);
+  transform-origin: 49% 51%;
+  pointer-events: none;
 }
 
 .home-kicker {
   margin: 0 0 0.75rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-muted);
+  border-color: #b45309;
+  color: #b45309;
+}
+
+[data-theme="dark"] .home-kicker {
+  border-color: #f59e0b;
+  color: #f59e0b;
 }
 
 .home-hero-title {
@@ -1869,6 +1950,11 @@ code {
 .home-tutorial-jump {
   padding: 0.5rem 0.25rem;
   font-size: 0.9375rem;
+  color: #b45309;
+}
+
+[data-theme="dark"] .home-tutorial-jump {
+  color: #f59e0b;
 }
 
 .home-section {
@@ -2115,13 +2201,35 @@ kbd {
 .footer-brand-note {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
 }
 
-.footer-brand-note strong {
-  color: var(--text-primary);
-  font-family: var(--font-display);
+.footer-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  background-color: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.footer-logo-crop {
+  width: 184px;
+  height: 34px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer-logo-img {
+  width: 194px;
+  height: 54.56px;
+  max-width: none;
+  pointer-events: none;
 }
 
 .footer-links {
@@ -2145,6 +2253,22 @@ kbd {
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
+@media (max-width: 900px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .home-hero-visual {
+    order: -1;
+    justify-content: flex-start;
+  }
+
+  .home-brand-card {
+    max-width: 320px;
+  }
+}
+
 @media (max-width: 768px) {
   .main-container {
     padding: 1.5rem 1rem 5.5rem;
@@ -2223,6 +2347,16 @@ kbd {
 }
 
 @media (max-width: 480px) {
+  .nav-logo-crop {
+    width: 176px;
+    height: 34px;
+  }
+
+  .nav-logo-img {
+    width: 186px;
+    height: 52.3px;
+  }
+
   .drop-zone {
     padding: 2rem 1rem;
   }
