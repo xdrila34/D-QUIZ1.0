@@ -51,6 +51,10 @@
     });
   }
 
+  function tr(key, vars, fallback) {
+    return app.I18n ? app.I18n.t(key, vars) : fallback || key;
+  }
+
   /**
    * Renders the current question card, progress bar, controls, and navigator.
    */
@@ -74,7 +78,11 @@
     var finishBtn = app.UI.byId('quiz-finish-btn');
 
     if (progressText) {
-      progressText.textContent = 'Question ' + (index + 1) + ' of ' + total;
+      progressText.textContent = tr(
+        'quiz_progress_of',
+        { current: index + 1, total: total },
+        'Question ' + (index + 1) + ' of ' + total
+      );
     }
 
     var percent = Math.round(((index + 1) / total) * 100);
@@ -205,7 +213,7 @@
         answered++;
       }
     }
-    countEl.textContent = answered + ' answered';
+    countEl.textContent = tr('quiz_answered_count', { count: answered }, answered + ' answered');
   }
 
   /**
@@ -277,12 +285,17 @@
     }
 
     if (unanswered > 0) {
-      var unit = unanswered === 1 ? 'question' : 'questions';
+      var unitKey = unanswered === 1 ? 'unit_question_one' : 'unit_question_many';
+      var unit = tr(unitKey, null, unanswered === 1 ? 'question' : 'questions');
       app.Modal.openConfirm({
-        title: 'Finish Quiz?',
-        message: 'You have ' + unanswered + ' unanswered ' + unit + '. Finish anyway?',
-        confirmLabel: 'Finish Quiz',
-        cancelLabel: 'Keep Answering',
+        title: tr('confirm_finish_title', null, 'Finish Quiz?'),
+        message: tr(
+          'confirm_finish_msg',
+          { count: unanswered, unit: unit },
+          'You have ' + unanswered + ' unanswered ' + unit + '. Finish anyway?'
+        ),
+        confirmLabel: tr('quiz_finish', null, 'Finish Quiz'),
+        cancelLabel: tr('confirm_keep_answering', null, 'Keep Answering'),
         onConfirm: completeQuiz
       });
       return;
@@ -352,11 +365,18 @@
     }
   }
 
+  function refreshLanguage() {
+    if (app.state.currentScreen === 'quiz' && app.state.isQuizActive) {
+      renderQuestion();
+    }
+  }
+
   app.Quiz = {
     startQuiz: startQuiz,
     goPrevious: goPrevious,
     goNext: goNext,
     attemptFinish: attemptFinish,
-    handleKeydown: handleKeydown
+    handleKeydown: handleKeydown,
+    refreshLanguage: refreshLanguage
   };
 })(window.QuizApp);

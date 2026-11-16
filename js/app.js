@@ -9,6 +9,10 @@
 (function (app) {
   'use strict';
 
+  function tr(key, fallback) {
+    return app.I18n ? app.I18n.t(key) : fallback;
+  }
+
   function handleSelectedFile(file) {
     if (!file) {
       return;
@@ -32,7 +36,7 @@
     reader.onload = function (event) {
       var rawText = event.target ? event.target.result : '';
       if (typeof rawText !== 'string' || rawText.trim() === '') {
-        app.UI.showUploadErrors(['The selected CSV file is empty.']);
+        app.UI.showUploadErrors([tr('upload_empty_file', 'The selected CSV file is empty.')]);
         return;
       }
 
@@ -53,7 +57,9 @@
     };
 
     reader.onerror = function () {
-      app.UI.showUploadErrors(['Failed to read the selected file. Please check file permissions and try again.']);
+      app.UI.showUploadErrors([
+        tr('upload_read_error', 'Failed to read the selected file. Please check file permissions and try again.')
+      ]);
     };
 
     reader.readAsText(file, 'UTF-8');
@@ -68,10 +74,13 @@
   function navigateHome() {
     if (app.state.isQuizActive && app.state.currentScreen === 'quiz') {
       app.Modal.openConfirm({
-        title: 'Leave Current Quiz?',
-        message: 'A quiz is currently in progress. Returning Home will discard your answers and stop the timer.',
-        confirmLabel: 'Leave Quiz',
-        cancelLabel: 'Continue Quiz',
+        title: tr('confirm_leave_quiz_title', 'Leave Current Quiz?'),
+        message: tr(
+          'confirm_leave_quiz_home',
+          'A quiz is currently in progress. Returning Home will discard your answers and stop the timer.'
+        ),
+        confirmLabel: tr('confirm_leave_btn', 'Leave Quiz'),
+        cancelLabel: tr('confirm_continue_btn', 'Continue Quiz'),
         onConfirm: function () {
           app.Timer.reset();
           app.state.isQuizActive = false;
@@ -97,6 +106,8 @@
     var startQuizBtn = app.UI.byId('start-quiz-btn');
     var openPromptBtn = app.UI.byId('upload-open-prompt-btn');
     var downloadSampleBtn = app.UI.byId('upload-download-sample-btn');
+    var tutorialPromptBtn = app.UI.byId('tutorial-open-prompt-btn');
+    var tutorialSampleBtn = app.UI.byId('tutorial-download-sample-btn');
 
     if (browseBtn && fileInput) {
       browseBtn.addEventListener('click', function (event) {
@@ -173,18 +184,99 @@
         app.Modal.downloadSampleCsv();
       });
     }
+
+    if (tutorialPromptBtn) {
+      tutorialPromptBtn.addEventListener('click', function () {
+        app.Modal.openPromptModal();
+      });
+    }
+
+    if (tutorialSampleBtn) {
+      tutorialSampleBtn.addEventListener('click', function () {
+        app.Modal.downloadSampleCsv();
+      });
+    }
+  }
+
+  function scrollToTutorial() {
+    var tutorialEl = app.UI.byId('tutorial');
+    if (tutorialEl && typeof tutorialEl.scrollIntoView === 'function') {
+      tutorialEl.scrollIntoView({ behavior: 'smooth' });
+    }
   }
 
   function wireNavEvents() {
-    var brandLink = app.UI.byId('nav-brand');
+    var brandLink = app.UI.byId('nav-brand-home');
+    var frontLink = app.UI.byId('nav-front-link');
+    var tutorialLink = app.UI.byId('nav-tutorial-link');
     var homeBtn = app.UI.byId('nav-home-btn');
     var flashcardsLink = app.UI.byId('nav-flashcards-link');
     var promptBtn = app.UI.byId('nav-prompt-btn');
 
+    function confirmLeaveQuizNavigation(targetHref) {
+      return function (event) {
+        if (app.state.isQuizActive && app.state.currentScreen === 'quiz') {
+          event.preventDefault();
+          app.Modal.openConfirm({
+            title: tr('confirm_leave_quiz_title', 'Leave Current Quiz?'),
+            message: tr(
+              'confirm_leave_quiz_page',
+              'A quiz is currently in progress. Leaving this page will discard your answers and stop the timer.'
+            ),
+            confirmLabel: tr('confirm_leave_btn', 'Leave Quiz'),
+            cancelLabel: tr('confirm_continue_btn', 'Continue Quiz'),
+            onConfirm: function () {
+              app.Timer.reset();
+              app.state.isQuizActive = false;
+              window.location.href = targetHref;
+            }
+          });
+        }
+      };
+    }
+
     if (brandLink) {
-      brandLink.addEventListener('click', function (event) {
+      brandLink.addEventListener(
+        'click',
+        confirmLeaveQuizNavigation(brandLink.getAttribute('href') || 'index.html')
+      );
+    }
+
+    if (frontLink) {
+      frontLink.addEventListener(
+        'click',
+        confirmLeaveQuizNavigation(frontLink.getAttribute('href') || 'index.html')
+      );
+    }
+
+    if (tutorialLink) {
+      tutorialLink.addEventListener('click', function (event) {
         event.preventDefault();
-        navigateHome();
+        if (app.state.isQuizActive && app.state.currentScreen === 'quiz') {
+          app.Modal.openConfirm({
+            title: tr('confirm_leave_quiz_title', 'Leave Current Quiz?'),
+            message: tr(
+              'confirm_leave_quiz_tut',
+              'A quiz is currently in progress. Viewing the tutorial will discard your answers and stop the timer.'
+            ),
+            confirmLabel: tr('confirm_leave_btn', 'Leave Quiz'),
+            cancelLabel: tr('confirm_continue_btn', 'Continue Quiz'),
+            onConfirm: function () {
+              app.Timer.reset();
+              app.state.isQuizActive = false;
+              app.state.quizQuestions = [];
+              app.state.answers = [];
+              app.state.currentIndex = 0;
+              app.UI.showScreen('upload');
+              scrollToTutorial();
+            }
+          });
+          return;
+        }
+        app.Timer.reset();
+        app.state.isQuizActive = false;
+        app.UI.showScreen('upload');
+        scrollToTutorial();
       });
     }
 
@@ -193,27 +285,61 @@
     }
 
     if (flashcardsLink) {
-      flashcardsLink.addEventListener('click', function (event) {
-        if (app.state.isQuizActive && app.state.currentScreen === 'quiz') {
-          event.preventDefault();
-          app.Modal.openConfirm({
-            title: 'Leave Current Quiz?',
-            message: 'A quiz is currently in progress. Switching to Flashcards will discard your answers and stop the timer.',
-            confirmLabel: 'Go to Flashcards',
-            cancelLabel: 'Continue Quiz',
-            onConfirm: function () {
-              app.Timer.reset();
-              app.state.isQuizActive = false;
-              window.location.href = flashcardsLink.getAttribute('href') || 'flashcards.html';
-            }
-          });
-        }
-      });
+      flashcardsLink.addEventListener(
+        'click',
+        confirmLeaveQuizNavigation(flashcardsLink.getAttribute('href') || 'flashcards.html')
+      );
     }
 
     if (promptBtn) {
       promptBtn.addEventListener('click', function () {
         app.Modal.openPromptModal();
+      });
+    }
+  }
+
+  function wireHomeEvents() {
+    var navPromptBtn = app.UI.byId('nav-prompt-btn');
+    var openPromptBtn = app.UI.byId('home-open-prompt-btn');
+    var downloadQuizBtn = app.UI.byId('home-download-quiz-sample-btn');
+    var downloadFcBtn = app.UI.byId('home-download-fc-sample-btn');
+
+    if (navPromptBtn) {
+      navPromptBtn.addEventListener('click', function () {
+        app.Modal.openPromptModal();
+      });
+    }
+
+    if (openPromptBtn) {
+      openPromptBtn.addEventListener('click', function () {
+        app.Modal.openPromptModal();
+      });
+    }
+
+    function downloadTextFile(filename, content) {
+      var blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+
+    if (downloadQuizBtn) {
+      downloadQuizBtn.addEventListener('click', function () {
+        downloadTextFile('sample-quiz.csv', app.PromptData.SAMPLE_CSV);
+      });
+    }
+
+    if (downloadFcBtn) {
+      downloadFcBtn.addEventListener('click', function () {
+        downloadTextFile('sample-flashcards.csv', app.PromptData.SAMPLE_FLASHCARDS_CSV);
       });
     }
   }
@@ -278,9 +404,33 @@
   }
 
   function initApp() {
+    if (app.I18n) {
+      app.I18n.init();
+      app.I18n.onChange(function () {
+        if (app.UI && app.UI.refreshLanguage) {
+          app.UI.refreshLanguage();
+        }
+        if (app.Quiz && app.Quiz.refreshLanguage) {
+          app.Quiz.refreshLanguage();
+        }
+        if (app.Results && app.Results.refreshLanguage) {
+          app.Results.refreshLanguage();
+        }
+        if (app.Flashcards && app.Flashcards.refreshLanguage) {
+          app.Flashcards.refreshLanguage();
+        }
+      });
+    }
+    if (app.Theme) {
+      app.Theme.init();
+    }
     app.Modal.init();
-    var isFlashcards = document.body && document.body.getAttribute('data-page') === 'flashcards';
-    if (isFlashcards && app.Flashcards) {
+    var page = document.body ? document.body.getAttribute('data-page') : 'quiz';
+    if (page === 'home') {
+      wireHomeEvents();
+      return;
+    }
+    if (page === 'flashcards' && app.Flashcards) {
       app.Flashcards.init();
       return;
     }

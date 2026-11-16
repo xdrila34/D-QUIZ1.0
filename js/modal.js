@@ -13,13 +13,25 @@
   var confirmCallback = null;
   var lastFocusedElement = null;
   var activePromptLang = 'en';
+  var activePromptMode = 'quiz';
 
   function isFlashcardsPage() {
     return document.body && document.body.getAttribute('data-page') === 'flashcards';
   }
 
+  function isHomePage() {
+    return document.body && document.body.getAttribute('data-page') === 'home';
+  }
+
+  function getEffectiveMode() {
+    if (isHomePage()) {
+      return activePromptMode;
+    }
+    return isFlashcardsPage() ? 'flashcards' : 'quiz';
+  }
+
   function getPromptText() {
-    if (isFlashcardsPage()) {
+    if (getEffectiveMode() === 'flashcards') {
       return activePromptLang === 'sq'
         ? app.PromptData.FLASHCARD_AI_PROMPT_SQ
         : app.PromptData.FLASHCARD_AI_PROMPT_EN;
@@ -27,6 +39,28 @@
     return activePromptLang === 'sq'
       ? app.PromptData.AI_PROMPT_SQ
       : app.PromptData.AI_PROMPT_EN;
+  }
+
+  function setPromptMode(mode) {
+    activePromptMode = mode === 'flashcards' ? 'flashcards' : 'quiz';
+
+    var textarea = app.UI.byId('ai-prompt-textarea');
+    if (textarea) {
+      textarea.value = getPromptText();
+    }
+
+    var modeTabs = app.UI.byId('prompt-mode-tabs');
+    if (modeTabs) {
+      var buttons = modeTabs.querySelectorAll('.filter-tab');
+      for (var i = 0; i < buttons.length; i++) {
+        var btn = buttons[i];
+        var isActive = btn.getAttribute('data-mode') === activePromptMode;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      }
+    }
+
+    resetCopyButtons();
   }
 
   function setPromptLanguage(lang) {
@@ -51,23 +85,28 @@
     resetCopyButtons();
   }
 
+  function tr(key, fallback) {
+    return app.I18n ? app.I18n.t(key) : fallback;
+  }
+
   function resetCopyButtons() {
     if (copyResetTimeout !== null) {
       window.clearTimeout(copyResetTimeout);
       copyResetTimeout = null;
     }
+    var label = tr('copy_prompt', 'Copy Prompt');
     var copyBtn = app.UI.byId('copy-prompt-btn');
     var topCopyText = app.UI.byId('copy-prompt-top-text');
     if (copyBtn) {
-      copyBtn.textContent = 'Copy Prompt';
+      copyBtn.textContent = label;
     }
     if (topCopyText) {
-      topCopyText.textContent = 'Copy Prompt';
+      topCopyText.textContent = label;
     }
   }
 
   function getSampleCsvConfig() {
-    if (isFlashcardsPage()) {
+    if (getEffectiveMode() === 'flashcards') {
       return {
         filename: 'sample-flashcards.csv',
         content: app.PromptData.SAMPLE_FLASHCARDS_CSV
@@ -80,7 +119,15 @@
   }
 
   function init() {
-    setPromptLanguage('en');
+    activePromptMode = isFlashcardsPage() ? 'flashcards' : 'quiz';
+    var initialLang = app.I18n ? app.I18n.getLang() : 'en';
+    setPromptLanguage(initialLang);
+
+    if (app.I18n && typeof app.I18n.onChange === 'function') {
+      app.I18n.onChange(function (lang) {
+        setPromptLanguage(lang);
+      });
+    }
 
     var promptModal = app.UI.byId('ai-prompt-modal');
     var promptCloseBtn = app.UI.byId('modal-prompt-close');
@@ -88,6 +135,20 @@
     var copyTopBtn = app.UI.byId('copy-prompt-top-btn');
     var downloadSampleBtn = app.UI.byId('download-sample-csv-btn');
     var langTabs = app.UI.byId('prompt-lang-tabs');
+    var modeTabs = app.UI.byId('prompt-mode-tabs');
+
+    if (modeTabs) {
+      modeTabs.addEventListener('click', function (event) {
+        var btn = event.target.closest('.filter-tab');
+        if (!btn) {
+          return;
+        }
+        var mode = btn.getAttribute('data-mode');
+        if (mode) {
+          setPromptMode(mode);
+        }
+      });
+    }
 
     if (langTabs) {
       langTabs.addEventListener('click', function (event) {
@@ -222,16 +283,16 @@
     var cancelBtn = app.UI.byId('confirm-cancel-btn');
 
     if (titleEl) {
-      titleEl.textContent = options.title || 'Confirm Action';
+      titleEl.textContent = options.title || tr('confirm_default_title', 'Confirm Action');
     }
     if (msgEl) {
       msgEl.textContent = options.message || '';
     }
     if (acceptBtn) {
-      acceptBtn.textContent = options.confirmLabel || 'Confirm';
+      acceptBtn.textContent = options.confirmLabel || tr('confirm_accept', 'Confirm');
     }
     if (cancelBtn) {
-      cancelBtn.textContent = options.cancelLabel || 'Cancel';
+      cancelBtn.textContent = options.cancelLabel || tr('confirm_cancel', 'Cancel');
     }
 
     modal.hidden = false;
@@ -322,11 +383,12 @@
     if (copyResetTimeout !== null) {
       window.clearTimeout(copyResetTimeout);
     }
+    var copiedLabel = tr('copied_prompt', 'Copied \u2713');
     if (copyBtn) {
-      copyBtn.textContent = 'Copied \u2713';
+      copyBtn.textContent = copiedLabel;
     }
     if (topCopyText) {
-      topCopyText.textContent = 'Copied \u2713';
+      topCopyText.textContent = copiedLabel;
     }
     copyResetTimeout = window.setTimeout(function () {
       resetCopyButtons();

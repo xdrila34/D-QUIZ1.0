@@ -3,309 +3,323 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CSV Quiz Maker</title>
-  <meta name="description" content="Upload a CSV file to launch an interactive timed multiple-choice quiz with instant scoring, answer review, and an AI prompt generator." />
-  <meta property="og:title" content="CSV Quiz Maker" />
-  <meta property="og:description" content="Upload a CSV file to launch an interactive timed multiple-choice quiz with instant scoring, answer review, and an AI prompt generator." />
+  <title>QUIZZARD — Quizzes &amp; Flashcards from CSV</title>
+  <meta name="description" content="QUIZZARD turns any CSV file into a timed multiple-choice quiz or 3D study flashcards directly in your browser. Includes bilingual AI prompts and a step-by-step tutorial." />
+  <meta property="og:title" content="QUIZZARD — Quizzes &amp; Flashcards from CSV" />
+  <meta property="og:description" content="QUIZZARD turns any CSV file into a timed multiple-choice quiz or 3D study flashcards directly in your browser. Includes bilingual AI prompts and a step-by-step tutorial." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/theme.js"></script>
 </head>
-<body>
+<body data-page="home">
   <!-- Sticky Top Navigation Bar -->
   <header class="navbar" role="banner">
     <div class="navbar-inner">
-      <a href="#home" id="nav-brand" class="brand" aria-label="CSV Quiz Maker Home">
+      <a href="index.html" class="brand" aria-label="QUIZZARD by D.L Home">
         <svg class="brand-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="2" />
           <path d="M8 9.5L10.5 12L8 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           <path d="M12.5 14.5H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         </svg>
-        <span class="brand-title">CSV Quiz Maker</span>
+        <span class="brand-title">QUIZZARD</span>
+        <span class="brand-author">by D.L</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary Navigation">
-        <button type="button" id="nav-home-btn" class="nav-link is-active">Home</button>
-        <a href="flashcards.html" id="nav-flashcards-link" class="nav-link">Flashcards</a>
-        <button type="button" id="nav-prompt-btn" class="nav-link">AI Prompt</button>
+        <a href="index.html" class="nav-link is-active" aria-current="page" data-i18n="nav_home">Home</a>
+        <a href="#tutorial" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
+        <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
       </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="nav-prompt-btn" class="nav-prompt-cta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 4H6C4.89543 4 4 4.89543 4 6V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M14 4H20V10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M20 4L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span data-i18n="nav_ai_prompt">AI Prompt</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Main Application Container -->
   <main class="main-container">
-    <!-- =========================================================
-         SCREEN 1: UPLOAD SCREEN
-         ========================================================= -->
-    <section id="screen-upload" class="screen is-active" aria-labelledby="upload-heading">
-      <div class="upload-layout">
-        <header class="upload-hero">
-          <h1 id="upload-heading" class="hero-title">Turn any CSV into a timed quiz</h1>
-          <p class="hero-subtitle">
-            Upload a formatted CSV file of multiple-choice questions to start an interactive quiz right in your browser.
+    <div class="home-layout">
+      <!-- =========================================================
+           HERO SECTION: WHAT THIS WEBSITE IS
+           ========================================================= -->
+      <section class="home-hero" aria-labelledby="home-hero-title">
+        <p class="home-kicker" data-i18n="home_kicker">Browser-based study workspace &middot; No account or server required</p>
+        <h1 id="home-hero-title" class="home-hero-title" data-i18n="home_hero_title">
+          Turn any CSV file into a timed quiz or study flashcards
+        </h1>
+        <p class="home-hero-subtitle" data-i18n="home_hero_subtitle">
+          QUIZZARD converts structured CSV study sheets into interactive multiple-choice exams and 3D flip flashcards right inside your browser. Generate a CSV from your lecture slides with our built-in AI prompts, upload it locally, and start practicing in seconds.
+        </p>
+
+        <div class="home-hero-actions">
+          <a href="quiz.html" class="btn btn-primary btn-lg home-cta-link" data-i18n="home_start_quiz">
+            Start a Quiz
+          </a>
+          <a href="flashcards.html" class="btn btn-secondary btn-lg home-cta-link" data-i18n="home_study_fc">
+            Study Flashcards
+          </a>
+          <a href="#tutorial" class="link-action home-tutorial-jump" data-i18n="home_how_to_use">
+            How to use (Tutorial)
+          </a>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           MODES OVERVIEW: WHAT YOU CAN DO
+           ========================================================= -->
+      <section class="home-section" aria-labelledby="modes-heading">
+        <div class="home-section-header">
+          <h2 id="modes-heading" class="home-section-title" data-i18n="home_modes_title">Two ways to study from one CSV workflow</h2>
+          <p class="home-section-desc" data-i18n="home_modes_desc">
+            Every file is parsed and validated directly in your browser with support for up to 50 items, UTF-8 characters, and instant feedback.
           </p>
-        </header>
+        </div>
 
-        <div class="card upload-card">
-          <!-- Drag & Drop Zone -->
-          <div
-            id="drop-zone"
-            class="drop-zone"
-            role="region"
-            aria-label="CSV file upload area"
-            tabindex="0"
-          >
-            <input
-              type="file"
-              id="csv-file-input"
-              class="visually-hidden"
-              accept=".csv,text/csv"
-              aria-label="Choose CSV file"
-            />
-            <div class="drop-zone-icon" aria-hidden="true">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
-                <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M4 15V17C4 18.6569 5.34315 20 7 20H17C18.6569 20 20 18.6569 20 17V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-              </svg>
+        <div class="home-modes-grid">
+          <article class="card mode-card">
+            <div class="mode-card-body">
+              <span class="mode-index" data-i18n="mode1_index">01. Assessment Mode</span>
+              <h3 class="mode-title" data-i18n="mode1_title">Multiple-Choice Quiz</h3>
+              <p class="mode-description" data-i18n="mode1_desc">
+                Test your recall under real timing. Questions shuffle on every attempt while options A–D stay aligned with explanations for clear post-quiz review.
+              </p>
+              <ul class="mode-points">
+                <li data-i18n="mode1_p1">Live stopwatch accurate across background tabs</li>
+                <li data-i18n="mode1_p2">Question navigator with answered and unanswered states</li>
+                <li data-i18n="mode1_p3">Score ring, time-per-question stats, and filtered answer review</li>
+              </ul>
             </div>
-            <p class="drop-zone-title">Drag and drop your CSV file here</p>
-            <p class="drop-zone-meta">UTF-8 comma-separated &middot; Up to 50 questions</p>
-            <button type="button" id="browse-file-btn" class="btn btn-secondary">
-              Browse file
-            </button>
-          </div>
+            <div class="mode-card-footer">
+              <a href="quiz.html" class="btn btn-secondary home-cta-link" data-i18n="mode1_cta">
+                Open Quiz Maker
+              </a>
+            </div>
+          </article>
 
-          <!-- Selected File Bar -->
-          <div id="file-info-bar" class="file-info-bar is-hidden" aria-live="polite">
-            <div class="file-info-details">
-              <svg class="file-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M14 2H7C5.89543 2 5 2.89543 5 4V20C5 21.1046 5.89543 22 7 22H17C18.1046 22 19 21.1046 19 20V7L14 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                <path d="M14 2V7H19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-              </svg>
-              <div class="file-meta-text">
-                <span id="selected-file-name" class="file-name"></span>
-                <span class="meta-sep" aria-hidden="true">&middot;</span>
-                <span id="selected-file-size" class="file-size"></span>
+          <article class="card mode-card">
+            <div class="mode-card-body">
+              <span class="mode-index" data-i18n="mode2_index">02. Active Recall Mode</span>
+              <h3 class="mode-title" data-i18n="mode2_title">Interactive 3D Flashcards</h3>
+              <p class="mode-description" data-i18n="mode2_desc">
+                Study definitions, concepts, and comparisons one card at a time. Upload a dedicated flashcard CSV or drop in any Quiz CSV for automatic conversion.
+              </p>
+              <ul class="mode-points">
+                <li data-i18n="mode2_p1">Smooth 3D card flip with optional front-of-card hints</li>
+                <li data-i18n="mode2_p2">Self-rating controls to mark cards as Know It or Study Again</li>
+                <li data-i18n="mode2_p3">One-click loop to drill missed cards only after finishing</li>
+              </ul>
+            </div>
+            <div class="mode-card-footer">
+              <a href="flashcards.html" class="btn btn-secondary home-cta-link" data-i18n="mode2_cta">
+                Open Flashcards
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TUTORIAL SECTION: HOW TO USE THE WEBSITE
+           ========================================================= -->
+      <section id="tutorial" class="home-section tutorial-section" aria-labelledby="tutorial-heading">
+        <div class="home-section-header">
+          <h2 id="tutorial-heading" class="home-section-title" data-i18n="tut_title">How to Use This Website</h2>
+          <p class="home-section-desc" data-i18n="tut_desc">
+            Follow these four steps to create a study CSV from your notes or PDF slides and launch a session.
+          </p>
+        </div>
+
+        <div class="tutorial-steps-grid">
+          <article class="card tutorial-step-card">
+            <span class="tutorial-step-num" data-i18n="tut_s1_num">Step 01</span>
+            <h3 class="tutorial-step-title" data-i18n="tut_s1_title">Generate or prepare your CSV</h3>
+            <p class="tutorial-step-text" data-i18n="tut_s1_text">
+              Click AI Prompt in the navigation bar, choose Quiz or Flashcards and English or Shqip, then copy the prompt into an AI assistant with your lecture PDF to generate a downloadable .csv file.
+            </p>
+          </article>
+
+          <article class="card tutorial-step-card">
+            <span class="tutorial-step-num" data-i18n="tut_s2_num">Step 02</span>
+            <h3 class="tutorial-step-title" data-i18n="tut_s2_title">Choose Quiz or Flashcards</h3>
+            <p class="tutorial-step-text" data-i18n="tut_s2_text">
+              Open Quiz for timed exam practice or Flashcards for self-paced memorization. Flashcards automatically accepts both 3-column flashcard CSVs and 7-column Quiz CSVs.
+            </p>
+          </article>
+
+          <article class="card tutorial-step-card">
+            <span class="tutorial-step-num" data-i18n="tut_s3_num">Step 03</span>
+            <h3 class="tutorial-step-title" data-i18n="tut_s3_title">Upload and validate instantly</h3>
+            <p class="tutorial-step-text" data-i18n="tut_s3_text">
+              Drag and drop your .csv file into the upload box or click Browse file. The validator checks headers, UTF-8 encoding, and row formatting up to 50 items.
+            </p>
+          </article>
+
+          <article class="card tutorial-step-card">
+            <span class="tutorial-step-num" data-i18n="tut_s4_num">Step 04</span>
+            <h3 class="tutorial-step-title" data-i18n="tut_s4_title">Practice, track &amp; review</h3>
+            <p class="tutorial-step-text" data-i18n="tut_s4_text">
+              Click Ready – Start Quiz or Ready – Start Studying. Answer with clicks or keyboard shortcuts, then review your score breakdown, explanations, or missed flashcards.
+            </p>
+          </article>
+        </div>
+
+        <!-- Reference Card: CSV Formats & Keyboard Shortcuts -->
+        <div class="card tutorial-reference-card">
+          <div class="tutorial-ref-columns">
+            <div class="tutorial-ref-block">
+              <h3 class="tutorial-ref-title" data-i18n="tut_headers_title">CSV Template Headers</h3>
+              <p class="tutorial-ref-label" data-i18n="tut_headers_quiz_label">Quiz CSV (2 to 4 options, 1–50 rows)</p>
+              <div class="code-preview">
+                <code>question,option_a,option_b,option_c,option_d,correct_answer,explanation</code>
               </div>
-            </div>
-            <button type="button" id="remove-file-btn" class="btn-text-danger">
-              Remove file / Upload another
-            </button>
-          </div>
-
-          <!-- Validation Success Feedback -->
-          <div id="upload-success" class="alert alert-success is-hidden" role="status" aria-live="polite">
-            <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-              <path d="M8.5 12.5L10.8 14.8L15.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span id="upload-success-text" class="alert-message"></span>
-          </div>
-
-          <!-- Validation Error Feedback -->
-          <div id="upload-errors" class="alert alert-error is-hidden" role="alert" aria-live="assertive">
-            <div class="alert-error-header">
-              <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-                <path d="M12 8V12.5M12 16H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-              <span id="upload-error-summary" class="alert-title">Could not load CSV file</span>
-            </div>
-            <ul id="upload-error-list" class="error-list"></ul>
-          </div>
-
-          <!-- Start Quiz CTA (hidden until validation passes) -->
-          <div id="start-quiz-wrap" class="start-quiz-wrap is-hidden">
-            <button type="button" id="start-quiz-btn" class="btn btn-primary btn-lg">
-              ✅ Ready – Start Quiz
-            </button>
-          </div>
-        </div>
-
-        <!-- Compact Template Guide -->
-        <aside class="format-guide" aria-label="CSV format reference">
-          <div class="format-guide-header">
-            <h2 class="format-guide-title">Required CSV Format</h2>
-            <div class="format-guide-actions">
-              <button type="button" id="upload-open-prompt-btn" class="link-action">
-                Generate with AI Prompt
-              </button>
-              <span class="meta-sep" aria-hidden="true">&middot;</span>
-              <button type="button" id="upload-download-sample-btn" class="link-action">
-                Download Sample CSV
-              </button>
-            </div>
-          </div>
-          <div class="code-preview" aria-label="Required CSV header row">
-            <code>question,option_a,option_b,option_c,option_d,correct_answer,explanation</code>
-          </div>
-          <ul class="format-rules">
-            <li><strong>Required columns:</strong> <code>question</code>, <code>option_a</code>, <code>option_b</code>, <code>correct_answer</code> (A, B, C, or D).</li>
-            <li><strong>Optional columns:</strong> <code>option_c</code>, <code>option_d</code> (if D is filled, C is required), and <code>explanation</code>.</li>
-            <li><strong>Limits &amp; encoding:</strong> UTF-8 comma-separated, 1 to 50 questions, wrap fields containing commas or quotes in double quotes.</li>
-          </ul>
-        </aside>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SCREEN 2: QUIZ SCREEN
-         ========================================================= -->
-    <section id="screen-quiz" class="screen" aria-labelledby="quiz-question-text" hidden>
-      <div class="quiz-layout">
-        <!-- Top Status Bar: Progress & Stopwatch -->
-        <div class="quiz-topbar">
-          <div class="quiz-progress-meta">
-            <span id="quiz-progress-text" class="progress-text">Question 1 of 1</span>
-            <span class="meta-sep" aria-hidden="true">&middot;</span>
-            <span id="quiz-answered-count" class="answered-count">0 answered</span>
-          </div>
-          <div class="quiz-timer" aria-label="Elapsed time">
-            <svg class="timer-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2" />
-              <path d="M12 9V13L14.5 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M9.5 3H14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-            <span id="quiz-timer-display" class="timer-value">00:00</span>
-          </div>
-        </div>
-
-        <!-- Linear Progress Bar -->
-        <div class="progress-track" role="progressbar" id="quiz-progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="quiz-progress-fill" class="progress-fill"></div>
-        </div>
-
-        <!-- Question Card -->
-        <article class="card quiz-card">
-          <h2 id="quiz-question-text" class="question-text"></h2>
-
-          <div id="quiz-options" class="options-list" role="radiogroup" aria-labelledby="quiz-question-text">
-            <!-- Option buttons rendered dynamically via JS -->
-          </div>
-
-          <div class="quiz-controls">
-            <button type="button" id="quiz-prev-btn" class="btn btn-secondary">
-              Previous
-            </button>
-            <div class="quiz-controls-right">
-              <button type="button" id="quiz-next-btn" class="btn btn-primary">
-                Next
-              </button>
-              <button type="button" id="quiz-finish-btn" class="btn btn-success is-hidden">
-                Finish Quiz
-              </button>
-            </div>
-          </div>
-        </article>
-
-        <!-- Question Navigator -->
-        <nav class="navigator-panel" aria-label="Question navigator">
-          <div class="navigator-header">
-            <span class="navigator-title">Question Navigator</span>
-            <span class="navigator-hint">Keys 1&ndash;4 or A&ndash;D to answer &middot; Arrows to navigate</span>
-          </div>
-          <div id="quiz-navigator" class="navigator-grid">
-            <!-- Numbered circle buttons rendered dynamically via JS -->
-          </div>
-        </nav>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SCREEN 3: RESULT SCREEN
-         ========================================================= -->
-    <section id="screen-results" class="screen" aria-labelledby="results-heading" hidden>
-      <div class="results-layout">
-        <!-- Summary Card -->
-        <div class="card results-summary-card">
-          <div class="results-hero">
-            <div class="score-ring-wrap" aria-hidden="true">
-              <svg class="score-ring" viewBox="0 0 120 120">
-                <circle class="score-ring-bg" cx="60" cy="60" r="52" />
-                <circle id="score-ring-progress" class="score-ring-fill" cx="60" cy="60" r="52" />
-              </svg>
-              <div class="score-ring-center">
-                <span id="results-percentage" class="score-percentage">0%</span>
+              <p class="tutorial-ref-label" data-i18n="tut_headers_fc_label">Flashcards CSV (hint is optional, 1–50 rows)</p>
+              <div class="code-preview">
+                <code>front,back,hint</code>
               </div>
             </div>
 
-            <div class="results-headline-group">
-              <h1 id="results-heading" class="results-score-title">You scored 0 / 0</h1>
-              <p id="results-feedback" class="results-feedback"></p>
-              <div class="results-actions">
-                <button type="button" id="retry-quiz-btn" class="btn btn-primary">
-                  Retry Quiz
-                </button>
-                <button type="button" id="upload-new-btn" class="btn btn-secondary">
-                  Upload New CSV
-                </button>
-              </div>
+            <div class="tutorial-ref-block">
+              <h3 class="tutorial-ref-title" data-i18n="tut_shortcuts_title">Keyboard Shortcuts</h3>
+              <ul class="shortcut-list">
+                <li><kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> <span data-i18n="tut_sc1">Select an answer option in Quiz mode</span></li>
+                <li><kbd>Space</kbd> or <kbd>Enter</kbd> <span data-i18n="tut_sc2">Flip the active flashcard</span></li>
+                <li><kbd>1</kbd> / <kbd>2</kbd> <span data-i18n="tut_sc3">Rate flashcard as Study Again / Know It</span></li>
+                <li><kbd>H</kbd> <span data-i18n="tut_sc4">Toggle hint on the front of a flashcard</span></li>
+                <li><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> <span data-i18n="tut_sc5">Move to previous or next question/card</span></li>
+              </ul>
             </div>
           </div>
 
-          <!-- Stats Strip -->
-          <div class="results-stats-grid">
-            <div class="stat-item">
-              <span class="stat-label">Correct</span>
-              <span id="stat-correct" class="stat-value stat-correct">0</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Incorrect</span>
-              <span id="stat-incorrect" class="stat-value stat-incorrect">0</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Unanswered</span>
-              <span id="stat-unanswered" class="stat-value stat-unanswered">0</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Total Time</span>
-              <span id="stat-total-time" class="stat-value">00:00</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Avg / Question</span>
-              <span id="stat-avg-time" class="stat-value">0s</span>
-            </div>
+          <div class="tutorial-actions-bar">
+            <button type="button" id="home-open-prompt-btn" class="btn btn-primary" data-i18n="tut_open_prompt">
+              Open AI Prompt
+            </button>
+            <button type="button" id="home-download-quiz-sample-btn" class="btn btn-secondary" data-i18n="tut_dl_quiz_sample">
+              Download Sample Quiz CSV
+            </button>
+            <button type="button" id="home-download-fc-sample-btn" class="btn btn-secondary" data-i18n="tut_dl_fc_sample">
+              Download Sample Flashcards CSV
+            </button>
           </div>
         </div>
-
-        <!-- Review Answers Section -->
-        <section class="review-section" aria-labelledby="review-heading">
-          <div class="review-header">
-            <h2 id="review-heading" class="review-title">Review Answers</h2>
-            <div id="review-filter-tabs" class="filter-tabs" role="tablist" aria-label="Filter reviewed answers">
-              <button type="button" class="filter-tab is-active" data-filter="all" role="tab" aria-selected="true">
-                All (<span id="tab-count-all">0</span>)
-              </button>
-              <button type="button" class="filter-tab" data-filter="correct" role="tab" aria-selected="false">
-                Correct (<span id="tab-count-correct">0</span>)
-              </button>
-              <button type="button" class="filter-tab" data-filter="incorrect" role="tab" aria-selected="false">
-                Incorrect (<span id="tab-count-incorrect">0</span>)
-              </button>
-              <button type="button" class="filter-tab" data-filter="unanswered" role="tab" aria-selected="false">
-                Unanswered (<span id="tab-count-unanswered">0</span>)
-              </button>
-            </div>
-          </div>
-
-          <div id="review-list" class="review-list">
-            <!-- Review items rendered dynamically via JS -->
-          </div>
-        </section>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
+  <footer class="site-footer" role="contentinfo">
+    <div class="site-footer-inner">
+      <div class="footer-brand-note">
+        <strong>QUIZZARD</strong>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>by D.L</span>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span data-i18n="footer_note">Runs 100% locally in your browser. Uploaded CSV files never leave your device.</span>
+      </div>
+      <div class="footer-links">
+        <a href="index.html" class="footer-link" data-i18n="nav_home">Home</a>
+        <a href="#tutorial" class="footer-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="flashcards.html" class="footer-link" data-i18n="nav_flashcards">Flashcards</a>
+        <a href="quiz.html" class="footer-link" data-i18n="nav_quiz">Quiz</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Settings Gear Widget (Theme + Language) -->
+  <div id="settings-widget" class="settings-widget">
+    <div id="settings-popover" class="settings-popover is-hidden" role="dialog" aria-label="Settings" hidden>
+      <div class="settings-popover-header">
+        <h2 class="settings-popover-title" data-i18n="settings_title">Settings</h2>
+      </div>
+
+      <div class="settings-group">
+        <span class="settings-label" data-i18n="settings_theme">Theme</span>
+        <div class="settings-options-row" role="group" aria-label="Theme">
+          <button type="button" class="settings-option-btn" data-theme-choice="light" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2" />
+              <path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span data-i18n="theme_light">Light</span>
+          </button>
+          <button type="button" class="settings-option-btn" data-theme-choice="dark" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="theme_dark">Dark</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <span class="settings-label" data-i18n="settings_language">Language</span>
+        <div class="settings-options-row" role="group" aria-label="Language">
+          <button type="button" class="settings-option-btn" data-lang-choice="en" aria-pressed="true">
+            <span class="flag-icon" aria-hidden="true">
+              <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                <rect width="60" height="42" fill="#012169" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+              </svg>
+            </span>
+            <span data-i18n="lang_en">English</span>
+          </button>
+          <button type="button" class="settings-option-btn" data-lang-choice="sq" aria-pressed="false">
+            <span class="flag-icon" aria-hidden="true">
+              <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                <rect width="60" height="42" fill="#E41E20" />
+                <g fill="#111111">
+                  <circle cx="26.5" cy="11.5" r="2.1" />
+                  <circle cx="33.5" cy="11.5" r="2.1" />
+                  <path d="M24.2 11L21.5 10.2L24 12.6Z" />
+                  <path d="M35.8 11L38.5 10.2L36 12.6Z" />
+                  <path d="M27 13L28.5 17.5H31.5L33 13L31 15L30 13.5L29 15Z" />
+                  <path d="M30 17L24 14.5L18.5 12L17 15.5L22.5 18L17.5 19.5L23.5 21.5L27 20.5L28 28.5L24.5 32.5L26.5 33.5L29.5 29.5L30 34.5L30.5 29.5L33.5 33.5L35.5 32.5L32 28.5L33 20.5L36.5 21.5L42.5 19.5L37.5 18L43 15.5L41.5 12L36 14.5Z" />
+                </g>
+              </svg>
+            </span>
+            <span data-i18n="lang_sq">Shqip</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      id="settings-fab-btn"
+      class="settings-fab-btn"
+      aria-label="Settings"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="settings-popover"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+  </div>
+
   <!-- =========================================================
-       AI PROMPT MODAL
+       AI PROMPT MODAL (Quiz & Flashcards, English & Shqip)
        ========================================================= -->
   <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>
     <div class="modal-dialog modal-dialog-lg">
       <div class="modal-header">
-        <h2 id="modal-prompt-title" class="modal-title">AI Quiz CSV Prompt</h2>
+        <h2 id="modal-prompt-title" class="modal-title" data-i18n="modal_prompt_title_home">AI CSV Prompt Generator</h2>
         <button type="button" id="modal-prompt-close" class="modal-close-btn" aria-label="Close AI Prompt modal">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -314,16 +328,19 @@
       </div>
 
       <div class="modal-body">
-        <p class="modal-description">
-          Copy this prompt and give it to any AI agent. It will generate a CSV file in the exact format this website accepts.
+        <p class="modal-description" data-i18n="modal_prompt_desc_home">
+          Choose the mode and language below, then copy the prompt and give it to any AI agent with your study material.
         </p>
 
         <div class="modal-toolbar">
           <div class="modal-toolbar-group">
-            <span class="modal-toolbar-label">Language</span>
+            <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt mode">
+              <button type="button" class="filter-tab is-active" data-mode="quiz" role="tab" aria-selected="true" data-i18n="nav_quiz">Quiz</button>
+              <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+            </div>
             <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
-              <button type="button" class="filter-tab is-active" data-lang="en" role="tab" aria-selected="true">English</button>
-              <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false">Shqip</button>
+              <button type="button" class="filter-tab is-active" data-lang="en" role="tab" aria-selected="true" data-i18n="lang_en">English</button>
+              <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false" data-i18n="lang_sq">Shqip</button>
             </div>
           </div>
           <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm">
@@ -331,7 +348,7 @@
               <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
               <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
             </svg>
-            <span id="copy-prompt-top-text">Copy Prompt</span>
+            <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
           </button>
         </div>
 
@@ -345,41 +362,19 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" id="download-sample-csv-btn" class="btn btn-secondary">
+        <button type="button" id="download-sample-csv-btn" class="btn btn-secondary" data-i18n="download_sample_link">
           Download Sample CSV
         </button>
-        <button type="button" id="copy-prompt-btn" class="btn btn-primary">
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt">
           Copy Prompt
         </button>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================
-       CONFIRMATION MODAL (Leave Quiz / Finish with Unanswered)
-       ========================================================= -->
-  <div id="confirm-modal" class="modal-backdrop is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
-    <div class="modal-dialog modal-dialog-sm">
-      <div class="modal-header">
-        <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
-        <button type="button" id="confirm-modal-close" class="modal-close-btn" aria-label="Close confirmation dialog">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <p id="confirm-modal-message" class="modal-description"></p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">Cancel</button>
-        <button type="button" id="confirm-accept-btn" class="btn btn-primary">Confirm</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Scripts in strict dependency order (classic scripts for file:// compatibility) -->
   <script src="js/state.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/csv-parser.js"></script>
   <script src="js/validation.js"></script>
   <script src="js/prompt-data.js"></script>

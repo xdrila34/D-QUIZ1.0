@@ -62,17 +62,21 @@
     };
   }
 
+  function tr(key, vars, fallback) {
+    return app.I18n ? app.I18n.t(key, vars) : fallback || key;
+  }
+
   function getFeedbackMessage(percentage) {
     if (percentage >= 90) {
-      return 'Excellent! You demonstrated outstanding mastery of this quiz.';
+      return tr('fb_90', null, 'Excellent! You demonstrated outstanding mastery of this quiz.');
     }
     if (percentage >= 70) {
-      return 'Good job! You have a solid grasp of the material.';
+      return tr('fb_70', null, 'Good job! You have a solid grasp of the material.');
     }
     if (percentage >= 50) {
-      return 'Keep practicing! Review the missed questions below to improve.';
+      return tr('fb_50', null, 'Keep practicing! Review the missed questions below to improve.');
     }
-    return "Don't give up, try again! Review the explanations and give it another shot.";
+    return tr('fb_0', null, "Don't give up, try again! Review the explanations and give it another shot.");
   }
 
   /**
@@ -93,7 +97,11 @@
     var statAvgTimeEl = app.UI.byId('stat-avg-time');
 
     if (headingEl) {
-      headingEl.textContent = 'You scored ' + summary.correct + ' / ' + summary.total;
+      headingEl.textContent = tr(
+        'quiz_results_score',
+        { correct: summary.correct, total: summary.total },
+        'You scored ' + summary.correct + ' / ' + summary.total
+      );
     }
     if (feedbackEl) {
       feedbackEl.textContent = getFeedbackMessage(summary.percentage);
@@ -244,12 +252,12 @@
       var emptyDiv = document.createElement('div');
       emptyDiv.className = 'review-empty';
       var labelMap = {
-        all: 'No questions to review.',
-        correct: 'No correct answers in this attempt.',
-        incorrect: 'No incorrect answers to review.',
-        unanswered: 'No unanswered questions.'
+        all: tr('review_empty_all', null, 'No questions to review.'),
+        correct: tr('review_empty_correct', null, 'No correct answers in this attempt.'),
+        incorrect: tr('review_empty_incorrect', null, 'No incorrect answers to review.'),
+        unanswered: tr('review_empty_unanswered', null, 'No unanswered questions.')
       };
-      emptyDiv.textContent = labelMap[filter] || 'No matching questions.';
+      emptyDiv.textContent = labelMap[filter] || tr('review_empty_all', null, 'No matching questions.');
       listEl.appendChild(emptyDiv);
       return;
     }
@@ -267,7 +275,7 @@
 
       var qNumSpan = document.createElement('span');
       qNumSpan.className = 'review-q-number';
-      qNumSpan.textContent = 'Question ' + item.quizNumber;
+      qNumSpan.textContent = tr('review_q_num', { num: item.quizNumber }, 'Question ' + item.quizNumber);
 
       var statusSpan = document.createElement('span');
       statusSpan.className = 'review-status-label';
@@ -275,11 +283,11 @@
 
       var statusText = document.createElement('span');
       if (item.status === 'correct') {
-        statusText.textContent = 'Correct';
+        statusText.textContent = tr('stat_correct', null, 'Correct');
       } else if (item.status === 'incorrect') {
-        statusText.textContent = 'Incorrect';
+        statusText.textContent = tr('stat_incorrect', null, 'Incorrect');
       } else {
-        statusText.textContent = 'Unanswered';
+        statusText.textContent = tr('stat_unanswered', null, 'Unanswered');
       }
       statusSpan.appendChild(statusText);
 
@@ -301,13 +309,13 @@
       userBox.className = 'review-answer-box is-user-' + item.status;
       var userLabel = document.createElement('span');
       userLabel.className = 'review-answer-label';
-      userLabel.textContent = 'Your Answer';
+      userLabel.textContent = tr('review_your_answer', null, 'Your Answer');
       var userVal = document.createElement('span');
       userVal.className = 'review-answer-value';
       if (item.userAnswer) {
         userVal.textContent = item.userAnswer + ') ' + findOptionText(q, item.userAnswer);
       } else {
-        userVal.textContent = 'Not answered';
+        userVal.textContent = tr('review_not_answered', null, 'Not answered');
       }
       userBox.appendChild(userLabel);
       userBox.appendChild(userVal);
@@ -317,7 +325,7 @@
       correctBox.className = 'review-answer-box is-correct-answer';
       var correctLabel = document.createElement('span');
       correctLabel.className = 'review-answer-label';
-      correctLabel.textContent = 'Correct Answer';
+      correctLabel.textContent = tr('review_correct_answer', null, 'Correct Answer');
       var correctVal = document.createElement('span');
       correctVal.className = 'review-answer-value';
       correctVal.textContent = q.correctAnswer + ') ' + findOptionText(q, q.correctAnswer);
@@ -332,7 +340,7 @@
         var expP = document.createElement('p');
         expP.className = 'review-explanation';
         var strongLabel = document.createElement('strong');
-        strongLabel.textContent = 'Explanation: ';
+        strongLabel.textContent = tr('review_explanation', null, 'Explanation: ');
         expP.appendChild(strongLabel);
         expP.appendChild(document.createTextNode(q.explanation));
         card.appendChild(expP);
@@ -360,10 +368,30 @@
     app.UI.showScreen('upload');
   }
 
+  function refreshLanguage() {
+    if (app.state.currentScreen === 'results') {
+      var summary = computeResults();
+      var headingEl = app.UI.byId('results-heading');
+      var feedbackEl = app.UI.byId('results-feedback');
+      if (headingEl) {
+        headingEl.textContent = tr(
+          'quiz_results_score',
+          { correct: summary.correct, total: summary.total },
+          'You scored ' + summary.correct + ' / ' + summary.total
+        );
+      }
+      if (feedbackEl) {
+        feedbackEl.textContent = getFeedbackMessage(summary.percentage);
+      }
+      renderReviewList(summary.items, app.state.activeFilter || 'all');
+    }
+  }
+
   app.Results = {
     showResults: showResults,
     setFilter: setFilter,
     retryQuiz: retryQuiz,
-    uploadNew: uploadNew
+    uploadNew: uploadNew,
+    refreshLanguage: refreshLanguage
   };
 })(window.QuizApp);

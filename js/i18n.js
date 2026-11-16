@@ -1,0 +1,594 @@
+/**
+ * js/i18n.js
+ * Responsibility: Bilingual UI localization (English & Shqip) for QUIZZARD
+ * across index.html, quiz.html, flashcards.html, and dynamic JS views.
+ * Uses textContent-only DOM updates for complete XSS safety.
+ * Dependencies: js/state.js
+ */
+(function (app) {
+  'use strict';
+
+  var LANG_KEY = 'csv_quiz_maker_lang';
+  var currentLang = 'en';
+  var listeners = [];
+
+  var DICT = {
+    en: {
+      // Navbar
+      nav_home: 'Home',
+      nav_tutorial: 'Tutorial',
+      nav_flashcards: 'Flashcards',
+      nav_quiz: 'Quiz',
+      nav_ai_prompt: 'AI Prompt',
+
+      // Settings Gear Popover
+      settings_title: 'Settings',
+      settings_theme: 'Theme',
+      theme_light: 'Light',
+      theme_dark: 'Dark',
+      settings_language: 'Language',
+      lang_en: 'English',
+      lang_sq: 'Shqip',
+
+      // Home Page
+      home_kicker: 'Browser-based study workspace \u00b7 No account or server required',
+      home_hero_title: 'Turn any CSV file into a timed quiz or study flashcards',
+      home_hero_subtitle:
+        'QUIZZARD converts structured CSV study sheets into interactive multiple-choice exams and 3D flip flashcards right inside your browser. Generate a CSV from your lecture slides with our built-in AI prompts, upload it locally, and start practicing in seconds.',
+      home_start_quiz: 'Start a Quiz',
+      home_study_fc: 'Study Flashcards',
+      home_how_to_use: 'How to use (Tutorial)',
+      home_modes_title: 'Two ways to study from one CSV workflow',
+      home_modes_desc:
+        'Every file is parsed and validated directly in your browser with support for up to 50 items, UTF-8 characters, and instant feedback.',
+      mode1_index: '01. Assessment Mode',
+      mode1_title: 'Multiple-Choice Quiz',
+      mode1_desc:
+        'Test your recall under real timing. Questions shuffle on every attempt while options A\u2013D stay aligned with explanations for clear post-quiz review.',
+      mode1_p1: 'Live stopwatch accurate across background tabs',
+      mode1_p2: 'Question navigator with answered and unanswered states',
+      mode1_p3: 'Score ring, time-per-question stats, and filtered answer review',
+      mode1_cta: 'Open Quiz Maker',
+      mode2_index: '02. Active Recall Mode',
+      mode2_title: 'Interactive 3D Flashcards',
+      mode2_desc:
+        'Study definitions, concepts, and comparisons one card at a time. Upload a dedicated flashcard CSV or drop in any Quiz CSV for automatic conversion.',
+      mode2_p1: 'Smooth 3D card flip with optional front-of-card hints',
+      mode2_p2: 'Self-rating controls to mark cards as Know It or Study Again',
+      mode2_p3: 'One-click loop to drill missed cards only after finishing',
+      mode2_cta: 'Open Flashcards',
+
+      // Home Tutorial
+      tut_title: 'How to Use This Website',
+      tut_desc:
+        'Follow these four steps to create a study CSV from your notes or PDF slides and launch a session.',
+      tut_s1_num: 'Step 01',
+      tut_s1_title: 'Generate or prepare your CSV',
+      tut_s1_text:
+        'Click AI Prompt in the navigation bar, choose Quiz or Flashcards and English or Shqip, then copy the prompt into an AI assistant with your lecture PDF to generate a downloadable .csv file.',
+      tut_s2_num: 'Step 02',
+      tut_s2_title: 'Choose Quiz or Flashcards',
+      tut_s2_text:
+        'Open Quiz for timed exam practice or Flashcards for self-paced memorization. Flashcards automatically accepts both 3-column flashcard CSVs and 7-column Quiz CSVs.',
+      tut_s3_num: 'Step 03',
+      tut_s3_title: 'Upload and validate instantly',
+      tut_s3_text:
+        'Drag and drop your .csv file into the upload box or click Browse file. The validator checks headers, UTF-8 encoding, and row formatting up to 50 items.',
+      tut_s4_num: 'Step 04',
+      tut_s4_title: 'Practice, track & review',
+      tut_s4_text:
+        'Click Ready \u2013 Start Quiz or Ready \u2013 Start Studying. Answer with clicks or keyboard shortcuts, then review your score breakdown, explanations, or missed flashcards.',
+      tut_headers_title: 'CSV Template Headers',
+      tut_headers_quiz_label: 'Quiz CSV (2 to 4 options, 1\u201350 rows)',
+      tut_headers_fc_label: 'Flashcards CSV (hint is optional, 1\u201350 rows)',
+      tut_shortcuts_title: 'Keyboard Shortcuts',
+      tut_sc1: 'Select an answer option in Quiz mode',
+      tut_sc2: 'Flip the active flashcard',
+      tut_sc3: 'Rate flashcard as Study Again / Know It',
+      tut_sc4: 'Toggle hint on the front of a flashcard',
+      tut_sc5: 'Move to previous or next question/card',
+      tut_open_prompt: 'Open AI Prompt',
+      tut_dl_quiz_sample: 'Download Sample Quiz CSV',
+      tut_dl_fc_sample: 'Download Sample Flashcards CSV',
+      footer_note: 'Runs 100% locally in your browser. Uploaded CSV files never leave your device.',
+
+      // Shared Upload & Modals
+      drop_title: 'Drag and drop your CSV file here',
+      browse_file: 'Browse file',
+      remove_file: 'Remove file / Upload another',
+      generate_prompt_link: 'Generate with AI Prompt',
+      download_sample_link: 'Download Sample CSV',
+      copy_prompt: 'Copy Prompt',
+      copied_prompt: 'Copied \u2713',
+      modal_lang_label: 'Language',
+      modal_prompt_title_home: 'AI CSV Prompt Generator',
+      modal_prompt_desc_home:
+        'Choose the mode and language below, then copy the prompt and give it to any AI agent with your study material.',
+      modal_prompt_title_quiz: 'AI Quiz CSV Prompt',
+      modal_prompt_desc_quiz:
+        'Copy this prompt and give it to any AI agent. It will generate a CSV file in the exact format this website accepts.',
+      modal_prompt_title_fc: 'AI Flashcards CSV Prompt',
+      modal_prompt_desc_fc:
+        'Copy this prompt and give it to any AI agent. It will generate a Flashcards CSV file in the exact format this website accepts.',
+      confirm_cancel: 'Cancel',
+      confirm_accept: 'Confirm',
+      confirm_default_title: 'Confirm Action',
+
+      // Quiz Upload & Tutorial
+      quiz_hero_title: 'Turn any CSV into a timed quiz',
+      quiz_hero_subtitle:
+        'Upload a formatted CSV file of multiple-choice questions to start an interactive quiz right in your browser.',
+      quiz_drop_meta: 'UTF-8 comma-separated \u00b7 Up to 50 questions',
+      quiz_start_btn: '\u2705 Ready \u2013 Start Quiz',
+      quiz_format_title: 'Required CSV Format',
+      quiz_rule_1: 'Required columns: question, option_a, option_b, correct_answer (A, B, C, or D).',
+      quiz_rule_2: 'Optional columns: option_c, option_d (if D is filled, C is required), and explanation.',
+      quiz_rule_3:
+        'Limits & encoding: UTF-8 comma-separated, 1 to 50 questions, wrap fields containing commas or quotes in double quotes.',
+      quiz_tut_title: 'How to Use Quiz Mode',
+      quiz_tut_desc: 'Create a formatted CSV from your study notes and launch a timed quiz in four quick steps.',
+      quiz_tut_s1_title: 'Copy the Quiz AI Prompt',
+      quiz_tut_s1_text:
+        'Click AI Prompt in the top bar, choose English or Shqip, and copy the prompt into any AI assistant alongside your lecture slides or notes.',
+      quiz_tut_s2_title: 'Download or check your CSV',
+      quiz_tut_s2_text:
+        'Save the generated .csv file (up to 50 questions) or download the sample file below to inspect the exact column structure.',
+      quiz_tut_s3_title: 'Upload & validate locally',
+      quiz_tut_s3_text:
+        'Drag your file into the upload box above. Everything validates offline in your browser and reports exact row numbers if any field needs adjustment.',
+      quiz_tut_s4_title: 'Take the quiz & review',
+      quiz_tut_s4_text:
+        'Use keys 1\u20134 or A\u2013D to answer and Arrow keys to move between questions. Finish to inspect your score ring and explanations.',
+
+      // Quiz Active & Results
+      quiz_prev: 'Previous',
+      quiz_next: 'Next',
+      quiz_finish: 'Finish Quiz',
+      quiz_nav_title: 'Question Navigator',
+      quiz_nav_hint: 'Keys 1\u20134 or A\u2013D to answer \u00b7 Arrows to navigate',
+      quiz_progress_of: 'Question {current} of {total}',
+      quiz_answered_count: '{count} answered',
+      quiz_results_score: 'You scored {correct} / {total}',
+      quiz_retry: 'Retry Quiz',
+      quiz_upload_new: 'Upload New CSV',
+      stat_correct: 'Correct',
+      stat_incorrect: 'Incorrect',
+      stat_unanswered: 'Unanswered',
+      stat_total_time: 'Total Time',
+      stat_avg_time: 'Avg / Question',
+      review_title: 'Review Answers',
+      filter_all: 'All',
+      filter_correct: 'Correct',
+      filter_incorrect: 'Incorrect',
+      filter_unanswered: 'Unanswered',
+      review_q_num: 'Question {num}',
+      review_your_answer: 'Your Answer',
+      review_correct_answer: 'Correct Answer',
+      review_not_answered: 'Not answered',
+      review_explanation: 'Explanation: ',
+      review_empty_all: 'No questions to review.',
+      review_empty_correct: 'No correct answers in this attempt.',
+      review_empty_incorrect: 'No incorrect answers to review.',
+      review_empty_unanswered: 'No unanswered questions.',
+      fb_90: 'Excellent! You demonstrated outstanding mastery of this quiz.',
+      fb_70: 'Good job! You have a solid grasp of the material.',
+      fb_50: 'Keep practicing! Review the missed questions below to improve.',
+      fb_0: "Don't give up, try again! Review the explanations and give it another shot.",
+      confirm_leave_quiz_title: 'Leave Current Quiz?',
+      confirm_leave_quiz_home:
+        'A quiz is currently in progress. Returning Home will discard your answers and stop the timer.',
+      confirm_leave_quiz_page:
+        'A quiz is currently in progress. Leaving this page will discard your answers and stop the timer.',
+      confirm_leave_quiz_tut:
+        'A quiz is currently in progress. Viewing the tutorial will discard your answers and stop the timer.',
+      confirm_leave_btn: 'Leave Quiz',
+      confirm_continue_btn: 'Continue Quiz',
+      confirm_finish_title: 'Finish Quiz?',
+      confirm_finish_msg: 'You have {count} unanswered {unit}. Finish anyway?',
+      confirm_keep_answering: 'Keep Answering',
+      unit_question_one: 'question',
+      unit_question_many: 'questions',
+
+      // Flashcards Upload & Tutorial
+      fc_hero_title: 'Turn any CSV into study flashcards',
+      fc_hero_subtitle:
+        'Upload a Flashcards CSV (front,back,hint) or an existing Quiz CSV to study with flip cards and self-rating.',
+      fc_drop_meta: 'Accepts Flashcard CSV or Quiz CSV \u00b7 Up to 50 cards',
+      fc_start_btn: '\u2705 Ready \u2013 Start Studying',
+      fc_format_title: 'Accepted CSV Formats',
+      fc_rule_1: 'Flashcard CSV: front and back are required; hint is optional.',
+      fc_rule_2:
+        'Quiz CSV compatible: You can also upload any 7-column Quiz CSV and it will convert automatically.',
+      fc_rule_3:
+        'Limits & encoding: UTF-8 comma-separated, 1 to 50 cards, wrap fields containing commas or quotes in double quotes.',
+      fc_tut_title: 'How to Use Flashcards Mode',
+      fc_tut_desc: 'Turn lecture slides into a 3D flip deck or reuse any existing Quiz CSV file in four steps.',
+      fc_tut_s1_title: 'Copy the Flashcards AI Prompt',
+      fc_tut_s1_text:
+        'Click AI Prompt in the top bar, pick English or Shqip, and paste it with your lecture PDF to generate a front,back,hint CSV.',
+      fc_tut_s2_title: 'Upload Flashcards or Quiz CSV',
+      fc_tut_s2_text:
+        'Drop either a 3-column Flashcard CSV or a 7-column Quiz CSV above. Quiz CSVs automatically convert questions and correct answers into flashcards.',
+      fc_tut_s3_title: 'Flip cards & reveal hints',
+      fc_tut_s3_text:
+        'Press Space or Enter (or click the card) to flip between prompt and answer, and press H to toggle front-of-card hints.',
+      fc_tut_s4_title: 'Self-rate & drill missed cards',
+      fc_tut_s4_text:
+        'Press 1 for Study Again or 2 for Know It, and finish the deck to drill only the cards marked Study Again.',
+
+      // Flashcards Study & Summary
+      fc_shuffle: 'Shuffle Deck',
+      fc_finish: 'Finish Session',
+      fc_front_label: 'Front \u00b7 Prompt',
+      fc_back_label: 'Back \u00b7 Answer',
+      fc_flip_front_cue: 'Click card or press Space to reveal answer',
+      fc_flip_back_cue: 'Click card or press Space to flip back',
+      fc_show_hint: 'Show Hint (H)',
+      fc_hide_hint: 'Hide Hint (H)',
+      fc_again_btn: 'Study Again (1)',
+      fc_flip_btn: 'Flip Card',
+      fc_known_btn: 'Know It (2)',
+      fc_nav_title: 'Deck Navigator',
+      fc_nav_hint: 'Space to flip \u00b7 1 Again / 2 Know It \u00b7 Arrows to move',
+      fc_progress_of: 'Card {current} of {total}',
+      fc_mastery_counts: '{known} known \u00b7 {again} study again',
+      fc_status_known: 'Known',
+      fc_status_again: 'Study Again',
+      fc_summary_title: 'Session complete',
+      fc_summary_title_pct: 'Session complete \u2014 {pct}% known',
+      fc_summary_fb_all_known: 'Great mastery! Every card in this deck was marked as Known.',
+      fc_summary_fb_good: 'Strong progress! Review the remaining Study Again cards to lock them in.',
+      fc_summary_fb_keep_going: 'Keep drilling! Focus on the Study Again cards until every concept clicks.',
+      fc_study_missed: 'Study Missed Cards Only ({count})',
+      fc_restart_deck: 'Restart Full Deck',
+      fc_stat_total: 'Total Cards',
+      fc_stat_known: 'Know It',
+      fc_stat_again: 'Study Again',
+      fc_stat_unreviewed: 'Unreviewed',
+
+      // Upload Feedback
+      upload_success_quiz: 'File loaded successfully \u2013 {count} {unit} detected',
+      upload_success_fc: 'File loaded successfully \u2013 {count} {unit} detected ({format})',
+      upload_fc_unit_one: 'flashcard',
+      upload_fc_unit_many: 'flashcards',
+      upload_fc_from_quiz: 'converted from Quiz CSV',
+      upload_fc_from_fc: 'Flashcard CSV',
+      upload_error_one: 'Could not load CSV file (1 issue found)',
+      upload_error_many: 'Could not load CSV file ({count} issues found)',
+      upload_empty_file: 'The selected CSV file is empty.',
+      upload_read_error: 'Failed to read the selected file. Please check file permissions and try again.'
+    },
+    sq: {
+      // Navbar
+      nav_home: 'Ballina',
+      nav_tutorial: 'Udh\u00ebzuesi',
+      nav_flashcards: 'Kartela',
+      nav_quiz: 'Kuizi',
+      nav_ai_prompt: 'AI Prompt',
+
+      // Settings Gear Popover
+      settings_title: 'Cil\u00ebsimet',
+      settings_theme: 'Tema',
+      theme_light: 'E \u00e7el\u00ebt',
+      theme_dark: 'E err\u00ebt',
+      settings_language: 'Gjuha',
+      lang_en: 'English',
+      lang_sq: 'Shqip',
+
+      // Home Page
+      home_kicker: 'Hap\u00ebsir\u00eb studimi n\u00eb shfletues \u00b7 Pa llogari dhe pa server',
+      home_hero_title: 'Ktheje \u00e7do skedar CSV n\u00eb kuiz me koh\u00eb ose kartela studimi',
+      home_hero_subtitle:
+        'QUIZZARD i shnd\u00ebrron skedar\u00ebt CSV n\u00eb kuize interaktive me zgjedhje t\u00eb shum\u00ebfishta dhe kartela 3D direkt n\u00eb shfletues. Gjenero CSV nga slajdet e ligj\u00ebratave me AI Prompt-et tona, ngarkoje lokalisht dhe fillo menj\u00ebher\u00eb.',
+      home_start_quiz: 'Fillo Kuizin',
+      home_study_fc: 'Studio Kartelat',
+      home_how_to_use: 'Si p\u00ebrdoret (Udh\u00ebzuesi)',
+      home_modes_title: 'Dy m\u00ebnyra studimi nga i nj\u00ebjti skedar CSV',
+      home_modes_desc:
+        ' \u00c7do skedar analizohet dhe validohet direkt n\u00eb shfletues, me mb\u00ebshtetje deri n\u00eb 50 pyetje/kartela, karaktere UTF-8 (p\u00ebrfshir\u00eb \u00eb dhe \u00e7) dhe reagim t\u00eb menj\u00ebhersh\u00ebm.',
+      mode1_index: '01. M\u00ebnyra e Vler\u00ebsimit',
+      mode1_title: 'Kuiz me Zgjedhje t\u00eb Shum\u00ebfishta',
+      mode1_desc:
+        'Testo njohurit\u00eb me matje t\u00eb sakt\u00eb t\u00eb koh\u00ebs. Pyetjet p\u00ebrzihen n\u00eb \u00e7do prov\u00eb nd\u00ebrsa opsionet A\u2013D mbeten t\u00eb rreshtuara me shpjegimet p\u00ebr rishikim t\u00eb qart\u00eb.',
+      mode1_p1: 'Kronomet\u00ebr i sakt\u00eb edhe kur nd\u00ebrrohen skedat',
+      mode1_p2: 'Navigues pyetjesh me gjendje t\u00eb p\u00ebrgjigjura dhe t\u00eb pap\u00ebrgjigjura',
+      mode1_p3: 'Rreth rezultati, statistika p\u00ebr pyetje dhe rishikim i filtruar',
+      mode1_cta: 'Hap Kuizin',
+      mode2_index: '02. Kujtes\u00eb Aktive',
+      mode2_title: 'Kartela Interaktive 3D',
+      mode2_desc:
+        'Studio p\u00ebrkufizime, koncepte dhe krahasime nj\u00eb nga nj\u00eb. Ngarko nj\u00eb CSV kartelash ose \u00e7do CSV kuizi p\u00ebr konvertim automatik.',
+      mode2_p1: 'Rrotullim 3D me sugjerime opsionale n\u00eb pjes\u00ebn e p\u00ebrparme',
+      mode2_p2: 'Vet\u00ebvler\u00ebsim: E di ose P\u00ebrs\u00ebrite',
+      mode2_p3: 'P\u00ebrs\u00ebrit vet\u00ebm kartelat e gabuara me nj\u00eb klikim n\u00eb fund',
+      mode2_cta: 'Hap Kartelat',
+
+      // Home Tutorial
+      tut_title: 'Si ta P\u00ebrdorni K\u00ebt\u00eb Faqe',
+      tut_desc:
+        'Ndiqni k\u00ebta kat\u00ebr hapa p\u00ebr t\u00eb krijuar nj\u00eb CSV studimi nga sh\u00ebnimet ose PDF-t\u00eb tuaja dhe p\u00ebr t\u00eb filluar praktik\u00ebn.',
+      tut_s1_num: 'Hapi 01',
+      tut_s1_title: 'Gjeneroni ose p\u00ebrgatitni CSV-n\u00eb',
+      tut_s1_text:
+        'Klikoni AI Prompt n\u00eb shiritin e sip\u00ebrm, zgjidhni Kuiz ose Kartela dhe gjuh\u00ebn Shqip ose English, pastaj kopjoni prompt-in me PDF-n\u00eb e ligj\u00ebrat\u00ebs te nj\u00eb asistent AI.',
+      tut_s2_num: 'Hapi 02',
+      tut_s2_title: 'Zgjidhni Kuizin ose Kartelat',
+      tut_s2_text:
+        'Hapni Kuizi p\u00ebr testim me koh\u00eb ose Kartela p\u00ebr studim me ritmin tuaj. Kartelat pranojn\u00eb automatikisht si CSV-t\u00eb me 3 kolona ashtu edhe ato t\u00eb Kuizit me 7 kolona.',
+      tut_s3_num: 'Hapi 03',
+      tut_s3_title: 'Ngarkoni dhe validoni menj\u00ebher\u00eb',
+      tut_s3_text:
+        'T\u00ebrhiqni skedarin .csv n\u00eb zon\u00ebn e ngarkimit ose klikoni Zgjidh skedarin. Validatori kontrollon kolonat, UTF-8 dhe rreshtat deri n\u00eb 50 artikuj.',
+      tut_s4_num: 'Hapi 04',
+      tut_s4_title: 'Praktikoni, gjurmoni & rishikoni',
+      tut_s4_text:
+        'Klikoni Gati \u2013 Fillo Kuizin ose Gati \u2013 Fillo Studimin. P\u00ebrgjigjuni me klikime ose tastier\u00eb, pastaj rishikoni rezultatin, shpjegimet ose kartelat p\u00ebr p\u00ebrs\u00ebritje.',
+      tut_headers_title: 'Kolonat e Shabloneve CSV',
+      tut_headers_quiz_label: 'CSV e Kuizit (2 deri 4 opsione, 1\u201350 rreshta)',
+      tut_headers_fc_label: 'CSV e Kartelave (hint \u00ebsht\u00eb opsionale, 1\u201350 rreshta)',
+      tut_shortcuts_title: 'Shkurtoret e Tastier\u00ebs',
+      tut_sc1: 'Zgjidh nj\u00eb opsion n\u00eb m\u00ebnyr\u00ebn Kuiz',
+      tut_sc2: 'Kthe kartel\u00ebn aktive p\u00ebrpara/prapa',
+      tut_sc3: 'Vler\u00ebso kartel\u00ebn si P\u00ebrs\u00ebrite / E di',
+      tut_sc4: 'Shfaq ose fsheh sugjerimin n\u00eb kartel\u00eb',
+      tut_sc5: 'Kalo te pyetja ose kartela e m\u00ebparshme / tjet\u00ebr',
+      tut_open_prompt: 'Hap AI Prompt',
+      tut_dl_quiz_sample: 'Shkarko Shembull Kuiz CSV',
+      tut_dl_fc_sample: 'Shkarko Shembull Kartela CSV',
+      footer_note: 'Punon 100% lokalisht n\u00eb shfletues. Skedar\u00ebt tuaj nuk largohen nga pajisja.',
+
+      // Shared Upload & Modals
+      drop_title: 'T\u00ebrhiq dhe l\u00ebsho skedarin CSV k\u00ebtu',
+      browse_file: 'Zgjidh skedarin',
+      remove_file: 'Hiq skedarin / Ngarko tjet\u00ebr',
+      generate_prompt_link: 'Gjenero me AI Prompt',
+      download_sample_link: 'Shkarko Shembull CSV',
+      copy_prompt: 'Kopjo Prompt-in',
+      copied_prompt: 'U kopjua \u2713',
+      modal_lang_label: 'Gjuha',
+      modal_prompt_title_home: 'Gjeneruesi i AI CSV Prompt',
+      modal_prompt_desc_home:
+        'Zgjidhni m\u00ebnyr\u00ebn dhe gjuh\u00ebn m\u00eb posht\u00eb, kopjoni prompt-in dhe jepjani \u00e7do agjenti AI s\u00eb bashku me materialin tuaj.',
+      modal_prompt_title_quiz: 'AI Prompt p\u00ebr Kuiz CSV',
+      modal_prompt_desc_quiz:
+        'Kopjoni k\u00ebt\u00eb prompt dhe jepjani \u00e7do agjenti AI. Ai do t\u00eb gjeneroj\u00eb nj\u00eb skedar CSV n\u00eb formatin e sakt\u00eb q\u00eb pranon kjo faqe.',
+      modal_prompt_title_fc: 'AI Prompt p\u00ebr Kartela CSV',
+      modal_prompt_desc_fc:
+        'Kopjoni k\u00ebt\u00eb prompt dhe jepjani \u00e7do agjenti AI. Ai do t\u00eb gjeneroj\u00eb nj\u00eb skedar CSV me kartela n\u00eb formatin e sakt\u00eb p\u00ebr studim.',
+      confirm_cancel: 'Anulo',
+      confirm_accept: 'Konfirmo',
+      confirm_default_title: 'Konfirmo Veprimin',
+
+      // Quiz Upload & Tutorial
+      quiz_hero_title: 'Ktheje \u00e7do CSV n\u00eb kuiz me koh\u00eb',
+      quiz_hero_subtitle:
+        'Ngarko nj\u00eb skedar CSV me pyetje me zgjedhje t\u00eb shum\u00ebfishta p\u00ebr t\u00eb nisur nj\u00eb kuiz interaktiv direkt n\u00eb shfletues.',
+      quiz_drop_meta: 'UTF-8 me presje \u00b7 Deri n\u00eb 50 pyetje',
+      quiz_start_btn: '\u2705 Gati \u2013 Fillo Kuizin',
+      quiz_format_title: 'Formati i K\u00ebrkuar CSV',
+      quiz_rule_1: 'Kolonat e detyrueshme: question, option_a, option_b, correct_answer (A, B, C ose D).',
+      quiz_rule_2: 'Kolonat opsionale: option_c, option_d (n\u00ebse plot\u00ebsohet D, C \u00ebsht\u00eb e detyrueshme) dhe explanation.',
+      quiz_rule_3:
+        'Kufizimet & kodimi: UTF-8 e ndar\u00eb me presje, 1 deri 50 pyetje, vendosni thonj\u00ebza dyfishe rreth tekstit me presje ose thonj\u00ebza.',
+      quiz_tut_title: 'Si ta P\u00ebrdorni M\u00ebnyr\u00ebn Kuiz',
+      quiz_tut_desc: 'Krijoni nj\u00eb CSV nga sh\u00ebnimet tuaja dhe nisni nj\u00eb kuiz me koh\u00eb n\u00eb kat\u00ebr hapa t\u00eb shpejt\u00eb.',
+      quiz_tut_s1_title: 'Kopjoni AI Prompt-in e Kuizit',
+      quiz_tut_s1_text:
+        'Klikoni AI Prompt n\u00eb krye t\u00eb faqes, zgjidhni English ose Shqip dhe ngjiteni n\u00eb nj\u00eb asistent AI me slajdet e ligj\u00ebratave.',
+      quiz_tut_s2_title: 'Shkarkoni ose kontrolloni CSV-n\u00eb',
+      quiz_tut_s2_text:
+        'Ruani skedarin e gjeneruar .csv (deri n\u00eb 50 pyetje) ose shkarkoni shembullin m\u00eb posht\u00eb p\u00ebr t\u00eb par\u00eb struktur\u00ebn e sakt\u00eb.',
+      quiz_tut_s3_title: 'Ngarkoni & validoni lokalisht',
+      quiz_tut_s3_text:
+        'T\u00ebrhiqni skedarin n\u00eb kutin\u00eb m\u00eb sip\u00ebr. Gjith\u00e7ka kontrollohet jasht\u00eb linje dhe tregon numrin e sakt\u00eb t\u00eb rreshtit p\u00ebr \u00e7do gabim.',
+      quiz_tut_s4_title: 'Zgjidhni kuizin & rishikoni',
+      quiz_tut_s4_text:
+        'P\u00ebrdorni tastet 1\u20134 ose A\u2013D p\u00ebr t\u2019u p\u00ebrgjigjur dhe shigjetat p\u00ebr l\u00ebvizje. P\u00ebrfundoni p\u00ebr t\u00eb par\u00eb rezultatin dhe shpjegimet.',
+
+      // Quiz Active & Results
+      quiz_prev: 'Mbrapa',
+      quiz_next: 'Tjetra',
+      quiz_finish: 'P\u00ebrfundo Kuizin',
+      quiz_nav_title: 'Naviguesi i Pyetjeve',
+      quiz_nav_hint: 'Tastet 1\u20134 ose A\u2013D p\u00ebr p\u00ebrgjigje \u00b7 Shigjetat p\u00ebr navigim',
+      quiz_progress_of: 'Pyetja {current} nga {total}',
+      quiz_answered_count: '{count} t\u00eb p\u00ebrgjigjura',
+      quiz_results_score: 'Rezultati: {correct} / {total}',
+      quiz_retry: 'Provo P\u00ebrs\u00ebri',
+      quiz_upload_new: 'Ngarko CSV t\u00eb Re',
+      stat_correct: 'T\u00eb sakta',
+      stat_incorrect: 'T\u00eb gabuara',
+      stat_unanswered: 'Pa p\u00ebrgjigje',
+      stat_total_time: 'Koha Totale',
+      stat_avg_time: 'Mesatarja / Pyetje',
+      review_title: 'Rishiko P\u00ebrgjigjet',
+      filter_all: 'T\u00eb gjitha',
+      filter_correct: 'T\u00eb sakta',
+      filter_incorrect: 'T\u00eb gabuara',
+      filter_unanswered: 'Pa p\u00ebrgjigje',
+      review_q_num: 'Pyetja {num}',
+      review_your_answer: 'P\u00ebrgjigjja Juaj',
+      review_correct_answer: 'P\u00ebrgjigjja e Sakt\u00eb',
+      review_not_answered: 'Pa p\u00ebrgjigje',
+      review_explanation: 'Shpjegimi: ',
+      review_empty_all: 'Nuk ka pyetje p\u00ebr rishikim.',
+      review_empty_correct: 'Nuk ka p\u00ebrgjigje t\u00eb sakta n\u00eb k\u00ebt\u00eb prov\u00eb.',
+      review_empty_incorrect: 'Nuk ka p\u00ebrgjigje t\u00eb gabuara p\u00ebr rishikim.',
+      review_empty_unanswered: 'Nuk ka pyetje pa p\u00ebrgjigje.',
+      fb_90: 'Shk\u00eblqyer! Keni treguar zot\u00ebrim t\u00eb jasht\u00ebzakonsh\u00ebm t\u00eb k\u00ebtij kuizi.',
+      fb_70: 'Pun\u00eb e mir\u00eb! Keni nj\u00eb kuptim t\u00eb fort\u00eb t\u00eb materialit.',
+      fb_50: 'Vazhdoni praktik\u00ebn! Rishikoni pyetjet e gabuara m\u00eb posht\u00eb p\u00ebr t\u2019u p\u00ebrmir\u00ebsuar.',
+      fb_0: 'Mos u dor\u00ebzoni, provoni p\u00ebrs\u00ebri! Lexoni shpjegimet dhe provoni s\u00ebrish.',
+      confirm_leave_quiz_title: 'T\u00eb largoheni nga kuizi?',
+      confirm_leave_quiz_home:
+        'Nj\u00eb kuiz \u00ebsht\u00eb duke vazhduar. Kthimi n\u00eb Ballin\u00eb do t\u2019i fshij\u00eb p\u00ebrgjigjet dhe do ta ndal\u00eb koh\u00ebn.',
+      confirm_leave_quiz_page:
+        'Nj\u00eb kuiz \u00ebsht\u00eb duke vazhduar. Largimi nga kjo faqe do t\u2019i fshij\u00eb p\u00ebrgjigjet dhe do ta ndal\u00eb koh\u00ebn.',
+      confirm_leave_quiz_tut:
+        'Nj\u00eb kuiz \u00ebsht\u00eb duke vazhduar. Hapja e udh\u00ebzuesit do t\u2019i fshij\u00eb p\u00ebrgjigjet dhe do ta ndal\u00eb koh\u00ebn.',
+      confirm_leave_btn: 'Largohu nga Kuizi',
+      confirm_continue_btn: 'Vazhdo Kuizin',
+      confirm_finish_title: 'T\u00eb p\u00ebrfundoj\u00eb kuizi?',
+      confirm_finish_msg: 'Keni {count} {unit} pa p\u00ebrgjigje. T\u00eb p\u00ebrfundohet gjithsesi?',
+      confirm_keep_answering: 'Vazhdo P\u00ebrgjigjet',
+      unit_question_one: 'pyetje',
+      unit_question_many: 'pyetje',
+
+      // Flashcards Upload & Tutorial
+      fc_hero_title: 'Ktheje \u00e7do CSV n\u00eb kartela studimi',
+      fc_hero_subtitle:
+        'Ngarko nj\u00eb CSV kartelash (front,back,hint) ose nj\u00eb CSV ekzistuese kuizi p\u00ebr t\u00eb studiuar me kartela 3D dhe vet\u00ebvler\u00ebsim.',
+      fc_drop_meta: 'Pranon CSV Kartelash ose CSV Kuizi \u00b7 Deri n\u00eb 50 kartela',
+      fc_start_btn: '\u2705 Gati \u2013 Fillo Studimin',
+      fc_format_title: 'Formatet e Pranuara CSV',
+      fc_rule_1: 'CSV Kartelash: front dhe back jan\u00eb t\u00eb detyrueshme; hint \u00ebsht\u00eb opsionale.',
+      fc_rule_2:
+        'E pajtueshme me Kuiz CSV: Mund t\u00eb ngarkoni edhe \u00e7do Kuiz CSV me 7 kolona dhe konvertohet automatikisht.',
+      fc_rule_3:
+        'Kufizimet & kodimi: UTF-8 e ndar\u00eb me presje, 1 deri 50 kartela, vendosni thonj\u00ebza dyfishe rreth tekstit me presje ose thonj\u00ebza.',
+      fc_tut_title: 'Si ta P\u00ebrdorni M\u00ebnyr\u00ebn Kartela',
+      fc_tut_desc: 'Shnd\u00ebrroni slajdet n\u00eb kartela 3D ose p\u00ebrdorni \u00e7do skedar Kuiz CSV n\u00eb kat\u00ebr hapa.',
+      fc_tut_s1_title: 'Kopjoni AI Prompt-in e Kartelave',
+      fc_tut_s1_text:
+        'Klikoni AI Prompt n\u00eb krye, zgjidhni English ose Shqip dhe ngjiteni me PDF-n\u00eb e ligj\u00ebrat\u00ebs p\u00ebr t\u00eb gjeneruar nj\u00eb CSV front,back,hint.',
+      fc_tut_s2_title: 'Ngarkoni CSV Kartelash ose Kuizi',
+      fc_tut_s2_text:
+        'L\u00ebshoni nj\u00eb CSV me 3 kolona ose nj\u00eb Kuiz CSV me 7 kolona m\u00eb sip\u00ebr. Skedar\u00ebt e kuizit konvertohen automatikisht n\u00eb kartela.',
+      fc_tut_s3_title: 'Ktheni kartelat & shihni sugjerimet',
+      fc_tut_s3_text:
+        'Shtypni Space ose Enter (ose klikoni kartel\u00ebn) p\u00ebr ta kthyer dhe shtypni H p\u00ebr t\u00eb shfaqur sugjerimin.',
+      fc_tut_s4_title: 'Vet\u00ebvler\u00ebsoni & p\u00ebrs\u00ebritni gabimet',
+      fc_tut_s4_text:
+        'Shtypni 1 p\u00ebr P\u00ebrs\u00ebrite ose 2 p\u00ebr E di dhe p\u00ebrfundoni setin p\u00ebr t\u00eb ushtruar vet\u00ebm kartelat e sh\u00ebnuara P\u00ebrs\u00ebrite.',
+
+      // Flashcards Study & Summary
+      fc_shuffle: 'P\u00ebrziej Kartelat',
+      fc_finish: 'P\u00ebrfundo Sesionin',
+      fc_front_label: 'Para \u00b7 Pyetja',
+      fc_back_label: 'Prapa \u00b7 P\u00ebrgjigjja',
+      fc_flip_front_cue: 'Kliko kartel\u00ebn ose shtyp Space p\u00ebr t\u00eb par\u00eb p\u00ebrgjigjen',
+      fc_flip_back_cue: 'Kliko kartel\u00ebn ose shtyp Space p\u00ebr ta kthyer mbrapa',
+      fc_show_hint: 'Shfaq Sugjerimin (H)',
+      fc_hide_hint: 'Fshih Sugjerimin (H)',
+      fc_again_btn: 'P\u00ebrs\u00ebrite (1)',
+      fc_flip_btn: 'Kthe Kartel\u00ebn',
+      fc_known_btn: 'E di (2)',
+      fc_nav_title: 'Naviguesi i Kartelave',
+      fc_nav_hint: 'Space p\u00ebr kthim \u00b7 1 P\u00ebrs\u00ebrite / 2 E di \u00b7 Shigjetat p\u00ebr l\u00ebvizje',
+      fc_progress_of: 'Kartela {current} nga {total}',
+      fc_mastery_counts: '{known} t\u00eb ditura \u00b7 {again} p\u00ebr p\u00ebrs\u00ebritje',
+      fc_status_known: 'E ditur',
+      fc_status_again: 'P\u00ebrs\u00ebrite',
+      fc_summary_title: 'Sesioni p\u00ebrfundoi',
+      fc_summary_title_pct: 'Sesioni p\u00ebrfundoi \u2014 {pct}% t\u00eb ditura',
+      fc_summary_fb_all_known: 'Zot\u00ebrim i shk\u00eblqyesh\u00ebm! \u00c7do kartel\u00eb n\u00eb k\u00ebt\u00eb set u sh\u00ebnua si E ditur.',
+      fc_summary_fb_good: 'Progres i fort\u00eb! Rishikoni kartelat e mbetura P\u00ebrs\u00ebrite p\u00ebr t\u2019i p\u00ebrforcuar.',
+      fc_summary_fb_keep_going: 'Vazhdoni ushtrimet! Fokusohuni te kartelat P\u00ebrs\u00ebrite derisa t\u2019i m\u00ebsoni t\u00eb gjitha.',
+      fc_study_missed: 'Studio Vet\u00ebm Kartelat e Humbura ({count})',
+      fc_restart_deck: 'Rifillo Setin e Plot\u00eb',
+      fc_stat_total: 'Kartela Gjithsej',
+      fc_stat_known: 'E di',
+      fc_stat_again: 'P\u00ebrs\u00ebrite',
+      fc_stat_unreviewed: 'Pa rishikuar',
+
+      // Upload Feedback
+      upload_success_quiz: 'Skedari u ngarkua me sukses \u2013 u gjet\u00ebn {count} {unit}',
+      upload_success_fc: 'Skedari u ngarkua me sukses \u2013 u gjet\u00ebn {count} {unit} ({format})',
+      upload_fc_unit_one: 'kartel\u00eb',
+      upload_fc_unit_many: 'kartela',
+      upload_fc_from_quiz: 'konvertuar nga Kuiz CSV',
+      upload_fc_from_fc: 'CSV Kartelash',
+      upload_error_one: 'Skedari CSV nuk u ngarkua (u gjet 1 problem)',
+      upload_error_many: 'Skedari CSV nuk u ngarkua (u gjet\u00ebn {count} probleme)',
+      upload_empty_file: 'Skedari i zgjedhur CSV \u00ebsht\u00eb bosh.',
+      upload_read_error: 'D\u00ebshtoi leximi i skedarit t\u00eb zgjedhur. Kontrolloni lejet dhe provoni p\u00ebrs\u00ebri.'
+    }
+  };
+
+  function readSavedLang() {
+    try {
+      var saved = window.localStorage ? window.localStorage.getItem(LANG_KEY) : null;
+      return saved === 'sq' ? 'sq' : 'en';
+    } catch (err) {
+      return 'en';
+    }
+  }
+
+  function saveLang(lang) {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(LANG_KEY, lang);
+      }
+    } catch (err) {
+      // Ignore storage restrictions
+    }
+  }
+
+  function getLang() {
+    return currentLang;
+  }
+
+  function t(key, vars) {
+    var table = DICT[currentLang] || DICT.en;
+    var text = Object.prototype.hasOwnProperty.call(table, key)
+      ? table[key]
+      : DICT.en[key] || key;
+
+    if (vars && typeof vars === 'object') {
+      Object.keys(vars).forEach(function (varName) {
+        text = text.replace(new RegExp('\\{' + varName + '\\}', 'g'), String(vars[varName]));
+      });
+    }
+    return text;
+  }
+
+  function applyDomTranslations() {
+    document.documentElement.setAttribute('lang', currentLang);
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var key = el.getAttribute('data-i18n');
+      if (key) {
+        el.textContent = t(key);
+      }
+    }
+  }
+
+  function setLang(lang) {
+    currentLang = lang === 'sq' ? 'sq' : 'en';
+    saveLang(currentLang);
+    applyDomTranslations();
+
+    if (app.Theme && typeof app.Theme.syncSettingsUI === 'function') {
+      app.Theme.syncSettingsUI();
+    }
+
+    for (var i = 0; i < listeners.length; i++) {
+      try {
+        listeners[i](currentLang);
+      } catch (err) {
+        // Isolate subscriber errors
+      }
+    }
+  }
+
+  function onChange(fn) {
+    if (typeof fn === 'function') {
+      listeners.push(fn);
+    }
+  }
+
+  function init() {
+    currentLang = readSavedLang();
+    applyDomTranslations();
+  }
+
+  app.I18n = {
+    init: init,
+    getLang: getLang,
+    setLang: setLang,
+    t: t,
+    onChange: onChange,
+    applyDomTranslations: applyDomTranslations
+  };
+})(window.QuizApp);

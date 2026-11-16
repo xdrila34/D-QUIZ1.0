@@ -31,10 +31,11 @@ export default defineConfig(() => {
             }
           }
           for (const file of [
-            'sample-quiz.csv',
-            'ai-prompt.txt',
+            'quiz.html',
             'flashcards.html',
+            'sample-quiz.csv',
             'sample-flashcards.csv',
+            'ai-prompt.txt',
             'flashcards-ai-prompt.txt',
           ]) {
             const srcFile = path.resolve(__dirname, file);

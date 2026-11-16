@@ -131,6 +131,10 @@
     return { known: known, again: again, unreviewed: unreviewed };
   }
 
+  function tr(key, vars, fallback) {
+    return app.I18n ? app.I18n.t(key, vars) : fallback || key;
+  }
+
   function renderCard() {
     var state = fcState();
     var total = state.deckCards.length;
@@ -148,10 +152,18 @@
     var counts = countStatuses();
 
     if (progressText) {
-      progressText.textContent = 'Card ' + (idx + 1) + ' of ' + total;
+      progressText.textContent = tr(
+        'fc_progress_of',
+        { current: idx + 1, total: total },
+        'Card ' + (idx + 1) + ' of ' + total
+      );
     }
     if (countsEl) {
-      countsEl.textContent = counts.known + ' known \u00b7 ' + counts.again + ' study again';
+      countsEl.textContent = tr(
+        'fc_mastery_counts',
+        { known: counts.known, again: counts.again },
+        counts.known + ' known \u00b7 ' + counts.again + ' study again'
+      );
     }
 
     var percent = Math.round(((idx + 1) / total) * 100);
@@ -192,10 +204,10 @@
         hintTextEl.textContent = card.hint;
         if (state.isHintVisible) {
           hintTextEl.classList.remove('is-hidden');
-          hintToggleBtn.textContent = 'Hide Hint (H)';
+          hintToggleBtn.textContent = tr('fc_hide_hint', null, 'Hide Hint (H)');
         } else {
           hintTextEl.classList.add('is-hidden');
-          hintToggleBtn.textContent = 'Show Hint (H)';
+          hintToggleBtn.textContent = tr('fc_show_hint', null, 'Show Hint (H)');
         }
       } else {
         hintWrap.classList.add('is-hidden');
@@ -243,9 +255,9 @@
 
     var labelText = '';
     if (status === 'known') {
-      labelText = 'Known';
+      labelText = tr('fc_status_known', null, 'Known');
     } else if (status === 'again') {
-      labelText = 'Study Again';
+      labelText = tr('fc_status_again', null, 'Study Again');
     }
 
     [frontLabel, backLabel].forEach(function (el) {
@@ -284,7 +296,9 @@
       hintTextEl.classList.toggle('is-hidden', !state.isHintVisible);
     }
     if (hintToggleBtn) {
-      hintToggleBtn.textContent = state.isHintVisible ? 'Hide Hint (H)' : 'Show Hint (H)';
+      hintToggleBtn.textContent = state.isHintVisible
+        ? tr('fc_hide_hint', null, 'Hide Hint (H)')
+        : tr('fc_show_hint', null, 'Show Hint (H)');
     }
   }
 
@@ -339,7 +353,11 @@
       renderNavigator();
       var countsEl = app.UI.byId('fc-mastery-counts');
       if (countsEl) {
-        countsEl.textContent = counts.known + ' known \u00b7 ' + counts.again + ' study again';
+        countsEl.textContent = tr(
+          'fc_mastery_counts',
+          { known: counts.known, again: counts.again },
+          counts.known + ' known \u00b7 ' + counts.again + ' study again'
+        );
       }
     }
   }
@@ -427,17 +445,32 @@
     var missedBtn = app.UI.byId('fc-study-missed-btn');
 
     if (headingEl) {
-      headingEl.textContent = counts.known + ' of ' + total + ' cards marked Know It';
+      headingEl.textContent = tr(
+        'fc_summary_title_pct',
+        { pct: knownPct },
+        counts.known + ' of ' + total + ' cards marked Know It'
+      );
     }
 
     if (feedbackEl) {
       if (counts.again === 0 && counts.unreviewed === 0) {
-        feedbackEl.textContent = 'Great work! You marked every card in this deck as known.';
+        feedbackEl.textContent = tr(
+          'fc_summary_fb_all_known',
+          null,
+          'Great work! You marked every card in this deck as known.'
+        );
       } else if (counts.again > 0) {
-        feedbackEl.textContent =
-          'Review the ' + counts.again + ' card' + (counts.again === 1 ? '' : 's') + ' marked Study Again to lock them in.';
+        feedbackEl.textContent = tr(
+          'fc_summary_fb_good',
+          null,
+          'Review the cards marked Study Again to lock them in.'
+        );
       } else {
-        feedbackEl.textContent = 'Session paused early. Restart or review any remaining cards anytime.';
+        feedbackEl.textContent = tr(
+          'fc_summary_fb_keep_going',
+          null,
+          'Keep drilling until every concept clicks.'
+        );
       }
     }
 
@@ -471,7 +504,11 @@
 
     if (missedBtn) {
       if (counts.again > 0) {
-        missedBtn.textContent = 'Study Missed Cards Only (' + counts.again + ')';
+        missedBtn.textContent = tr(
+          'fc_study_missed',
+          { count: counts.again },
+          'Study Missed Cards Only (' + counts.again + ')'
+        );
         missedBtn.classList.remove('is-hidden');
       } else {
         missedBtn.classList.add('is-hidden');
@@ -556,6 +593,9 @@
     var startBtn = app.UI.byId('fc-start-btn');
     var openPromptBtn = app.UI.byId('upload-open-prompt-btn');
     var downloadSampleBtn = app.UI.byId('upload-download-sample-btn');
+    var tutorialPromptBtn = app.UI.byId('tutorial-open-prompt-btn');
+    var tutorialSampleBtn = app.UI.byId('tutorial-download-sample-btn');
+    var navTutorialLink = app.UI.byId('nav-tutorial-link');
     var navFlashcardsBtn = app.UI.byId('nav-flashcards-btn');
     var navPromptBtn = app.UI.byId('nav-prompt-btn');
 
@@ -635,9 +675,33 @@
       });
     }
 
+    if (tutorialPromptBtn) {
+      tutorialPromptBtn.addEventListener('click', function () {
+        app.Modal.openPromptModal();
+      });
+    }
+
+    if (tutorialSampleBtn) {
+      tutorialSampleBtn.addEventListener('click', function () {
+        app.Modal.downloadSampleCsv();
+      });
+    }
+
     if (navPromptBtn) {
       navPromptBtn.addEventListener('click', function () {
         app.Modal.openPromptModal();
+      });
+    }
+
+    if (navTutorialLink) {
+      navTutorialLink.addEventListener('click', function (event) {
+        event.preventDefault();
+        fcState().isSessionActive = false;
+        app.UI.showScreen('fc-upload');
+        var tutorialEl = app.UI.byId('tutorial');
+        if (tutorialEl && typeof tutorialEl.scrollIntoView === 'function') {
+          tutorialEl.scrollIntoView({ behavior: 'smooth' });
+        }
       });
     }
 
@@ -732,12 +796,22 @@
     document.addEventListener('keydown', handleKeydown);
   }
 
+  function refreshLanguage() {
+    var state = fcState();
+    if (state.currentScreen === 'fc-study' && state.isSessionActive) {
+      renderCard();
+    } else if (state.currentScreen === 'fc-summary') {
+      showSummary();
+    }
+  }
+
   function init() {
     wireEvents();
     app.UI.showScreen('fc-upload');
   }
 
   app.Flashcards = {
-    init: init
+    init: init,
+    refreshLanguage: refreshLanguage
   };
 })(window.QuizApp);

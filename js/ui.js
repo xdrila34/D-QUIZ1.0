@@ -100,12 +100,22 @@
     }
   }
 
+  var lastUploadFeedback = null;
+
+  function tr(key, vars, fallback) {
+    if (app.I18n) {
+      return app.I18n.t(key, vars);
+    }
+    return fallback || key;
+  }
+
   /**
    * Shows green validation success message and reveals the Start Quiz button.
    *
    * @param {number} questionCount
    */
   function showUploadSuccess(questionCount) {
+    lastUploadFeedback = { type: 'quiz-success', count: questionCount };
     var errorBox = byId('upload-errors');
     var successBox = byId('upload-success');
     var successText = byId('upload-success-text');
@@ -115,9 +125,13 @@
       errorBox.classList.add('is-hidden');
     }
     if (successText) {
-      var unit = questionCount === 1 ? 'question' : 'questions';
-      successText.textContent =
-        'File loaded successfully \u2013 ' + questionCount + ' ' + unit + ' detected';
+      var unitKey = questionCount === 1 ? 'unit_question_one' : 'unit_question_many';
+      var unit = tr(unitKey, null, questionCount === 1 ? 'question' : 'questions');
+      successText.textContent = tr(
+        'upload_success_quiz',
+        { count: questionCount, unit: unit },
+        'File loaded successfully \u2013 ' + questionCount + ' ' + unit + ' detected'
+      );
     }
     if (successBox) {
       successBox.classList.remove('is-hidden');
@@ -134,6 +148,7 @@
    * @param {'flashcard'|'quiz'} sourceFormat
    */
   function showFlashcardUploadSuccess(cardCount, sourceFormat) {
+    lastUploadFeedback = { type: 'fc-success', count: cardCount, sourceFormat: sourceFormat };
     var errorBox = byId('upload-errors');
     var successBox = byId('upload-success');
     var successText = byId('upload-success-text');
@@ -143,11 +158,17 @@
       errorBox.classList.add('is-hidden');
     }
     if (successText) {
-      var unit = cardCount === 1 ? 'flashcard' : 'flashcards';
+      var unitKey = cardCount === 1 ? 'upload_fc_unit_one' : 'upload_fc_unit_many';
+      var unit = tr(unitKey, null, cardCount === 1 ? 'flashcard' : 'flashcards');
       var formatNote =
-        sourceFormat === 'quiz' ? ' (converted from Quiz CSV)' : ' (Flashcard CSV)';
-      successText.textContent =
-        'File loaded successfully \u2013 ' + cardCount + ' ' + unit + ' detected' + formatNote;
+        sourceFormat === 'quiz'
+          ? tr('upload_fc_from_quiz', null, 'converted from Quiz CSV')
+          : tr('upload_fc_from_fc', null, 'Flashcard CSV');
+      successText.textContent = tr(
+        'upload_success_fc',
+        { count: cardCount, unit: unit, format: formatNote },
+        'File loaded successfully \u2013 ' + cardCount + ' ' + unit + ' detected (' + formatNote + ')'
+      );
     }
     if (successBox) {
       successBox.classList.remove('is-hidden');
@@ -164,6 +185,7 @@
    * @param {string[]} errors
    */
   function showUploadErrors(errors) {
+    lastUploadFeedback = { type: 'error', errors: errors };
     var successBox = byId('upload-success');
     var startWrap = byId('start-quiz-wrap');
     var errorBox = byId('upload-errors');
@@ -180,8 +202,8 @@
       var count = errors.length;
       summaryEl.textContent =
         count === 1
-          ? 'Could not load CSV file (1 issue found)'
-          : 'Could not load CSV file (' + count + ' issues found)';
+          ? tr('upload_error_one', null, 'Could not load CSV file (1 issue found)')
+          : tr('upload_error_many', { count: count }, 'Could not load CSV file (' + count + ' issues found)');
     }
     if (listEl) {
       listEl.textContent = '';
@@ -200,6 +222,7 @@
    * Clears upload UI feedback and resets the file input element.
    */
   function resetUploadView() {
+    lastUploadFeedback = null;
     var fileInput = byId('csv-file-input');
     var fileBar = byId('file-info-bar');
     var successBox = byId('upload-success');
@@ -227,6 +250,19 @@
     }
   }
 
+  function refreshLanguage() {
+    if (!lastUploadFeedback) {
+      return;
+    }
+    if (lastUploadFeedback.type === 'quiz-success') {
+      showUploadSuccess(lastUploadFeedback.count);
+    } else if (lastUploadFeedback.type === 'fc-success') {
+      showFlashcardUploadSuccess(lastUploadFeedback.count, lastUploadFeedback.sourceFormat);
+    } else if (lastUploadFeedback.type === 'error') {
+      showUploadErrors(lastUploadFeedback.errors);
+    }
+  }
+
   app.UI = {
     byId: byId,
     showScreen: showScreen,
@@ -235,6 +271,7 @@
     showUploadSuccess: showUploadSuccess,
     showFlashcardUploadSuccess: showFlashcardUploadSuccess,
     showUploadErrors: showUploadErrors,
-    resetUploadView: resetUploadView
+    resetUploadView: resetUploadView,
+    refreshLanguage: refreshLanguage
   };
 })(window.QuizApp);
