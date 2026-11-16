@@ -1,0 +1,6 @@
+{
+  "name": "CSV Quiz Maker",
+  "description": "Upload a CSV file to launch an interactive timed multiple-choice quiz with instant scoring, answer review, and an AI prompt generator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

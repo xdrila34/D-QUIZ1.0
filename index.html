@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV Quiz Maker</title>
+  <meta name="description" content="Upload a CSV file to launch an interactive timed multiple-choice quiz with instant scoring, answer review, and an AI prompt generator." />
+  <meta property="og:title" content="CSV Quiz Maker" />
+  <meta property="og:description" content="Upload a CSV file to launch an interactive timed multiple-choice quiz with instant scoring, answer review, and an AI prompt generator." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="navbar" role="banner">
+    <div class="navbar-inner">
+      <a href="#home" id="nav-brand" class="brand" aria-label="CSV Quiz Maker Home">
+        <svg class="brand-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="2" />
+          <path d="M8 9.5L10.5 12L8 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M12.5 14.5H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span class="brand-title">CSV Quiz Maker</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <button type="button" id="nav-home-btn" class="nav-link is-active">Home</button>
+        <button type="button" id="nav-prompt-btn" class="nav-link">AI Prompt</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Application Container -->
+  <main class="main-container">
+    <!-- =========================================================
+         SCREEN 1: UPLOAD SCREEN
+         ========================================================= -->
+    <section id="screen-upload" class="screen is-active" aria-labelledby="upload-heading">
+      <div class="upload-layout">
+        <header class="upload-hero">
+          <h1 id="upload-heading" class="hero-title">Turn any CSV into a timed quiz</h1>
+          <p class="hero-subtitle">
+            Upload a formatted CSV file of multiple-choice questions to start an interactive quiz right in your browser.
+          </p>
+        </header>
+
+        <div class="card upload-card">
+          <!-- Drag & Drop Zone -->
+          <div
+            id="drop-zone"
+            class="drop-zone"
+            role="region"
+            aria-label="CSV file upload area"
+            tabindex="0"
+          >
+            <input
+              type="file"
+              id="csv-file-input"
+              class="visually-hidden"
+              accept=".csv,text/csv"
+              aria-label="Choose CSV file"
+            />
+            <div class="drop-zone-icon" aria-hidden="true">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M4 15V17C4 18.6569 5.34315 20 7 20H17C18.6569 20 20 18.6569 20 17V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </div>
+            <p class="drop-zone-title">Drag and drop your CSV file here</p>
+            <p class="drop-zone-meta">UTF-8 comma-separated &middot; Up to 50 questions</p>
+            <button type="button" id="browse-file-btn" class="btn btn-secondary">
+              Browse file
+            </button>
+          </div>
+
+          <!-- Selected File Bar -->
+          <div id="file-info-bar" class="file-info-bar is-hidden" aria-live="polite">
+            <div class="file-info-details">
+              <svg class="file-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M14 2H7C5.89543 2 5 2.89543 5 4V20C5 21.1046 5.89543 22 7 22H17C18.1046 22 19 21.1046 19 20V7L14 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M14 2V7H19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <div class="file-meta-text">
+                <span id="selected-file-name" class="file-name"></span>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span id="selected-file-size" class="file-size"></span>
+              </div>
+            </div>
+            <button type="button" id="remove-file-btn" class="btn-text-danger">
+              Remove file / Upload another
+            </button>
+          </div>
+
+          <!-- Validation Success Feedback -->
+          <div id="upload-success" class="alert alert-success is-hidden" role="status" aria-live="polite">
+            <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M8.5 12.5L10.8 14.8L15.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="upload-success-text" class="alert-message"></span>
+          </div>
+
+          <!-- Validation Error Feedback -->
+          <div id="upload-errors" class="alert alert-error is-hidden" role="alert" aria-live="assertive">
+            <div class="alert-error-header">
+              <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                <path d="M12 8V12.5M12 16H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span id="upload-error-summary" class="alert-title">Could not load CSV file</span>
+            </div>
+            <ul id="upload-error-list" class="error-list"></ul>
+          </div>
+
+          <!-- Start Quiz CTA (hidden until validation passes) -->
+          <div id="start-quiz-wrap" class="start-quiz-wrap is-hidden">
+            <button type="button" id="start-quiz-btn" class="btn btn-primary btn-lg">
+              ✅ Ready – Start Quiz
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Template Guide -->
+        <aside class="format-guide" aria-label="CSV format reference">
+          <div class="format-guide-header">
+            <h2 class="format-guide-title">Required CSV Format</h2>
+            <div class="format-guide-actions">
+              <button type="button" id="upload-open-prompt-btn" class="link-action">
+                Generate with AI Prompt
+              </button>
+              <span class="meta-sep" aria-hidden="true">&middot;</span>
+              <button type="button" id="upload-download-sample-btn" class="link-action">
+                Download Sample CSV
+              </button>
+            </div>
+          </div>
+          <div class="code-preview" aria-label="Required CSV header row">
+            <code>question,option_a,option_b,option_c,option_d,correct_answer,explanation</code>
+          </div>
+          <ul class="format-rules">
+            <li><strong>Required columns:</strong> <code>question</code>, <code>option_a</code>, <code>option_b</code>, <code>correct_answer</code> (A, B, C, or D).</li>
+            <li><strong>Optional columns:</strong> <code>option_c</code>, <code>option_d</code> (if D is filled, C is required), and <code>explanation</code>.</li>
+            <li><strong>Limits &amp; encoding:</strong> UTF-8 comma-separated, 1 to 50 questions, wrap fields containing commas or quotes in double quotes.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 2: QUIZ SCREEN
+         ========================================================= -->
+    <section id="screen-quiz" class="screen" aria-labelledby="quiz-question-text" hidden>
+      <div class="quiz-layout">
+        <!-- Top Status Bar: Progress & Stopwatch -->
+        <div class="quiz-topbar">
+          <div class="quiz-progress-meta">
+            <span id="quiz-progress-text" class="progress-text">Question 1 of 1</span>
+            <span class="meta-sep" aria-hidden="true">&middot;</span>
+            <span id="quiz-answered-count" class="answered-count">0 answered</span>
+          </div>
+          <div class="quiz-timer" aria-label="Elapsed time">
+            <svg class="timer-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2" />
+              <path d="M12 9V13L14.5 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M9.5 3H14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span id="quiz-timer-display" class="timer-value">00:00</span>
+          </div>
+        </div>
+
+        <!-- Linear Progress Bar -->
+        <div class="progress-track" role="progressbar" id="quiz-progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="quiz-progress-fill" class="progress-fill"></div>
+        </div>
+
+        <!-- Question Card -->
+        <article class="card quiz-card">
+          <h2 id="quiz-question-text" class="question-text"></h2>
+
+          <div id="quiz-options" class="options-list" role="radiogroup" aria-labelledby="quiz-question-text">
+            <!-- Option buttons rendered dynamically via JS -->
+          </div>
+
+          <div class="quiz-controls">
+            <button type="button" id="quiz-prev-btn" class="btn btn-secondary">
+              Previous
+            </button>
+            <div class="quiz-controls-right">
+              <button type="button" id="quiz-next-btn" class="btn btn-primary">
+                Next
+              </button>
+              <button type="button" id="quiz-finish-btn" class="btn btn-success is-hidden">
+                Finish Quiz
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Question Navigator -->
+        <nav class="navigator-panel" aria-label="Question navigator">
+          <div class="navigator-header">
+            <span class="navigator-title">Question Navigator</span>
+            <span class="navigator-hint">Keys 1&ndash;4 or A&ndash;D to answer &middot; Arrows to navigate</span>
+          </div>
+          <div id="quiz-navigator" class="navigator-grid">
+            <!-- Numbered circle buttons rendered dynamically via JS -->
+          </div>
+        </nav>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 3: RESULT SCREEN
+         ========================================================= -->
+    <section id="screen-results" class="screen" aria-labelledby="results-heading" hidden>
+      <div class="results-layout">
+        <!-- Summary Card -->
+        <div class="card results-summary-card">
+          <div class="results-hero">
+            <div class="score-ring-wrap" aria-hidden="true">
+              <svg class="score-ring" viewBox="0 0 120 120">
+                <circle class="score-ring-bg" cx="60" cy="60" r="52" />
+                <circle id="score-ring-progress" class="score-ring-fill" cx="60" cy="60" r="52" />
+              </svg>
+              <div class="score-ring-center">
+                <span id="results-percentage" class="score-percentage">0%</span>
+              </div>
+            </div>
+
+            <div class="results-headline-group">
+              <h1 id="results-heading" class="results-score-title">You scored 0 / 0</h1>
+              <p id="results-feedback" class="results-feedback"></p>
+              <div class="results-actions">
+                <button type="button" id="retry-quiz-btn" class="btn btn-primary">
+                  Retry Quiz
+                </button>
+                <button type="button" id="upload-new-btn" class="btn btn-secondary">
+                  Upload New CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats Strip -->
+          <div class="results-stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Correct</span>
+              <span id="stat-correct" class="stat-value stat-correct">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Incorrect</span>
+              <span id="stat-incorrect" class="stat-value stat-incorrect">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Unanswered</span>
+              <span id="stat-unanswered" class="stat-value stat-unanswered">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Total Time</span>
+              <span id="stat-total-time" class="stat-value">00:00</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Avg / Question</span>
+              <span id="stat-avg-time" class="stat-value">0s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Review Answers Section -->
+        <section class="review-section" aria-labelledby="review-heading">
+          <div class="review-header">
+            <h2 id="review-heading" class="review-title">Review Answers</h2>
+            <div id="review-filter-tabs" class="filter-tabs" role="tablist" aria-label="Filter reviewed answers">
+              <button type="button" class="filter-tab is-active" data-filter="all" role="tab" aria-selected="true">
+                All (<span id="tab-count-all">0</span>)
+              </button>
+              <button type="button" class="filter-tab" data-filter="correct" role="tab" aria-selected="false">
+                Correct (<span id="tab-count-correct">0</span>)
+              </button>
+              <button type="button" class="filter-tab" data-filter="incorrect" role="tab" aria-selected="false">
+                Incorrect (<span id="tab-count-incorrect">0</span>)
+              </button>
+              <button type="button" class="filter-tab" data-filter="unanswered" role="tab" aria-selected="false">
+                Unanswered (<span id="tab-count-unanswered">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div id="review-list" class="review-list">
+            <!-- Review items rendered dynamically via JS -->
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       AI PROMPT MODAL
+       ========================================================= -->
+  <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <h2 id="modal-prompt-title" class="modal-title">AI Quiz CSV Prompt</h2>
+        <button type="button" id="modal-prompt-close" class="modal-close-btn" aria-label="Close AI Prompt modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-description">
+          Copy this prompt and give it to any AI agent. It will generate a CSV file in the exact format this website accepts.
+        </p>
+
+        <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
+        <textarea
+          id="ai-prompt-textarea"
+          class="prompt-textarea"
+          readonly
+          rows="14"
+        ></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="download-sample-csv-btn" class="btn btn-secondary">
+          Download Sample CSV
+        </button>
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary">
+          Copy Prompt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CONFIRMATION MODAL (Leave Quiz / Finish with Unanswered)
+       ========================================================= -->
+  <div id="confirm-modal" class="modal-backdrop is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
+        <button type="button" id="confirm-modal-close" class="modal-close-btn" aria-label="Close confirmation dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="modal-description"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirm-accept-btn" class="btn btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts in strict dependency order (classic scripts for file:// compatibility) -->
+  <script src="js/state.js"></script>
+  <script src="js/csv-parser.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/prompt-data.js"></script>
+  <script src="js/timer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/results.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

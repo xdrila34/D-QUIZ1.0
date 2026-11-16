@@ -1,0 +1,279 @@
+/**
+ * js/modal.js
+ * Responsibility: Controls the AI Prompt modal and the in-app Confirmation
+ * modal (Escape key, outside click, focus restoration), handles copying the
+ * AI prompt with clipboard + execCommand fallback, and generates the Sample
+ * CSV download via Blob.
+ * Dependencies: js/state.js, js/prompt-data.js, js/ui.js
+ */
+(function (app) {
+  'use strict';
+
+  var copyResetTimeout = null;
+  var confirmCallback = null;
+  var lastFocusedElement = null;
+
+  function init() {
+    var textarea = app.UI.byId('ai-prompt-textarea');
+    if (textarea) {
+      textarea.value = app.PromptData.AI_PROMPT;
+    }
+
+    var promptModal = app.UI.byId('ai-prompt-modal');
+    var promptCloseBtn = app.UI.byId('modal-prompt-close');
+    var copyBtn = app.UI.byId('copy-prompt-btn');
+    var downloadSampleBtn = app.UI.byId('download-sample-csv-btn');
+
+    if (promptCloseBtn) {
+      promptCloseBtn.addEventListener('click', closePromptModal);
+    }
+    if (promptModal) {
+      promptModal.addEventListener('click', function (event) {
+        if (event.target === promptModal) {
+          closePromptModal();
+        }
+      });
+    }
+    if (copyBtn) {
+      copyBtn.addEventListener('click', copyPrompt);
+    }
+    if (downloadSampleBtn) {
+      downloadSampleBtn.addEventListener('click', downloadSampleCsv);
+    }
+
+    var confirmModal = app.UI.byId('confirm-modal');
+    var confirmCloseBtn = app.UI.byId('confirm-modal-close');
+    var confirmCancelBtn = app.UI.byId('confirm-cancel-btn');
+    var confirmAcceptBtn = app.UI.byId('confirm-accept-btn');
+
+    if (confirmCloseBtn) {
+      confirmCloseBtn.addEventListener('click', closeConfirm);
+    }
+    if (confirmCancelBtn) {
+      confirmCancelBtn.addEventListener('click', closeConfirm);
+    }
+    if (confirmAcceptBtn) {
+      confirmAcceptBtn.addEventListener('click', function () {
+        var cb = confirmCallback;
+        closeConfirm();
+        if (typeof cb === 'function') {
+          cb();
+        }
+      });
+    }
+    if (confirmModal) {
+      confirmModal.addEventListener('click', function (event) {
+        if (event.target === confirmModal) {
+          closeConfirm();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      if (isConfirmOpen()) {
+        event.preventDefault();
+        closeConfirm();
+      } else if (isPromptOpen()) {
+        event.preventDefault();
+        closePromptModal();
+      }
+    });
+  }
+
+  function isPromptOpen() {
+    var modal = app.UI.byId('ai-prompt-modal');
+    return Boolean(modal && !modal.classList.contains('is-hidden'));
+  }
+
+  function isConfirmOpen() {
+    var modal = app.UI.byId('confirm-modal');
+    return Boolean(modal && !modal.classList.contains('is-hidden'));
+  }
+
+  function isAnyOpen() {
+    return isPromptOpen() || isConfirmOpen();
+  }
+
+  function openPromptModal() {
+    var modal = app.UI.byId('ai-prompt-modal');
+    if (!modal) {
+      return;
+    }
+    lastFocusedElement = document.activeElement;
+    modal.hidden = false;
+    modal.classList.remove('is-hidden');
+
+    var copyBtn = app.UI.byId('copy-prompt-btn');
+    if (copyBtn) {
+      copyBtn.focus();
+    }
+  }
+
+  function closePromptModal() {
+    var modal = app.UI.byId('ai-prompt-modal');
+    if (!modal) {
+      return;
+    }
+    modal.classList.add('is-hidden');
+    modal.hidden = true;
+    restoreFocus();
+  }
+
+  /**
+   * Opens the reusable confirmation modal.
+   *
+   * @param {{ title: string, message: string, confirmLabel?: string, cancelLabel?: string, onConfirm: Function }} options
+   */
+  function openConfirm(options) {
+    var modal = app.UI.byId('confirm-modal');
+    if (!modal) {
+      return;
+    }
+    lastFocusedElement = document.activeElement;
+    confirmCallback = options.onConfirm || null;
+
+    var titleEl = app.UI.byId('confirm-modal-title');
+    var msgEl = app.UI.byId('confirm-modal-message');
+    var acceptBtn = app.UI.byId('confirm-accept-btn');
+    var cancelBtn = app.UI.byId('confirm-cancel-btn');
+
+    if (titleEl) {
+      titleEl.textContent = options.title || 'Confirm Action';
+    }
+    if (msgEl) {
+      msgEl.textContent = options.message || '';
+    }
+    if (acceptBtn) {
+      acceptBtn.textContent = options.confirmLabel || 'Confirm';
+    }
+    if (cancelBtn) {
+      cancelBtn.textContent = options.cancelLabel || 'Cancel';
+    }
+
+    modal.hidden = false;
+    modal.classList.remove('is-hidden');
+
+    if (cancelBtn) {
+      cancelBtn.focus();
+    }
+  }
+
+  function closeConfirm() {
+    var modal = app.UI.byId('confirm-modal');
+    if (!modal) {
+      return;
+    }
+    modal.classList.add('is-hidden');
+    modal.hidden = true;
+    confirmCallback = null;
+    restoreFocus();
+  }
+
+  function restoreFocus() {
+    if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+      lastFocusedElement.focus();
+    }
+    lastFocusedElement = null;
+  }
+
+  /**
+   * Copies the embedded AI prompt to the clipboard using navigator.clipboard
+   * with a document.execCommand('copy') fallback, updating the button label
+   * to "Copied ✓" for 2 seconds.
+   */
+  function copyPrompt() {
+    var text = app.PromptData.AI_PROMPT;
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(
+        function () {
+          showCopiedState();
+        },
+        function () {
+          fallbackCopy(text);
+        }
+      );
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var textarea = app.UI.byId('ai-prompt-textarea');
+    if (textarea && isPromptOpen()) {
+      textarea.focus();
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      try {
+        document.execCommand('copy');
+        showCopiedState();
+        return;
+      } catch (err) {
+        // Continue to off-screen fallback below
+      }
+    }
+
+    var temp = document.createElement('textarea');
+    temp.value = text;
+    temp.setAttribute('readonly', '');
+    temp.style.position = 'fixed';
+    temp.style.left = '-9999px';
+    document.body.appendChild(temp);
+    temp.select();
+    try {
+      document.execCommand('copy');
+      showCopiedState();
+    } finally {
+      document.body.removeChild(temp);
+    }
+  }
+
+  function showCopiedState() {
+    var copyBtn = app.UI.byId('copy-prompt-btn');
+    if (!copyBtn) {
+      return;
+    }
+    if (copyResetTimeout !== null) {
+      window.clearTimeout(copyResetTimeout);
+    }
+    copyBtn.textContent = 'Copied \u2713';
+    copyResetTimeout = window.setTimeout(function () {
+      copyBtn.textContent = 'Copy Prompt';
+      copyResetTimeout = null;
+    }, 2000);
+  }
+
+  /**
+   * Triggers a client-side download of sample-quiz.csv via Blob.
+   */
+  function downloadSampleCsv() {
+    var csvContent = app.PromptData.SAMPLE_CSV;
+    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+
+    var link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'sample-quiz.csv');
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    window.setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  app.Modal = {
+    init: init,
+    openPromptModal: openPromptModal,
+    closePromptModal: closePromptModal,
+    openConfirm: openConfirm,
+    closeConfirm: closeConfirm,
+    isAnyOpen: isAnyOpen,
+    downloadSampleCsv: downloadSampleCsv
+  };
+})(window.QuizApp);

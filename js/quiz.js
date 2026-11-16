@@ -1,0 +1,362 @@
+/**
+ * js/quiz.js
+ * Responsibility: Manages the interactive quiz session: Fisher-Yates question
+ * shuffling (keeping A/B/C/D options in original order), question rendering,
+ * answer selection, question navigator, keyboard shortcuts, and finish confirmation.
+ * Dependencies: js/state.js, js/timer.js, js/ui.js, js/results.js, js/modal.js
+ */
+(function (app) {
+  'use strict';
+
+  /**
+   * Returns a newly shuffled shallow copy of an array using Fisher-Yates.
+   */
+  function shuffleArray(items) {
+    var copy = items.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var temp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = temp;
+    }
+    return copy;
+  }
+
+  /**
+   * Initializes and starts a new quiz attempt from parsedQuestions.
+   */
+  function startQuiz() {
+    var parsed = app.state.parsedQuestions;
+    if (!parsed || parsed.length === 0) {
+      return;
+    }
+
+    app.state.quizQuestions = shuffleArray(parsed);
+    app.state.answers = new Array(app.state.quizQuestions.length);
+    for (var i = 0; i < app.state.answers.length; i++) {
+      app.state.answers[i] = null;
+    }
+    app.state.currentIndex = 0;
+    app.state.isQuizActive = true;
+    app.state.elapsedMs = 0;
+
+    app.UI.showScreen('quiz');
+    renderQuestion();
+
+    var timerDisplay = app.UI.byId('quiz-timer-display');
+    app.Timer.start(function (formatted) {
+      if (timerDisplay) {
+        timerDisplay.textContent = formatted;
+      }
+    });
+  }
+
+  /**
+   * Renders the current question card, progress bar, controls, and navigator.
+   */
+  function renderQuestion() {
+    var questions = app.state.quizQuestions;
+    var index = app.state.currentIndex;
+    var total = questions.length;
+    var currentQ = questions[index];
+
+    if (!currentQ) {
+      return;
+    }
+
+    var progressText = app.UI.byId('quiz-progress-text');
+    var progressFill = app.UI.byId('quiz-progress-fill');
+    var progressBar = app.UI.byId('quiz-progressbar');
+    var questionTextEl = app.UI.byId('quiz-question-text');
+    var optionsContainer = app.UI.byId('quiz-options');
+    var prevBtn = app.UI.byId('quiz-prev-btn');
+    var nextBtn = app.UI.byId('quiz-next-btn');
+    var finishBtn = app.UI.byId('quiz-finish-btn');
+
+    if (progressText) {
+      progressText.textContent = 'Question ' + (index + 1) + ' of ' + total;
+    }
+
+    var percent = Math.round(((index + 1) / total) * 100);
+    if (progressFill) {
+      progressFill.style.width = percent + '%';
+    }
+    if (progressBar) {
+      progressBar.setAttribute('aria-valuenow', String(percent));
+    }
+
+    updateAnsweredCount();
+
+    if (questionTextEl) {
+      questionTextEl.textContent = currentQ.question;
+    }
+
+    if (optionsContainer) {
+      optionsContainer.textContent = '';
+      var selectedKey = app.state.answers[index];
+
+      for (var i = 0; i < currentQ.options.length; i++) {
+        (function (opt) {
+          var isSelected = selectedKey === opt.key;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected ? 'option-btn is-selected' : 'option-btn';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+          btn.setAttribute('data-option-key', opt.key);
+
+          var letterSpan = document.createElement('span');
+          letterSpan.className = 'option-letter';
+          letterSpan.textContent = opt.key;
+
+          var textSpan = document.createElement('span');
+          textSpan.className = 'option-text';
+          textSpan.textContent = opt.text;
+
+          btn.appendChild(letterSpan);
+          btn.appendChild(textSpan);
+
+          btn.addEventListener('click', function () {
+            selectOption(opt.key);
+          });
+
+          optionsContainer.appendChild(btn);
+        })(currentQ.options[i]);
+      }
+    }
+
+    if (prevBtn) {
+      prevBtn.disabled = index === 0;
+    }
+
+    var isLast = index === total - 1;
+    if (nextBtn) {
+      if (isLast) {
+        nextBtn.classList.add('is-hidden');
+      } else {
+        nextBtn.classList.remove('is-hidden');
+      }
+    }
+    if (finishBtn) {
+      if (isLast) {
+        finishBtn.classList.remove('is-hidden');
+      } else {
+        finishBtn.classList.add('is-hidden');
+      }
+    }
+
+    renderNavigator();
+  }
+
+  /**
+   * Selects an answer option for the current question without discarding focus.
+   *
+   * @param {string} optionKey - 'A' | 'B' | 'C' | 'D'
+   */
+  function selectOption(optionKey) {
+    var questions = app.state.quizQuestions;
+    var index = app.state.currentIndex;
+    var currentQ = questions[index];
+    if (!currentQ) {
+      return;
+    }
+
+    var optionExists = false;
+    for (var i = 0; i < currentQ.options.length; i++) {
+      if (currentQ.options[i].key === optionKey) {
+        optionExists = true;
+        break;
+      }
+    }
+    if (!optionExists) {
+      return;
+    }
+
+    app.state.answers[index] = optionKey;
+
+    var optionsContainer = app.UI.byId('quiz-options');
+    if (optionsContainer) {
+      var buttons = optionsContainer.querySelectorAll('.option-btn');
+      for (var b = 0; b < buttons.length; b++) {
+        var btn = buttons[b];
+        var key = btn.getAttribute('data-option-key');
+        var selected = key === optionKey;
+        if (selected) {
+          btn.classList.add('is-selected');
+        } else {
+          btn.classList.remove('is-selected');
+        }
+        btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+      }
+    }
+
+    updateAnsweredCount();
+    renderNavigator();
+  }
+
+  function updateAnsweredCount() {
+    var countEl = app.UI.byId('quiz-answered-count');
+    if (!countEl) {
+      return;
+    }
+    var answered = 0;
+    for (var i = 0; i < app.state.answers.length; i++) {
+      if (app.state.answers[i] !== null) {
+        answered++;
+      }
+    }
+    countEl.textContent = answered + ' answered';
+  }
+
+  /**
+   * Renders the numbered question navigator circles.
+   */
+  function renderNavigator() {
+    var navContainer = app.UI.byId('quiz-navigator');
+    if (!navContainer) {
+      return;
+    }
+
+    navContainer.textContent = '';
+    var total = app.state.quizQuestions.length;
+
+    for (var i = 0; i < total; i++) {
+      (function (qIndex) {
+        var isAnswered = app.state.answers[qIndex] !== null;
+        var isCurrent = qIndex === app.state.currentIndex;
+
+        var circleBtn = document.createElement('button');
+        circleBtn.type = 'button';
+        circleBtn.className = 'nav-circle';
+        if (isAnswered) {
+          circleBtn.classList.add('is-answered');
+        }
+        if (isCurrent) {
+          circleBtn.classList.add('is-current');
+          circleBtn.setAttribute('aria-current', 'step');
+        }
+        circleBtn.textContent = String(qIndex + 1);
+        circleBtn.setAttribute(
+          'aria-label',
+          'Question ' + (qIndex + 1) + (isAnswered ? ', answered' : ', unanswered')
+        );
+
+        circleBtn.addEventListener('click', function () {
+          app.state.currentIndex = qIndex;
+          renderQuestion();
+        });
+
+        navContainer.appendChild(circleBtn);
+      })(i);
+    }
+  }
+
+  function goPrevious() {
+    if (app.state.currentIndex > 0) {
+      app.state.currentIndex--;
+      renderQuestion();
+    }
+  }
+
+  function goNext() {
+    if (app.state.currentIndex < app.state.quizQuestions.length - 1) {
+      app.state.currentIndex++;
+      renderQuestion();
+    }
+  }
+
+  /**
+   * Checks for unanswered questions before finishing the quiz.
+   */
+  function attemptFinish() {
+    var unanswered = 0;
+    for (var i = 0; i < app.state.answers.length; i++) {
+      if (app.state.answers[i] === null) {
+        unanswered++;
+      }
+    }
+
+    if (unanswered > 0) {
+      var unit = unanswered === 1 ? 'question' : 'questions';
+      app.Modal.openConfirm({
+        title: 'Finish Quiz?',
+        message: 'You have ' + unanswered + ' unanswered ' + unit + '. Finish anyway?',
+        confirmLabel: 'Finish Quiz',
+        cancelLabel: 'Keep Answering',
+        onConfirm: completeQuiz
+      });
+      return;
+    }
+
+    completeQuiz();
+  }
+
+  /**
+   * Stops the stopwatch, marks the quiz complete, and transitions to Results.
+   */
+  function completeQuiz() {
+    app.state.elapsedMs = app.Timer.stop();
+    app.state.isQuizActive = false;
+    app.Results.showResults();
+  }
+
+  /**
+   * Handles keyboard shortcuts (1-4, A-D, ArrowLeft, ArrowRight) during quiz.
+   *
+   * @param {KeyboardEvent} event
+   */
+  function handleKeydown(event) {
+    if (app.state.currentScreen !== 'quiz' || !app.state.isQuizActive) {
+      return;
+    }
+    if (app.Modal && app.Modal.isAnyOpen()) {
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    var target = event.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      return;
+    }
+
+    var key = event.key;
+    var keyMap = {
+      '1': 'A',
+      '2': 'B',
+      '3': 'C',
+      '4': 'D',
+      a: 'A',
+      A: 'A',
+      b: 'B',
+      B: 'B',
+      c: 'C',
+      C: 'C',
+      d: 'D',
+      D: 'D'
+    };
+
+    if (Object.prototype.hasOwnProperty.call(keyMap, key)) {
+      event.preventDefault();
+      selectOption(keyMap[key]);
+      return;
+    }
+
+    if (key === 'ArrowLeft') {
+      event.preventDefault();
+      goPrevious();
+    } else if (key === 'ArrowRight') {
+      event.preventDefault();
+      goNext();
+    }
+  }
+
+  app.Quiz = {
+    startQuiz: startQuiz,
+    goPrevious: goPrevious,
+    goNext: goNext,
+    attemptFinish: attemptFinish,
+    handleKeydown: handleKeydown
+  };
+})(window.QuizApp);
