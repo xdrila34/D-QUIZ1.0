@@ -34,7 +34,7 @@
       home_kicker: 'Browser-based study workspace \u00b7 No account or server required',
       home_hero_title: 'Turn any CSV file into a timed quiz or study flashcards',
       home_hero_subtitle:
-        'QUIZZARD converts structured CSV study sheets into interactive multiple-choice exams and 3D flip flashcards right inside your browser. Generate a CSV from your lecture slides with our built-in AI prompts, upload it locally, and start practicing in seconds.',
+        'QUIZZARD by Drilon Latifi converts structured CSV study sheets into interactive multiple-choice exams and 3D flip flashcards right inside your browser. Generate a CSV from your lecture slides with our built-in AI prompts, upload it locally, and start practicing in seconds.',
       home_start_quiz: 'Start a Quiz',
       home_study_fc: 'Study Flashcards',
       home_how_to_use: 'How to use (Tutorial)',
@@ -280,7 +280,7 @@
       home_kicker: 'Hap\u00ebsir\u00eb studimi n\u00eb shfletues \u00b7 Pa llogari dhe pa server',
       home_hero_title: 'Ktheje \u00e7do skedar CSV n\u00eb kuiz me koh\u00eb ose kartela studimi',
       home_hero_subtitle:
-        'QUIZZARD i shnd\u00ebrron skedar\u00ebt CSV n\u00eb kuize interaktive me zgjedhje t\u00eb shum\u00ebfishta dhe kartela 3D direkt n\u00eb shfletues. Gjenero CSV nga slajdet e ligj\u00ebratave me AI Prompt-et tona, ngarkoje lokalisht dhe fillo menj\u00ebher\u00eb.',
+        'QUIZZARD by Drilon Latifi i shnd\u00ebrron skedar\u00ebt CSV n\u00eb kuize interaktive me zgjedhje t\u00eb shum\u00ebfishta dhe kartela 3D direkt n\u00eb shfletues. Gjenero CSV nga slajdet e ligj\u00ebratave me AI Prompt-et tona, ngarkoje lokalisht dhe fillo menj\u00ebher\u00eb.',
       home_start_quiz: 'Fillo Kuizin',
       home_study_fc: 'Studio Kartelat',
       home_how_to_use: 'Si p\u00ebrdoret (Udh\u00ebzuesi)',
