@@ -21,7 +21,7 @@
 
   function isHomePage() {
     var page = document.body ? document.body.getAttribute('data-page') : '';
-    return page === 'home' || page === 'tutorial';
+    return page === 'home' || page === 'tutorial' || page === 'privacy';
   }
 
   function getEffectiveMode() {

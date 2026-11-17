@@ -19,6 +19,7 @@
       nav_tutorial: 'Tutorial',
       nav_flashcards: 'Flashcards',
       nav_quiz: 'Quiz',
+      nav_privacy: 'Privacy Policy',
       nav_ai_prompt: 'AI Prompt',
 
       // Settings Gear Popover
@@ -114,6 +115,34 @@
       contact_error_generic: 'Something went wrong while sending your message. Please try again.',
       contact_error_email: 'Please enter a valid email address.',
       contact_error_message: 'Please describe the error before sending.',
+      priv_title: 'Privacy Policy',
+      priv_subtitle:
+        'QUIZZARD by D.L is designed to keep your study files private on your own device, with minimal data collection limited to optional error reports.',
+      priv_updated: 'Last updated: November 2026',
+      priv_s1_num: '01. Study Data',
+      priv_s1_title: 'Local CSV Processing Only',
+      priv_s1_text:
+        'Every CSV file you upload for Quiz Mode or Flashcards Mode is read, validated, and run strictly inside your browser memory. Your questions, flashcards, hints, and quiz scores are never uploaded to our servers or shared with third parties.',
+      priv_s2_num: '02. Browser Storage',
+      priv_s2_title: 'Preferences & Spam Cooldown',
+      priv_s2_text:
+        "We do not use advertising trackers, analytics scripts, or tracking cookies. We only store lightweight values in your browser's localStorage to remember your experience:",
+      priv_s2_li1: 'Selected appearance theme (Light or Dark)',
+      priv_s2_li2: 'Selected interface language (English or Shqip)',
+      priv_s2_li3: 'Timestamp of your last error report (for the 5-minute anti-spam cooldown)',
+      priv_s3_num: '03. Contact Form',
+      priv_s3_title: 'Error Reports via Formspree',
+      priv_s3_text:
+        "If you voluntarily submit the error-report form on the home page, your email address, selected area, and message are sent via Formspree (formspree.io), including Formspree's spam and CAPTCHA verification. This information is used solely to investigate bugs and reply to your message.",
+      priv_s4_num: '04. Third-Party Services',
+      priv_s4_title: 'External AI Links & Web Fonts',
+      priv_s4_text:
+        'Links inside the Suggested AI menu (such as Claude, ChatGPT, Gemini, Grok, and Perplexity) open external websites governed by their own privacy policies. Font stylesheets are loaded from Google Fonts to render typography consistently across devices.',
+      priv_s5_title: 'Your Choices & Questions',
+      priv_s5_text:
+        "You can clear saved browser preferences at any time from your browser's site data settings. If you previously sent an error report and would like it reviewed or removed, reach out through the contact form on the home page.",
+      priv_contact_cta: 'Go to Contact Form',
+      priv_back_home: 'Back to Home',
       footer_note: 'Runs 100% locally in your browser. Uploaded CSV files never leave your device.',
 
       // Shared Upload & Modals
@@ -289,6 +318,7 @@
       nav_tutorial: 'Udh\u00ebzuesi',
       nav_flashcards: 'Kartela',
       nav_quiz: 'Kuizi',
+      nav_privacy: 'Privat\u00ebsia & Politika',
       nav_ai_prompt: 'AI Prompt',
 
       // Settings Gear Popover
@@ -384,6 +414,34 @@
       contact_error_generic: 'Di\u00e7ka shkoi keq gjat\u00eb d\u00ebrgimit. Ju lutem provoni p\u00ebrs\u00ebri.',
       contact_error_email: 'Ju lutem shkruani nj\u00eb adres\u00eb email t\u00eb vlefshme.',
       contact_error_message: 'Ju lutem p\u00ebrshkruani gabimin p\u00ebrpara se ta d\u00ebrgoni.',
+      priv_title: 'Privat\u00ebsia & Politika',
+      priv_subtitle:
+        'QUIZZARD by D.L \u00ebsht\u00eb nd\u00ebrtuar p\u00ebr t\u2019i mbajtur skedar\u00ebt tuaj t\u00eb studimit privat\u00eb n\u00eb pajisjen tuaj, me mbledhje minimale t\u00eb dh\u00ebnash vet\u00ebm p\u00ebr raportimet vullnetare t\u00eb gabimeve.',
+      priv_updated: 'P\u00ebrdit\u00ebsuar s\u00eb fundmi: N\u00ebntor 2026',
+      priv_s1_num: '01. T\u00eb Dh\u00ebnat e Studimit',
+      priv_s1_title: 'P\u00ebrpunim CSV vet\u00ebm lokalisht',
+      priv_s1_text:
+        '\u00c7do skedar CSV q\u00eb ngarkoni p\u00ebr M\u00ebnyr\u00ebn Kuiz ose Kartela lexohet, validohet dhe ekzekutohet plot\u00ebsisht n\u00eb memorien e shfletuesit tuaj. Pyetjet, kartelat, sugjerimet dhe rezultatet nuk ngarkohen kurr\u00eb n\u00eb server\u00eb dhe nuk ndahen me pal\u00eb t\u00eb treta.',
+      priv_s2_num: '02. Ruajtja n\u00eb Shfletues',
+      priv_s2_title: 'Preferencat & Koh\u00ebmat\u00ebsi kund\u00ebr Spam-it',
+      priv_s2_text:
+        'Nuk p\u00ebrdorim gjurmues reklamash, skripte analitike apo cookie gjurmimi. Ruajm\u00eb vet\u00ebm vlera t\u00eb thjeshta n\u00eb localStorage t\u00eb shfletuesit p\u00ebr t\u00eb mbajtur mend p\u00ebrvoj\u00ebn tuaj:',
+      priv_s2_li1: 'Tema e zgjedhur e pamjes (E \u00e7el\u00ebt ose E err\u00ebt)',
+      priv_s2_li2: 'Gjuha e zgjedhur e nd\u00ebrfaqes (English ose Shqip)',
+      priv_s2_li3: 'Koha e raportimit t\u00eb fundit t\u00eb gabimit (p\u00ebr pritjen 5-minut\u00ebshe kund\u00ebr spam-it)',
+      priv_s3_num: '03. Formulari i Kontaktit',
+      priv_s3_title: 'Raportimi i gabimeve p\u00ebrmes Formspree',
+      priv_s3_text:
+        'N\u00ebse d\u00ebrgoni vullnetarisht formularin e raportimit n\u00eb faqen kryesore, adresa juaj e email-it, seksioni i zgjedhur dhe mesazhi p\u00ebrparohen p\u00ebrmes Formspree (formspree.io), p\u00ebrfshir\u00eb verifikimin CAPTCHA kund\u00ebr spam-it. K\u00ebto t\u00eb dh\u00ebna p\u00ebrdoren vet\u00ebm p\u00ebr t\u00eb hetuar gabimet dhe p\u00ebr t\u2019ju p\u00ebrgjigjur.',
+      priv_s4_num: '04. Sh\u00ebrbime t\u00eb Pal\u00ebve t\u00eb Treta',
+      priv_s4_title: 'Lidhjet AI & Fontet e Uebit',
+      priv_s4_text:
+        'Lidhjet brenda menys\u00eb AI t\u00eb sugjeruara (si Claude, ChatGPT, Gemini, Grok dhe Perplexity) hapin faqe t\u00eb jashtme me politikat e tyre t\u00eb privat\u00ebsis\u00eb. Stilet e shkronjave ngarkohen nga Google Fonts p\u00ebr paraqitje t\u00eb q\u00ebndrueshme.',
+      priv_s5_title: 'Zgjedhjet & Pyetjet Tuaja',
+      priv_s5_text:
+        'Mund t\u2019i pastroni preferencat e ruajtura n\u00eb \u00e7do koh\u00eb nga cil\u00ebsimet e t\u00eb dh\u00ebnave t\u00eb shfletuesit. N\u00ebse keni d\u00ebrguar m\u00eb par\u00eb nj\u00eb raportim dhe d\u00ebshironi t\u00eb rishikohet ose t\u00eb fshihet, na kontaktoni p\u00ebrmes formularit n\u00eb faqen kryesore.',
+      priv_contact_cta: 'Shko te Formulari i Kontaktit',
+      priv_back_home: 'Kthehu n\u00eb Ballin\u00eb',
       footer_note: 'Punon 100% lokalisht n\u00eb shfletues. Skedar\u00ebt tuaj nuk largohen nga pajisja.',
 
       // Shared Upload & Modals

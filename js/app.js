@@ -681,7 +681,7 @@
     }
     app.Modal.init();
     var page = document.body ? document.body.getAttribute('data-page') : 'quiz';
-    if (page === 'home' || page === 'tutorial') {
+    if (page === 'home' || page === 'tutorial' || page === 'privacy') {
       wireHomeEvents();
       return;
     }
