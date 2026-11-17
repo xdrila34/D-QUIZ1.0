@@ -163,6 +163,7 @@
 
 html {
   font-size: 16px;
+  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -2654,6 +2655,31 @@ body[data-page="tutorial"] .main-container {
 
 .inline-link:hover {
   text-decoration: underline;
+}
+
+#interactive-walkthrough {
+  scroll-margin-top: 96px;
+}
+
+.tutorial-embed-card {
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+.tutorial-embed-wrap {
+  width: 100%;
+  min-width: 100%;
+  height: 501px;
+  border-radius: calc(var(--radius-md) - 4px);
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+}
+
+.tutorial-embed-frame {
+  display: block;
+  width: 100%;
+  height: 500px;
+  border: 0;
 }
 
 .tutorial-reference-card {

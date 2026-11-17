@@ -82,7 +82,11 @@
       tut_s4_num: 'Step 04',
       tut_s4_title: 'Upload it to the website & study',
       tut_s4_text:
-        'Open Quiz or Flashcards on this site, upload your .csv file to validate it locally in your browser, and start practicing right away (Flashcards also accepts Quiz CSVs).',
+        'Open Quiz or Flashcards on this site, upload your .csv file to validate it locally in your browser, and start practicing right away (Flashcards also accepts Quiz CSVs). Want to see every click first? The interactive 20-step guide below walks you through copying the prompt, generating your CSV with an AI model, and launching a quiz.',
+      tut_jump_walkthrough: 'Try Interactive Walkthrough',
+      tut_walkthrough_title: 'Interactive Walkthrough',
+      tut_walkthrough_desc:
+        'Click through the 20 interactive steps below to follow the complete flow from copying the AI prompt and generating a CSV to uploading it and starting a quiz.',
       tut_flow_title: 'Study Workflow',
       tut_flow_pres: 'Professor Presentation',
       tut_flow_pres_sub: 'Lecture slides / PDF',
@@ -395,7 +399,11 @@
       tut_s4_num: 'Hapi 04',
       tut_s4_title: 'Ngarkojeni n\u00eb faqe & filloni studimin',
       tut_s4_text:
-        'Hapni Kuizi ose Kartela n\u00eb k\u00ebt\u00eb faqe, ngarkoni skedarin .csv p\u00ebr ta validuar lokalisht n\u00eb shfletues dhe filloni praktik\u00ebn menj\u00ebher\u00eb (Kartelat pranojn\u00eb edhe CSV t\u00eb Kuizit).',
+        'Hapni Kuizi ose Kartela n\u00eb k\u00ebt\u00eb faqe, ngarkoni skedarin .csv p\u00ebr ta validuar lokalisht n\u00eb shfletues dhe filloni praktik\u00ebn menj\u00ebher\u00eb (Kartelat pranojn\u00eb edhe CSV t\u00eb Kuizit). D\u00ebshironi ta shihni \u00e7do klikim hap pas hapi? Udh\u00ebzuesi interaktiv me 20 hapa m\u00eb posht\u00eb ju tregon si t\u00eb kopjoni prompt-in, t\u00eb gjeneroni CSV-n\u00eb me nj\u00eb model AI dhe t\u00eb nisni kuizin.',
+      tut_jump_walkthrough: 'Provo Udh\u00ebzuesin Interaktiv',
+      tut_walkthrough_title: 'Udh\u00ebzues Interaktiv',
+      tut_walkthrough_desc:
+        'Klikoni n\u00ebp\u00ebr 20 hapat interaktiv\u00eb m\u00eb posht\u00eb p\u00ebr t\u00eb ndjekur t\u00eb gjith\u00eb procesin, nga kopjimi i AI prompt-it dhe gjenerimi i CSV-s\u00eb te ngarkimi dhe fillimi i kuizit.',
       tut_flow_title: 'Rrjedha e Studimit',
       tut_flow_pres: 'Prezantimi i Profesorit',
       tut_flow_pres_sub: 'Slajde / PDF',
