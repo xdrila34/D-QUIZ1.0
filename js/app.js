@@ -256,6 +256,7 @@
   function wireHomeEvents() {
     var navPromptBtn = app.UI.byId('nav-prompt-btn');
     var openPromptBtn = app.UI.byId('home-open-prompt-btn');
+    var step2PromptBtn = app.UI.byId('tut-step2-copy-prompt-btn');
     var downloadQuizBtn = app.UI.byId('home-download-quiz-sample-btn');
     var downloadFcBtn = app.UI.byId('home-download-fc-sample-btn');
 
@@ -267,6 +268,12 @@
 
     if (openPromptBtn) {
       openPromptBtn.addEventListener('click', function () {
+        app.Modal.openPromptModal();
+      });
+    }
+
+    if (step2PromptBtn) {
+      step2PromptBtn.addEventListener('click', function () {
         app.Modal.openPromptModal();
       });
     }

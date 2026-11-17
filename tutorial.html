@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -90,7 +90,7 @@
         </div>
         <h1 id="tutorial-heading" class="hero-title" data-i18n="tut_title">How to Use This Website</h1>
         <p class="hero-subtitle" data-i18n="tut_desc">
-          Follow these four steps to create a study CSV from your notes or PDF slides and launch a session.
+          Turn your professor&rsquo;s lecture slides into a study session in four quick steps: grab the slides, copy our prompt, generate a CSV with an AI agent, and upload it here.
         </p>
         <div class="tutorial-hero-actions">
           <a href="quiz.html" class="btn btn-primary home-cta-link" data-i18n="home_start_quiz">
@@ -109,33 +109,42 @@
         <div class="tutorial-steps-grid">
           <article class="card tutorial-step-card">
             <span class="tutorial-step-num" data-i18n="tut_s1_num">Step 01</span>
-            <h2 class="tutorial-step-title" data-i18n="tut_s1_title">Generate or prepare your CSV</h2>
+            <h2 class="tutorial-step-title" data-i18n="tut_s1_title">Get your professor&rsquo;s presentation</h2>
             <p class="tutorial-step-text" data-i18n="tut_s1_text">
-              Click AI Prompt in the navigation bar, choose Quiz or Flashcards and English or Shqip, then copy the prompt into an AI assistant with your lecture PDF to generate a downloadable .csv file.
+              Download the lecture slides, PDF deck, or course notes provided by your professor for the topic you want to study.
             </p>
           </article>
 
           <article class="card tutorial-step-card">
             <span class="tutorial-step-num" data-i18n="tut_s2_num">Step 02</span>
-            <h2 class="tutorial-step-title" data-i18n="tut_s2_title">Choose Quiz or Flashcards</h2>
+            <h2 class="tutorial-step-title" data-i18n="tut_s2_title">Copy the prompt &amp; send to an AI agent</h2>
             <p class="tutorial-step-text" data-i18n="tut_s2_text">
-              Open Quiz for timed exam practice or Flashcards for self-paced memorization. Flashcards automatically accepts both 3-column flashcard CSVs and 7-column Quiz CSVs.
+              Click AI Prompt in the navigation bar, choose Quiz or Flashcards and English or Shqip, then paste the prompt along with your professor&rsquo;s slides into an AI agent model (such as Claude, ChatGPT, Gemini, Grok, or Perplexity).
             </p>
+            <div class="tutorial-step-actions">
+              <button type="button" id="tut-step2-copy-prompt-btn" class="btn btn-primary btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+                  <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span data-i18n="tut_copy_prompt_btn">Copy AI Prompt</span>
+              </button>
+            </div>
           </article>
 
           <article class="card tutorial-step-card">
             <span class="tutorial-step-num" data-i18n="tut_s3_num">Step 03</span>
-            <h2 class="tutorial-step-title" data-i18n="tut_s3_title">Upload and validate instantly</h2>
+            <h2 class="tutorial-step-title" data-i18n="tut_s3_title">Download the generated CSV file</h2>
             <p class="tutorial-step-text" data-i18n="tut_s3_text">
-              Drag and drop your .csv file into the upload box or click Browse file. The validator checks headers, UTF-8 encoding, and row formatting up to 50 items.
+              The AI model will output a formatted .csv file based on your lecture material. Save or download that .csv file to your device (up to 50 questions or flashcards).
             </p>
           </article>
 
           <article class="card tutorial-step-card">
             <span class="tutorial-step-num" data-i18n="tut_s4_num">Step 04</span>
-            <h2 class="tutorial-step-title" data-i18n="tut_s4_title">Practice, track &amp; review</h2>
+            <h2 class="tutorial-step-title" data-i18n="tut_s4_title">Upload it to the website &amp; study</h2>
             <p class="tutorial-step-text" data-i18n="tut_s4_text">
-              Click Ready – Start Quiz or Ready – Start Studying. Answer with clicks or keyboard shortcuts, then review your score breakdown, explanations, or missed flashcards.
+              Open Quiz or Flashcards on this site, upload your .csv file to validate it locally in your browser, and start practicing right away (Flashcards also accepts Quiz CSVs).
             </p>
           </article>
         </div>

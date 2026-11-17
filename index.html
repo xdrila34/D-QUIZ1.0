@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -71,13 +71,14 @@
            HERO SECTION: WHAT THIS WEBSITE IS
            ========================================================= -->
       <section class="home-hero" aria-labelledby="home-hero-title">
+        <canvas id="hero-field-canvas" class="hero-field-canvas" aria-hidden="true"></canvas>
         <div class="home-hero-copy">
           <p class="home-kicker" data-i18n="home_kicker">Browser-based study workspace &middot; No account or server required</p>
           <h1 id="home-hero-title" class="home-hero-title" data-i18n="home_hero_title">
-            Turn any CSV file into a timed quiz or study flashcards
+            Turn course material into exam-ready quizzes and flashcards
           </h1>
           <p class="home-hero-subtitle" data-i18n="home_hero_subtitle">
-            QUIZZARD by Drilon Latifi converts structured CSV study sheets into interactive multiple-choice exams and 3D flip flashcards right inside your browser. Generate a CSV from your lecture slides with our built-in AI prompts, upload it locally, and start practicing in seconds.
+            Turn professors&rsquo; presentations into easy-to-learn quizzes and flashcards in seconds. Built for university students, QUIZZARD by Drilon Latifi combines structured AI prompts with local CSV processing to transform dense lecture decks into timed multiple-choice exams and 3D study cards&mdash;right in your browser.
           </p>
 
           <div class="home-hero-actions">
@@ -515,5 +516,6 @@
   <script src="js/results.js"></script>
   <script src="js/modal.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/hero-field.js"></script>
 </body>
 </html>

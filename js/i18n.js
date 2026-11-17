@@ -30,12 +30,16 @@
       settings_language: 'Language',
       lang_en: 'English',
       lang_sq: 'Shqip',
+      settings_hint_title: 'Theme & Language',
+      settings_hint_body:
+        'Use this gear icon anytime to switch between Dark and Light mode or change the language (English / Shqip).',
+      settings_hint_close: 'Dismiss tip',
 
       // Home Page
       home_kicker: 'Browser-based study workspace \u00b7 No account or server required',
-      home_hero_title: 'Turn any CSV file into a timed quiz or study flashcards',
+      home_hero_title: 'Turn course material into exam-ready quizzes and flashcards',
       home_hero_subtitle:
-        'QUIZZARD by Drilon Latifi converts structured CSV study sheets into interactive multiple-choice exams and 3D flip flashcards right inside your browser. Generate a CSV from your lecture slides with our built-in AI prompts, upload it locally, and start practicing in seconds.',
+        'Turn professors\u2019 presentations into easy-to-learn quizzes and flashcards in seconds. Built for university students, QUIZZARD by Drilon Latifi combines structured AI prompts with local CSV processing to transform dense lecture decks into timed multiple-choice exams and 3D study cards\u2014right in your browser.',
       home_start_quiz: 'Start a Quiz',
       home_study_fc: 'Study Flashcards',
       home_how_to_use: 'How to use (Tutorial)',
@@ -62,23 +66,23 @@
       // Home Tutorial
       tut_title: 'How to Use This Website',
       tut_desc:
-        'Follow these four steps to create a study CSV from your notes or PDF slides and launch a session.',
+        'Turn your professor\u2019s lecture slides into a study session in four quick steps: grab the slides, copy our prompt, generate a CSV with an AI agent, and upload it here.',
       tut_s1_num: 'Step 01',
-      tut_s1_title: 'Generate or prepare your CSV',
+      tut_s1_title: 'Get your professor\u2019s presentation',
       tut_s1_text:
-        'Click AI Prompt in the navigation bar, choose Quiz or Flashcards and English or Shqip, then copy the prompt into an AI assistant with your lecture PDF to generate a downloadable .csv file.',
+        'Download the lecture slides, PDF deck, or course notes provided by your professor for the topic you want to study.',
       tut_s2_num: 'Step 02',
-      tut_s2_title: 'Choose Quiz or Flashcards',
+      tut_s2_title: 'Copy the prompt & send to an AI agent',
       tut_s2_text:
-        'Open Quiz for timed exam practice or Flashcards for self-paced memorization. Flashcards automatically accepts both 3-column flashcard CSVs and 7-column Quiz CSVs.',
+        'Click AI Prompt in the navigation bar, choose Quiz or Flashcards and English or Shqip, then paste the prompt along with your professor\u2019s slides into an AI agent model (such as Claude, ChatGPT, Gemini, Grok, or Perplexity).',
       tut_s3_num: 'Step 03',
-      tut_s3_title: 'Upload and validate instantly',
+      tut_s3_title: 'Download the generated CSV file',
       tut_s3_text:
-        'Drag and drop your .csv file into the upload box or click Browse file. The validator checks headers, UTF-8 encoding, and row formatting up to 50 items.',
+        'The AI model will output a formatted .csv file based on your lecture material. Save or download that .csv file to your device (up to 50 questions or flashcards).',
       tut_s4_num: 'Step 04',
-      tut_s4_title: 'Practice, track & review',
+      tut_s4_title: 'Upload it to the website & study',
       tut_s4_text:
-        'Click Ready \u2013 Start Quiz or Ready \u2013 Start Studying. Answer with clicks or keyboard shortcuts, then review your score breakdown, explanations, or missed flashcards.',
+        'Open Quiz or Flashcards on this site, upload your .csv file to validate it locally in your browser, and start practicing right away (Flashcards also accepts Quiz CSVs).',
       tut_headers_title: 'CSV Template Headers',
       tut_headers_quiz_label: 'Quiz CSV (2 to 4 options, 1\u201350 rows)',
       tut_headers_fc_label: 'Flashcards CSV (hint is optional, 1\u201350 rows)',
@@ -89,6 +93,7 @@
       tut_sc4: 'Toggle hint on the front of a flashcard',
       tut_sc5: 'Move to previous or next question/card',
       tut_open_prompt: 'Open AI Prompt',
+      tut_copy_prompt_btn: 'Copy AI Prompt',
       tut_dl_quiz_sample: 'Download Sample Quiz CSV',
       tut_dl_fc_sample: 'Download Sample Flashcards CSV',
       contact_title: 'Encountered an error? Let me know',
@@ -329,12 +334,16 @@
       settings_language: 'Gjuha',
       lang_en: 'English',
       lang_sq: 'Shqip',
+      settings_hint_title: 'Tema & Gjuha',
+      settings_hint_body:
+        'P\u00ebrdorni k\u00ebt\u00eb ikon\u00eb ingranazhi n\u00eb \u00e7do koh\u00eb p\u00ebr t\u00eb kaluar mes modalitetit t\u00eb err\u00ebt dhe t\u00eb ndritsh\u00ebm ose p\u00ebr t\u00eb ndryshuar gjuh\u00ebn (English / Shqip).',
+      settings_hint_close: 'Mbyll k\u00ebshill\u00ebn',
 
       // Home Page
       home_kicker: 'Hap\u00ebsir\u00eb studimi n\u00eb shfletues \u00b7 Pa llogari dhe pa server',
-      home_hero_title: 'Ktheje \u00e7do skedar CSV n\u00eb kuiz me koh\u00eb ose kartela studimi',
+      home_hero_title: 'Ktheje materialin e l\u00ebnd\u00ebs n\u00eb kuize provimi dhe kartela studimi',
       home_hero_subtitle:
-        'QUIZZARD by Drilon Latifi i shnd\u00ebrron skedar\u00ebt CSV n\u00eb kuize interaktive me zgjedhje t\u00eb shum\u00ebfishta dhe kartela 3D direkt n\u00eb shfletues. Gjenero CSV nga slajdet e ligj\u00ebratave me AI Prompt-et tona, ngarkoje lokalisht dhe fillo menj\u00ebher\u00eb.',
+        'Shnd\u00ebrro prezantimet e profesor\u00ebve n\u00eb kuize t\u00eb lehta p\u00ebr t\u2019u m\u00ebsuar dhe kartela studimi n\u00eb pak sekonda. I nd\u00ebrtuar p\u00ebr student\u00ebt universitar\u00eb, QUIZZARD by Drilon Latifi kombinon AI Prompt-e t\u00eb strukturuara me p\u00ebrpunim lokal CSV p\u00ebr t\u2019i kthyer ligj\u00ebratat e gjata n\u00eb teste me koh\u00eb dhe kartela 3D direkt n\u00eb shfletues.',
       home_start_quiz: 'Fillo Kuizin',
       home_study_fc: 'Studio Kartelat',
       home_how_to_use: 'Si p\u00ebrdoret (Udh\u00ebzuesi)',
@@ -361,23 +370,23 @@
       // Home Tutorial
       tut_title: 'Si ta P\u00ebrdorni K\u00ebt\u00eb Faqe',
       tut_desc:
-        'Ndiqni k\u00ebta kat\u00ebr hapa p\u00ebr t\u00eb krijuar nj\u00eb CSV studimi nga sh\u00ebnimet ose PDF-t\u00eb tuaja dhe p\u00ebr t\u00eb filluar praktik\u00ebn.',
+        'Shnd\u00ebrroni prezantimin e profesorit n\u00eb sesion studimi n\u00eb kat\u00ebr hapa t\u00eb shpejt\u00eb: merrni slajdet, kopjoni prompt-in ton\u00eb, gjeneroni nj\u00eb CSV me nj\u00eb model AI dhe ngarkojeni k\u00ebtu.',
       tut_s1_num: 'Hapi 01',
-      tut_s1_title: 'Gjeneroni ose p\u00ebrgatitni CSV-n\u00eb',
+      tut_s1_title: 'Merrni prezantimin e profesorit',
       tut_s1_text:
-        'Klikoni AI Prompt n\u00eb shiritin e sip\u00ebrm, zgjidhni Kuiz ose Kartela dhe gjuh\u00ebn Shqip ose English, pastaj kopjoni prompt-in me PDF-n\u00eb e ligj\u00ebrat\u00ebs te nj\u00eb asistent AI.',
+        'Shkarkoni slajdet e ligj\u00ebrat\u00ebs, prezantimin PDF ose sh\u00ebnimet e l\u00ebnd\u00ebs nga profesori juaj p\u00ebr tem\u00ebn q\u00eb d\u00ebshironi t\u00eb studioni.',
       tut_s2_num: 'Hapi 02',
-      tut_s2_title: 'Zgjidhni Kuizin ose Kartelat',
+      tut_s2_title: 'Kopjoni prompt-in & d\u00ebrgojani nj\u00eb modeli AI',
       tut_s2_text:
-        'Hapni Kuizi p\u00ebr testim me koh\u00eb ose Kartela p\u00ebr studim me ritmin tuaj. Kartelat pranojn\u00eb automatikisht si CSV-t\u00eb me 3 kolona ashtu edhe ato t\u00eb Kuizit me 7 kolona.',
+        'Klikoni AI Prompt n\u00eb shiritin e sip\u00ebrm, zgjidhni Kuiz ose Kartela dhe gjuh\u00ebn Shqip ose English, pastaj ngjitni prompt-in s\u00eb bashku me prezantimin e profesorit te nj\u00eb model AI (si Claude, ChatGPT, Gemini, Grok ose Perplexity).',
       tut_s3_num: 'Hapi 03',
-      tut_s3_title: 'Ngarkoni dhe validoni menj\u00ebher\u00eb',
+      tut_s3_title: 'Shkarkoni skedarin CSV t\u00eb gjeneruar',
       tut_s3_text:
-        'T\u00ebrhiqni skedarin .csv n\u00eb zon\u00ebn e ngarkimit ose klikoni Zgjidh skedarin. Validatori kontrollon kolonat, UTF-8 dhe rreshtat deri n\u00eb 50 artikuj.',
+        'Modeli AI do t\u00eb gjeneroj\u00eb nj\u00eb skedar t\u00eb formatuar .csv nga materiali i ligj\u00ebrat\u00ebs. Ruajeni ose shkarkojeni at\u00eb skedar .csv n\u00eb pajisjen tuaj (deri n\u00eb 50 pyetje ose kartela).',
       tut_s4_num: 'Hapi 04',
-      tut_s4_title: 'Praktikoni, gjurmoni & rishikoni',
+      tut_s4_title: 'Ngarkojeni n\u00eb faqe & filloni studimin',
       tut_s4_text:
-        'Klikoni Gati \u2013 Fillo Kuizin ose Gati \u2013 Fillo Studimin. P\u00ebrgjigjuni me klikime ose tastier\u00eb, pastaj rishikoni rezultatin, shpjegimet ose kartelat p\u00ebr p\u00ebrs\u00ebritje.',
+        'Hapni Kuizi ose Kartela n\u00eb k\u00ebt\u00eb faqe, ngarkoni skedarin .csv p\u00ebr ta validuar lokalisht n\u00eb shfletues dhe filloni praktik\u00ebn menj\u00ebher\u00eb (Kartelat pranojn\u00eb edhe CSV t\u00eb Kuizit).',
       tut_headers_title: 'Kolonat e Shabloneve CSV',
       tut_headers_quiz_label: 'CSV e Kuizit (2 deri 4 opsione, 1\u201350 rreshta)',
       tut_headers_fc_label: 'CSV e Kartelave (hint \u00ebsht\u00eb opsionale, 1\u201350 rreshta)',
@@ -388,6 +397,7 @@
       tut_sc4: 'Shfaq ose fsheh sugjerimin n\u00eb kartel\u00eb',
       tut_sc5: 'Kalo te pyetja ose kartela e m\u00ebparshme / tjet\u00ebr',
       tut_open_prompt: 'Hap AI Prompt',
+      tut_copy_prompt_btn: 'Kopjo AI Prompt-in',
       tut_dl_quiz_sample: 'Shkarko Shembull Kuiz CSV',
       tut_dl_fc_sample: 'Shkarko Shembull Kartela CSV',
       contact_title: 'Has\u00ebt n\u00eb ndonj\u00eb gabim? M\u00eb njoftoni',

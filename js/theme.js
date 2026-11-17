@@ -10,7 +10,11 @@
 
   var THEME_KEY = 'csv_quiz_maker_theme';
   var LANG_KEY = 'csv_quiz_maker_lang';
+  var GEAR_HINT_KEY = 'quizzard_gear_hint_seen';
+  var GEAR_HINT_DELAY_MS = 10000;
   var app = (global.QuizApp = global.QuizApp || {});
+  var gearHintTimer = null;
+  var gearHintDismissedSession = false;
 
   function readStorage(key) {
     try {
@@ -35,10 +39,7 @@
     if (saved === 'dark' || saved === 'light') {
       return saved;
     }
-    if (global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-    return 'light';
+    return 'dark';
   }
 
   function readSavedLang() {
@@ -47,11 +48,11 @@
   }
 
   function getTheme() {
-    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
   }
 
   function applyTheme(theme) {
-    var resolved = theme === 'dark' ? 'dark' : 'light';
+    var resolved = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', resolved);
     writeStorage(THEME_KEY, resolved);
     syncSettingsUI();
@@ -60,6 +61,114 @@
 
   function toggleTheme() {
     return applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
+  }
+
+  function hasSeenGearHint() {
+    return gearHintDismissedSession || readStorage(GEAR_HINT_KEY) === '1';
+  }
+
+  function markGearHintSeen() {
+    gearHintDismissedSession = true;
+    writeStorage(GEAR_HINT_KEY, '1');
+  }
+
+  function cancelGearHintTimer() {
+    if (gearHintTimer !== null) {
+      global.clearTimeout(gearHintTimer);
+      gearHintTimer = null;
+    }
+  }
+
+  function dismissGearHint() {
+    cancelGearHintTimer();
+    markGearHintSeen();
+    var existing = document.getElementById('settings-hint-bubble');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+    }
+  }
+
+  function translateText(key, fallback) {
+    if (app.I18n && typeof app.I18n.t === 'function') {
+      var val = app.I18n.t(key);
+      if (val && val !== key) {
+        return val;
+      }
+    }
+    return fallback;
+  }
+
+  function showGearHint() {
+    gearHintTimer = null;
+    if (hasSeenGearHint() || isPopoverOpen()) {
+      markGearHintSeen();
+      return;
+    }
+
+    var widget = document.getElementById('settings-widget');
+    var fab = document.getElementById('settings-fab-btn');
+    if (!widget || !fab || document.getElementById('settings-hint-bubble')) {
+      return;
+    }
+
+    markGearHintSeen();
+
+    var bubble = document.createElement('div');
+    bubble.id = 'settings-hint-bubble';
+    bubble.className = 'settings-hint-bubble';
+    bubble.setAttribute('role', 'status');
+    bubble.setAttribute('aria-live', 'polite');
+
+    var header = document.createElement('div');
+    header.className = 'settings-hint-header';
+
+    var title = document.createElement('span');
+    title.className = 'settings-hint-title';
+    title.setAttribute('data-i18n', 'settings_hint_title');
+    title.textContent = translateText('settings_hint_title', 'Theme & Language');
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.id = 'settings-hint-close';
+    closeBtn.className = 'settings-hint-close';
+    closeBtn.setAttribute('aria-label', translateText('settings_hint_close', 'Dismiss tip'));
+    closeBtn.textContent = '\u00d7';
+    closeBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      dismissGearHint();
+    });
+
+    header.appendChild(title);
+    header.appendChild(closeBtn);
+
+    var text = document.createElement('p');
+    text.className = 'settings-hint-text';
+    text.setAttribute('data-i18n', 'settings_hint_body');
+    text.textContent = translateText(
+      'settings_hint_body',
+      'Use this gear icon anytime to switch between Dark and Light mode or change the language (English / Shqip).'
+    );
+
+    bubble.appendChild(header);
+    bubble.appendChild(text);
+
+    widget.insertBefore(bubble, fab);
+
+    if (app.I18n && typeof app.I18n.applyDomTranslations === 'function') {
+      app.I18n.applyDomTranslations();
+    }
+  }
+
+  function scheduleGearHint() {
+    if (hasSeenGearHint() || gearHintTimer !== null) {
+      return;
+    }
+    var widget = document.getElementById('settings-widget');
+    var fab = document.getElementById('settings-fab-btn');
+    if (!widget || !fab) {
+      return;
+    }
+    gearHintTimer = global.setTimeout(showGearHint, GEAR_HINT_DELAY_MS);
   }
 
   function isPopoverOpen() {
@@ -73,6 +182,7 @@
     if (!popover || !fab) {
       return;
     }
+    dismissGearHint();
     popover.hidden = false;
     popover.classList.remove('is-hidden');
     fab.setAttribute('aria-expanded', 'true');
@@ -117,10 +227,16 @@
       lbtn.classList.toggle('is-active', lActive);
       lbtn.setAttribute('aria-pressed', lActive ? 'true' : 'false');
     }
+
+    var hintCloseBtn = document.getElementById('settings-hint-close');
+    if (hintCloseBtn) {
+      hintCloseBtn.setAttribute('aria-label', translateText('settings_hint_close', 'Dismiss tip'));
+    }
   }
 
   function init() {
-    applyTheme(document.documentElement.getAttribute('data-theme') || readSavedTheme());
+    var resolvedTheme = readSavedTheme();
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
     syncSettingsUI();
 
     var fab = document.getElementById('settings-fab-btn');
@@ -175,14 +291,20 @@
         }
       });
       document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && isPopoverOpen()) {
-          closePopover();
-          if (fab) {
-            fab.focus();
+        if (event.key === 'Escape') {
+          if (isPopoverOpen()) {
+            closePopover();
+            if (fab) {
+              fab.focus();
+            }
+          } else if (document.getElementById('settings-hint-bubble')) {
+            dismissGearHint();
           }
         }
       });
     }
+
+    scheduleGearHint();
   }
 
   // Apply immediately in <head> before paint
@@ -195,6 +317,7 @@
     get: getTheme,
     toggle: toggleTheme,
     syncSettingsUI: syncSettingsUI,
-    closePopover: closePopover
+    closePopover: closePopover,
+    dismissGearHint: dismissGearHint
   };
 })(window);
