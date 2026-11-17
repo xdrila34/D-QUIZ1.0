@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flashcards — QUIZZARD by D.L</title>
-  <meta name="description" content="QUIZZARD by D.L — Upload a flashcard or quiz CSV file to study with interactive 3D flip cards, self-rating, and keyboard shortcuts." />
+  <meta name="description" content="QUIZZARD by D.L — Upload a flashcard or quiz CSV file to study with interactive 3D flip cards and self-rating." />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=3" />
   <link rel="icon" type="image/png" sizes="64x64" href="favicon-64x64.png?v=3" />
   <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=3" />
@@ -69,24 +69,6 @@
     <section id="screen-fc-upload" class="screen is-active" aria-labelledby="fc-upload-heading">
       <div class="upload-layout">
         <header class="upload-hero">
-          <div class="upload-crest" aria-hidden="true">
-            <img
-              src="assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-              data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-              alt=""
-              class="upload-crest-img logo-for-light"
-              width="240"
-              height="90"
-            />
-            <img
-              src="assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-              data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-              alt=""
-              class="upload-crest-img logo-for-dark"
-              width="240"
-              height="90"
-            />
-          </div>
           <h1 id="fc-upload-heading" class="hero-title" data-i18n="fc_hero_title">Turn any CSV into study flashcards</h1>
           <p class="hero-subtitle" data-i18n="fc_hero_subtitle">
             Upload a Flashcards CSV (front,back,hint) or an existing Quiz CSV to study with flip cards and self-rating.
@@ -166,17 +148,6 @@
             <button type="button" id="fc-start-btn" class="btn btn-primary btn-lg" data-i18n="fc_start_btn">
               ✅ Ready – Start Studying
             </button>
-          </div>
-
-          <!-- Flashcards Keyboard Shortcuts -->
-          <div class="upload-shortcuts" aria-labelledby="fc-upload-shortcuts-heading">
-            <h2 id="fc-upload-shortcuts-heading" class="upload-shortcuts-title" data-i18n="shortcuts_title">Keyboard Shortcuts</h2>
-            <ul class="shortcut-list shortcut-list--grid">
-              <li><kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <span data-i18n="fc_sc_flip">Flip the active flashcard</span></li>
-              <li><kbd>1</kbd> / <kbd>2</kbd> <span data-i18n="fc_sc_rate">Rate card as Study Again / Know It</span></li>
-              <li><kbd>H</kbd> <span data-i18n="fc_sc_hint">Toggle hint on the front of a flashcard</span></li>
-              <li><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> <span data-i18n="fc_sc_nav">Move to previous or next flashcard</span></li>
-            </ul>
           </div>
         </div>
       </div>
@@ -290,19 +261,6 @@
             <!-- Numbered circle buttons rendered dynamically via JS -->
           </div>
         </nav>
-
-        <!-- Flashcards Keyboard Shortcuts -->
-        <aside class="format-guide shortcuts-guide" aria-labelledby="fc-live-shortcuts-heading">
-          <div class="format-guide-header">
-            <h2 id="fc-live-shortcuts-heading" class="format-guide-title" data-i18n="shortcuts_title">Keyboard Shortcuts</h2>
-          </div>
-          <ul class="shortcut-list shortcut-list--grid">
-            <li><kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <span data-i18n="fc_sc_flip">Flip the active flashcard</span></li>
-            <li><kbd>1</kbd> / <kbd>2</kbd> <span data-i18n="fc_sc_rate">Rate card as Study Again / Know It</span></li>
-            <li><kbd>H</kbd> <span data-i18n="fc_sc_hint">Toggle hint on the front of a flashcard</span></li>
-            <li><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> <span data-i18n="fc_sc_nav">Move to previous or next flashcard</span></li>
-          </ul>
-        </aside>
       </div>
     </section>
 

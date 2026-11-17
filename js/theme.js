@@ -10,10 +10,11 @@
 
   var THEME_KEY = 'csv_quiz_maker_theme';
   var LANG_KEY = 'csv_quiz_maker_lang';
-  var GEAR_HINT_KEY = 'quizzard_gear_hint_seen';
   var GEAR_HINT_DELAY_MS = 10000;
+  var GEAR_HINT_DURATION_MS = 3000;
   var app = (global.QuizApp = global.QuizApp || {});
   var gearHintTimer = null;
+  var gearHintHideTimer = null;
   var gearHintDismissedSession = false;
 
   function readStorage(key) {
@@ -63,25 +64,20 @@
     return applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
   }
 
-  function hasSeenGearHint() {
-    return gearHintDismissedSession || readStorage(GEAR_HINT_KEY) === '1';
-  }
-
-  function markGearHintSeen() {
-    gearHintDismissedSession = true;
-    writeStorage(GEAR_HINT_KEY, '1');
-  }
-
   function cancelGearHintTimer() {
     if (gearHintTimer !== null) {
       global.clearTimeout(gearHintTimer);
       gearHintTimer = null;
     }
+    if (gearHintHideTimer !== null) {
+      global.clearTimeout(gearHintHideTimer);
+      gearHintHideTimer = null;
+    }
   }
 
   function dismissGearHint() {
     cancelGearHintTimer();
-    markGearHintSeen();
+    gearHintDismissedSession = true;
     var existing = document.getElementById('settings-hint-bubble');
     if (existing && existing.parentNode) {
       existing.parentNode.removeChild(existing);
@@ -100,8 +96,7 @@
 
   function showGearHint() {
     gearHintTimer = null;
-    if (hasSeenGearHint() || isPopoverOpen()) {
-      markGearHintSeen();
+    if (gearHintDismissedSession || isPopoverOpen()) {
       return;
     }
 
@@ -110,8 +105,6 @@
     if (!widget || !fab || document.getElementById('settings-hint-bubble')) {
       return;
     }
-
-    markGearHintSeen();
 
     var bubble = document.createElement('div');
     bubble.id = 'settings-hint-bubble';
@@ -157,10 +150,12 @@
     if (app.I18n && typeof app.I18n.applyDomTranslations === 'function') {
       app.I18n.applyDomTranslations();
     }
+
+    gearHintHideTimer = global.setTimeout(dismissGearHint, GEAR_HINT_DURATION_MS);
   }
 
   function scheduleGearHint() {
-    if (hasSeenGearHint() || gearHintTimer !== null) {
+    if (gearHintDismissedSession || gearHintTimer !== null || document.getElementById('settings-hint-bubble')) {
       return;
     }
     var widget = document.getElementById('settings-widget');

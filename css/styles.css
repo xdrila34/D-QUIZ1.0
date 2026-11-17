@@ -316,6 +316,7 @@ code {
   justify-self: end;
   display: flex;
   align-items: center;
+  gap: 0.5rem;
 }
 
 .nav-link {
@@ -387,16 +388,16 @@ code {
   outline-offset: 2px;
 }
 
-/* Floating Bottom-Left Settings Gear Widget & Popover */
+/* Bottom-Right Floating Settings Gear Widget & Upward Popover */
 .settings-widget {
   position: fixed;
-  left: 1.25rem;
-  bottom: 1.25rem;
+  bottom: 1.5rem;
+  right: 1.5rem;
   z-index: 45;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.625rem;
+  align-items: flex-end;
+  gap: 0.75rem;
 }
 
 .settings-fab-btn {
@@ -404,8 +405,9 @@ code {
   width: 46px;
   height: 46px;
   padding: 0;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface);
+  border-radius: 50%;
+  background-color: var(--navbar-bg);
+  backdrop-filter: blur(12px);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-card);
@@ -413,9 +415,11 @@ code {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition: background-color var(--duration-fast) var(--ease-out),
               border-color var(--duration-fast) var(--ease-out),
               color var(--duration-fast) var(--ease-out),
+              box-shadow var(--duration-fast) var(--ease-out),
               transform var(--duration-fast) var(--ease-out);
 }
 
@@ -424,10 +428,11 @@ code {
 }
 
 .settings-fab-btn:hover {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-surface);
   border-color: var(--accent-primary);
   color: var(--accent-primary);
-  transform: translateY(-1px);
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--accent-primary-soft);
+  transform: translateY(-2px);
 }
 
 .settings-fab-btn:hover svg {
@@ -438,6 +443,7 @@ code {
   background-color: var(--accent-primary);
   border-color: var(--accent-primary);
   color: var(--on-primary);
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--accent-primary-ring);
 }
 
 .settings-fab-btn.is-open svg {
@@ -445,6 +451,10 @@ code {
 }
 
 .settings-popover {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  right: 0;
+  z-index: 60;
   width: 248px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -534,9 +544,12 @@ code {
 }
 
 .settings-hint-bubble {
-  position: relative;
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  right: 0;
+  z-index: 59;
   width: 268px;
-  max-width: calc(100vw - 2.5rem);
+  max-width: calc(100vw - 2rem);
   background-color: var(--bg-surface);
   border: 1px solid var(--accent-primary);
   border-radius: var(--radius-md);
@@ -552,7 +565,7 @@ code {
 .settings-hint-bubble::after {
   content: "";
   position: absolute;
-  left: 16px;
+  right: 16px;
   width: 0;
   height: 0;
   border-style: solid;
@@ -566,7 +579,7 @@ code {
 
 .settings-hint-bubble::after {
   bottom: -6.5px;
-  left: 17px;
+  right: 17px;
   border-width: 7px 6px 0 6px;
   border-color: var(--bg-surface) transparent transparent transparent;
 }
@@ -967,22 +980,6 @@ body[data-page="tutorial"] .main-container {
   display: flex;
   justify-content: center;
   padding-top: 0.25rem;
-}
-
-.upload-shortcuts {
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-hairline);
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-.upload-shortcuts-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--text-primary);
 }
 
 /* Format Reference Guide */
@@ -2694,45 +2691,6 @@ body[data-page="tutorial"] .main-container {
   color: var(--text-muted);
 }
 
-.shortcut-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
-.shortcut-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.shortcut-list--grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem 1.25rem;
-}
-
-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 0.125rem 0.4375rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-strong);
-  border-radius: 5px;
-}
-
 .tutorial-actions-bar {
   display: flex;
   align-items: center;
@@ -3298,11 +3256,6 @@ select.form-control {
     min-height: 36px;
   }
 
-  .settings-widget {
-    left: 1rem;
-    bottom: 1rem;
-  }
-
   .home-layout {
     gap: 2.25rem;
   }
@@ -3326,7 +3279,6 @@ select.form-control {
   .home-modes-grid,
   .tutorial-steps-grid,
   .tutorial-ref-columns,
-  .shortcut-list--grid,
   .form-grid-2,
   .privacy-grid {
     grid-template-columns: 1fr;
@@ -3374,13 +3326,13 @@ select.form-control {
 
 @media (max-width: 480px) {
   .nav-logo-crop {
-    width: 194px;
-    height: 36px;
+    width: 170px;
+    height: 30px;
   }
 
   .nav-logo-img {
-    width: 205px;
-    height: 57.66px;
+    width: 180px;
+    height: 50.63px;
   }
 
   .upload-crest {
@@ -3397,6 +3349,24 @@ select.form-control {
   .nav-link,
   .nav-prompt-cta {
     min-height: 44px;
+  }
+
+  .settings-widget {
+    bottom: 1rem;
+    right: 1rem;
+  }
+
+  .settings-fab-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .settings-hint-bubble::before {
+    right: 15px;
+  }
+
+  .settings-hint-bubble::after {
+    right: 16px;
   }
 
   .fc-rating-row {
