@@ -592,7 +592,6 @@
     var removeBtn = app.UI.byId('remove-file-btn');
     var startBtn = app.UI.byId('fc-start-btn');
     var openPromptBtn = app.UI.byId('upload-open-prompt-btn');
-    var downloadSampleBtn = app.UI.byId('upload-download-sample-btn');
     var navFlashcardsBtn = app.UI.byId('nav-flashcards-btn');
     var navPromptBtn = app.UI.byId('nav-prompt-btn');
 
@@ -663,12 +662,6 @@
     if (openPromptBtn) {
       openPromptBtn.addEventListener('click', function () {
         app.Modal.openPromptModal();
-      });
-    }
-
-    if (downloadSampleBtn) {
-      downloadSampleBtn.addEventListener('click', function () {
-        app.Modal.downloadSampleCsv();
       });
     }
 

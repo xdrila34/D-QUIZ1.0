@@ -105,7 +105,6 @@
     var removeBtn = app.UI.byId('remove-file-btn');
     var startQuizBtn = app.UI.byId('start-quiz-btn');
     var openPromptBtn = app.UI.byId('upload-open-prompt-btn');
-    var downloadSampleBtn = app.UI.byId('upload-download-sample-btn');
 
     if (browseBtn && fileInput) {
       browseBtn.addEventListener('click', function (event) {
@@ -174,12 +173,6 @@
     if (openPromptBtn) {
       openPromptBtn.addEventListener('click', function () {
         app.Modal.openPromptModal();
-      });
-    }
-
-    if (downloadSampleBtn) {
-      downloadSampleBtn.addEventListener('click', function () {
-        app.Modal.downloadSampleCsv();
       });
     }
   }
@@ -257,8 +250,6 @@
     var navPromptBtn = app.UI.byId('nav-prompt-btn');
     var openPromptBtn = app.UI.byId('home-open-prompt-btn');
     var step2PromptBtn = app.UI.byId('tut-step2-copy-prompt-btn');
-    var downloadQuizBtn = app.UI.byId('home-download-quiz-sample-btn');
-    var downloadFcBtn = app.UI.byId('home-download-fc-sample-btn');
 
     if (navPromptBtn) {
       navPromptBtn.addEventListener('click', function () {
@@ -275,33 +266,6 @@
     if (step2PromptBtn) {
       step2PromptBtn.addEventListener('click', function () {
         app.Modal.openPromptModal();
-      });
-    }
-
-    function downloadTextFile(filename, content) {
-      var blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.setTimeout(function () {
-        URL.revokeObjectURL(url);
-      }, 1000);
-    }
-
-    if (downloadQuizBtn) {
-      downloadQuizBtn.addEventListener('click', function () {
-        downloadTextFile('sample-quiz.csv', app.PromptData.SAMPLE_CSV);
-      });
-    }
-
-    if (downloadFcBtn) {
-      downloadFcBtn.addEventListener('click', function () {
-        downloadTextFile('sample-flashcards.csv', app.PromptData.SAMPLE_FLASHCARDS_CSV);
       });
     }
 

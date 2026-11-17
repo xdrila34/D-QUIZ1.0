@@ -85,7 +85,7 @@
     '4. Include "List/Enumerate" cards (e.g., "What are the types of cybersecurity?") and "Compare/Distinguish" cards (e.g., Application Security vs. Network Security).',
     '5. Do not include administrative info (syllabus, grading, literature, contact, title slide, "Thank you"), unless requested.',
     '6. Do not invent information not in the PDF. If a slide is unclear or has typos (e.g., "cL" instead of "Cloud"), fix it logically without changing the meaning.',
-    '7. No duplicates. Target: 30–50 cards (or as needed by the material, maximum 50).',
+    '7. No duplicates. Create [40] cards (adjust the number as needed, maximum 50).',
     '8. The hint must not match the back and must not contain the full answer.',
     '',
     'OUTPUT:',
@@ -122,7 +122,7 @@
     '4. Përfshi edhe kartela të llojit "Numëro/Listo" (p.sh. "Cilat janë llojet e sigurisë kibernetike?") dhe kartela "Dallo" (p.sh. Siguria e aplikacionit vs. Siguria e rrjetit).',
     '5. Mos përfshi informacion administrativ (syllabus, notimi, literatura, kontakti, titulli, "Faleminderit"), përveç nëse kërkohet.',
     '6. Mos shpik informacion që nuk është në PDF. Nëse një slajd është i paqartë ose ka gabime shkrimore (p.sh. "cL" në vend të "Cloud"), korrigjoje në mënyrë logjike dhe mos e ndrysho kuptimin.',
-    '7. Pa dublikime. Synimi: 30-50 kartela (ose sa e kërkon materiali).',
+    '7. Pa dublikime. Krijo [40] kartela (ndrysho numrin sipas nevojës, maksimumi 50).',
     '8. Hint-i nuk duhet të jetë i njëjtë me back-un dhe nuk duhet të përmbajë përgjigjen e plotë.',
     '',
     'DALJA:',
@@ -136,32 +136,12 @@
     '"Kush janë \'script kiddies\'?","Sulmues amatorë me pak ose aspak aftësi, që përdorin mjete ose udhëzime ekzistuese nga interneti për të nisur sulme.","Amatorë që përdorin mjete të gatshme"'
   ].join('\n');
 
-  var SAMPLE_CSV = [
-    'question,option_a,option_b,option_c,option_d,correct_answer,explanation',
-    '"What is the capital city of France?","Berlin","Madrid","Paris","Rome","C","Paris is the capital and largest city of France."',
-    '"Which planet is commonly known as the ""Red Planet""?","Venus","Mars","Jupiter","Saturn","B","Mars has iron oxide (rust) on its surface, giving it a reddish appearance."',
-    '"In web development, what does HTTP stand for?","HyperText Transfer Protocol","High Transmission Text Process","Hyperlink Terminal Transport Path","Host Transfer Text Protocol","A","HTTP stands for HyperText Transfer Protocol, the foundation of data communication on the Web."',
-    '"Which gas makes up approximately 78% of Earth\'s atmosphere?","Oxygen","Carbon Dioxide","Argon","Nitrogen","D","Earth\'s atmosphere is composed of about 78% nitrogen, 21% oxygen, and 1% other gases."',
-    '"How many sides does a regular hexagon have?","5","6","7","8","B","A hexagon is a six-sided polygon; ""hex"" comes from the Greek word for six."'
-  ].join('\n');
-
-  var SAMPLE_FLASHCARDS_CSV = [
-    'front,back,hint',
-    '"Photosynthesis","The process by which green plants convert sunlight, water, and carbon dioxide into glucose and oxygen.","Happens inside chloroplasts"',
-    '"HTTP Status 404","Not Found — the requested resource could not be located on the server.","Client error in the 4xx range"',
-    '"Newton\'s Second Law","Force equals mass multiplied by acceleration (F = m × a).","Relates F, m, and a"',
-    '"Big O of Binary Search","O(log n) in the worst and average cases on a sorted array.","Halves the search space each step"',
-    '"Mitochondria","Organelle responsible for generating most of the cell\'s ATP via cellular respiration.","Known as the ""powerhouse"" of the cell"'
-  ].join('\n');
-
   app.PromptData = {
     AI_PROMPT: AI_PROMPT_EN,
     AI_PROMPT_EN: AI_PROMPT_EN,
     AI_PROMPT_SQ: AI_PROMPT_SQ,
     FLASHCARD_AI_PROMPT: FLASHCARD_AI_PROMPT_EN,
     FLASHCARD_AI_PROMPT_EN: FLASHCARD_AI_PROMPT_EN,
-    FLASHCARD_AI_PROMPT_SQ: FLASHCARD_AI_PROMPT_SQ,
-    SAMPLE_CSV: SAMPLE_CSV,
-    SAMPLE_FLASHCARDS_CSV: SAMPLE_FLASHCARDS_CSV
+    FLASHCARD_AI_PROMPT_SQ: FLASHCARD_AI_PROMPT_SQ
   };
 })(window.QuizApp);

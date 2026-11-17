@@ -69,36 +69,97 @@
       <!-- =========================================================
            TUTORIAL HERO HEADER
            ========================================================= -->
-      <header class="upload-hero tutorial-page-hero" aria-labelledby="tutorial-heading">
-        <div class="upload-crest" aria-hidden="true">
-          <img
-            src="assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-            data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-            alt=""
-            class="upload-crest-img logo-for-light"
-            width="240"
-            height="90"
-          />
-          <img
-            src="assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-            data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-            alt=""
-            class="upload-crest-img logo-for-dark"
-            width="240"
-            height="90"
-          />
+      <header class="upload-hero tutorial-page-hero tutorial-hero-split" aria-labelledby="tutorial-heading">
+        <div class="tutorial-hero-copy">
+          <h1 id="tutorial-heading" class="hero-title" data-i18n="tut_title">How to Use This Website</h1>
+          <p class="hero-subtitle" data-i18n="tut_desc">
+            Turn your professor&rsquo;s lecture slides into a study session in four quick steps: grab the slides, copy our prompt, generate a CSV with an AI agent, and upload it here.
+          </p>
+          <div class="tutorial-hero-actions">
+            <a href="quiz.html" class="btn btn-primary home-cta-link" data-i18n="home_start_quiz">
+              Start a Quiz
+            </a>
+            <a href="flashcards.html" class="btn btn-secondary home-cta-link" data-i18n="home_study_fc">
+              Study Flashcards
+            </a>
+          </div>
         </div>
-        <h1 id="tutorial-heading" class="hero-title" data-i18n="tut_title">How to Use This Website</h1>
-        <p class="hero-subtitle" data-i18n="tut_desc">
-          Turn your professor&rsquo;s lecture slides into a study session in four quick steps: grab the slides, copy our prompt, generate a CSV with an AI agent, and upload it here.
-        </p>
-        <div class="tutorial-hero-actions">
-          <a href="quiz.html" class="btn btn-primary home-cta-link" data-i18n="home_start_quiz">
-            Start a Quiz
-          </a>
-          <a href="flashcards.html" class="btn btn-secondary home-cta-link" data-i18n="home_study_fc">
-            Study Flashcards
-          </a>
+
+        <div class="tutorial-workflow-wrap" role="region" aria-labelledby="tut-flow-heading">
+          <h2 id="tut-flow-heading" class="tutorial-ref-title" data-i18n="tut_flow_title">Study Workflow</h2>
+          <div class="flow-tree flow-tree--standalone">
+            <div class="flow-spine">
+              <div class="flow-node">
+                <span class="flow-node-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </span>
+                <div class="flow-node-body">
+                  <span class="flow-node-title" data-i18n="tut_flow_pres">Professor Presentation</span>
+                  <span class="flow-node-sub" data-i18n="tut_flow_pres_sub">Lecture slides / PDF</span>
+                </div>
+              </div>
+
+              <div class="flow-connector" aria-hidden="true"></div>
+
+              <div class="flow-node">
+                <span class="flow-node-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <div class="flow-node-body">
+                  <span class="flow-node-title" data-i18n="tut_flow_prompt">Prompt</span>
+                  <span class="flow-node-sub" data-i18n="tut_flow_prompt_sub">Version · Language · Count</span>
+                </div>
+              </div>
+
+              <div class="flow-connector" aria-hidden="true"></div>
+
+              <div class="flow-node flow-node--ai">
+                <span class="flow-node-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+                </span>
+                <div class="flow-node-body">
+                  <span class="flow-node-title" data-i18n="tut_flow_ai">AI Model</span>
+                  <span class="flow-node-sub" data-i18n="tut_flow_ai_sub">Claude · ChatGPT · Gemini</span>
+                </div>
+              </div>
+
+              <div class="flow-connector" aria-hidden="true"></div>
+
+              <div class="flow-node flow-node--csv">
+                <span class="flow-node-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                </span>
+                <div class="flow-node-body">
+                  <span class="flow-node-title" data-i18n="tut_flow_csv">CSV File</span>
+                  <span class="flow-node-sub" data-i18n="tut_flow_csv_sub">Upload locally</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-branch-stem" aria-hidden="true"></div>
+
+            <div class="flow-branches">
+              <div class="flow-branch-col flow-branch-col--left">
+                <a href="flashcards.html" class="flow-branch-card">
+                  <span class="flow-node-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 19h12a2 2 0 0 0 2-2V7"/></svg>
+                  </span>
+                  <span class="flow-node-title" data-i18n="tut_flow_fc">Flashcards</span>
+                  <span class="flow-node-sub" data-i18n="tut_flow_fc_sub">Active recall</span>
+                </a>
+              </div>
+
+              <div class="flow-branch-col flow-branch-col--right">
+                <a href="quiz.html" class="flow-branch-card flow-branch-card--quiz">
+                  <span class="flow-node-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  </span>
+                  <span class="flow-node-title" data-i18n="tut_flow_quiz">Quiz</span>
+                  <span class="flow-node-sub" data-i18n="tut_flow_quiz_sub">Practice test</span>
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -148,46 +209,6 @@
             </p>
           </article>
         </div>
-
-        <!-- Reference Card: CSV Formats, Shortcuts & Quick Downloads -->
-        <div class="card tutorial-reference-card">
-          <div class="tutorial-ref-columns">
-            <div class="tutorial-ref-block">
-              <h2 class="tutorial-ref-title" data-i18n="tut_headers_title">CSV Template Headers</h2>
-              <p class="tutorial-ref-label" data-i18n="tut_headers_quiz_label">Quiz CSV (2 to 4 options, 1–50 rows)</p>
-              <div class="code-preview">
-                <code>question,option_a,option_b,option_c,option_d,correct_answer,explanation</code>
-              </div>
-              <p class="tutorial-ref-label" data-i18n="tut_headers_fc_label">Flashcards CSV (hint is optional, 1–50 rows)</p>
-              <div class="code-preview">
-                <code>front,back,hint</code>
-              </div>
-            </div>
-
-            <div class="tutorial-ref-block">
-              <h2 class="tutorial-ref-title" data-i18n="tut_shortcuts_title">Keyboard Shortcuts</h2>
-              <ul class="shortcut-list">
-                <li><kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> <span data-i18n="tut_sc1">Select an answer option in Quiz mode</span></li>
-                <li><kbd>Space</kbd> or <kbd>Enter</kbd> <span data-i18n="tut_sc2">Flip the active flashcard</span></li>
-                <li><kbd>1</kbd> / <kbd>2</kbd> <span data-i18n="tut_sc3">Rate flashcard as Study Again / Know It</span></li>
-                <li><kbd>H</kbd> <span data-i18n="tut_sc4">Toggle hint on the front of a flashcard</span></li>
-                <li><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> <span data-i18n="tut_sc5">Move to previous or next question/card</span></li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="tutorial-actions-bar">
-            <button type="button" id="home-open-prompt-btn" class="btn btn-primary" data-i18n="tut_open_prompt">
-              Open AI Prompt
-            </button>
-            <button type="button" id="home-download-quiz-sample-btn" class="btn btn-secondary" data-i18n="tut_dl_quiz_sample">
-              Download Sample Quiz CSV
-            </button>
-            <button type="button" id="home-download-fc-sample-btn" class="btn btn-secondary" data-i18n="tut_dl_fc_sample">
-              Download Sample Flashcards CSV
-            </button>
-          </div>
-        </div>
       </section>
 
       <!-- =========================================================
@@ -214,7 +235,7 @@
             <span class="tutorial-step-num" data-i18n="tut_s2_num">Step 02</span>
             <h3 class="tutorial-step-title" data-i18n="quiz_tut_s2_title">Download or check your CSV</h3>
             <p class="tutorial-step-text" data-i18n="quiz_tut_s2_text">
-              Save the generated .csv file (up to 50 questions) or download the sample file above to inspect the exact column structure.
+              Save the generated .csv file (up to 50 questions) and verify it matches the required column structure above.
             </p>
           </article>
 
@@ -430,21 +451,81 @@
 
         <div class="modal-toolbar">
           <div class="modal-toolbar-group">
-            <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt mode">
-              <button type="button" class="filter-tab is-active" data-mode="quiz" role="tab" aria-selected="true" data-i18n="nav_quiz">Quiz</button>
-              <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_version_label">Version</span>
+              <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt version">
+                <button type="button" class="filter-tab" data-mode="quiz" role="tab" aria-selected="false" data-i18n="nav_quiz">Quiz</button>
+                <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+              </div>
             </div>
-            <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
-              <button type="button" class="filter-tab is-active" data-lang="en" role="tab" aria-selected="true" data-i18n="lang_en">English</button>
-              <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false" data-i18n="lang_sq">Shqip</button>
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_lang_label">Language</span>
+              <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
+                <button type="button" class="filter-tab" data-lang="en" role="tab" aria-selected="false" data-i18n="lang_en">English</button>
+                <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false" data-i18n="lang_sq">Shqip</button>
+              </div>
+            </div>
+            <div id="prompt-count-pair" class="modal-toolbar-pair">
+              <span class="prompt-count-label-wrap">
+                <label for="prompt-question-count" class="modal-toolbar-label" data-i18n="modal_question_count_label">Questions</label>
+                <span id="prompt-count-info" class="prompt-count-info">
+                  <button
+                    type="button"
+                    id="prompt-count-info-btn"
+                    class="prompt-info-btn"
+                    aria-label="Question count tip"
+                    aria-describedby="prompt-count-tooltip"
+                    aria-expanded="false"
+                  >!</button>
+                  <span id="prompt-count-tooltip" class="prompt-info-tooltip" role="tooltip" data-i18n="modal_question_count_tip">
+                    more slides = more questions
+                  </span>
+                </span>
+              </span>
+              <select id="prompt-question-count" class="prompt-count-select">
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="40" selected>40</option>
+                <option value="50">50</option>
+              </select>
             </div>
           </div>
-          <div class="modal-toolbar-actions">
+        </div>
+
+        <div id="prompt-gate-notice" class="prompt-gate-notice" role="status" aria-live="polite">
+          <h3 class="prompt-gate-title" data-i18n="prompt_gate_title">Select your options first</h3>
+          <p id="prompt-gate-text" class="prompt-gate-text" data-i18n="prompt_gate_both">
+            Choose a Version (Quiz or Flashcards) and a Language (English or Shqip) above to generate your AI prompt.
+          </p>
+        </div>
+
+        <div id="prompt-content-layout" class="prompt-content-layout is-hidden" hidden>
+          <div class="prompt-textarea-wrap">
+            <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
+            <textarea
+              id="ai-prompt-textarea"
+              class="prompt-textarea is-hidden"
+              readonly
+              rows="14"
+              hidden
+            ></textarea>
+          </div>
+
+          <div id="prompt-toolbar-actions" class="prompt-side-actions is-hidden" hidden>
+            <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm prompt-side-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+                <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
+            </button>
+
             <div class="agent-dropdown" id="agent-dropdown">
               <button
                 type="button"
                 id="agent-dropdown-btn"
-                class="btn btn-secondary btn-sm agent-dropdown-btn"
+                class="btn btn-secondary btn-sm agent-dropdown-btn prompt-side-btn"
                 aria-haspopup="true"
                 aria-expanded="false"
                 aria-controls="agent-dropdown-menu"
@@ -507,30 +588,12 @@
                 </a>
               </div>
             </div>
-            <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
-                <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
-              </svg>
-              <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
-            </button>
           </div>
         </div>
-
-        <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
-        <textarea
-          id="ai-prompt-textarea"
-          class="prompt-textarea"
-          readonly
-          rows="14"
-        ></textarea>
       </div>
 
       <div class="modal-footer">
-        <button type="button" id="download-sample-csv-btn" class="btn btn-secondary" data-i18n="download_sample_link">
-          Download Sample CSV
-        </button>
-        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt">
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt" disabled>
           Copy Prompt
         </button>
       </div>
