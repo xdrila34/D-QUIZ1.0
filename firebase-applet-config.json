@@ -1,12 +1,12 @@
 {
-  "projectId": "brave-ceiling-zq7xb",
-  "appId": "1:851634522667:web:18824ed09be007d44cf86e",
-  "apiKey": "AIzaSyDsFYDA4WSjhJxTMr7qPZ9m91obzh-zI18",
-  "authDomain": "brave-ceiling-zq7xb.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-dquiz10-0413053d-dd64-4f2c-8ed4-66fbfc1dbb82",
-  "storageBucket": "brave-ceiling-zq7xb.firebasestorage.app",
-  "messagingSenderId": "851634522667",
+  "projectId": "quizzard-study",
+  "appId": "1:740872336818:web:7652db5505691381cfa0ab",
+  "apiKey": "AIzaSyBKT7wsXxsUDCfStqqfzzN8RdzWyB6lx7M",
+  "authDomain": "quizzard-study.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-csvquizmaker-0a54ce6a-8380-4b64-a8ea-efd4056e035c",
+  "storageBucket": "quizzard-study.firebasestorage.app",
+  "messagingSenderId": "740872336818",
   "measurementId": "",
-  "oAuthClientId": "851634522667-5lctvnm84ugfn735c60d0bsqlff7pdm0.apps.googleusercontent.com",
+  "oAuthClientId": "740872336818-hfv7fsmi4s5b3johvh1b1hsk2vh670tr.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

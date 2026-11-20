@@ -4845,3 +4845,547 @@ select.form-control {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Animated Brand Splash Screen (Light & Dark Theme Native)
+   ========================================================================== */
+
+html.is-splash-active,
+html.is-splash-active body {
+  overflow: hidden;
+}
+
+/* Zero-FOUC instant backdrop rendered before <body> finishes parsing */
+html.is-splash-pending::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: var(--bg-canvas);
+}
+
+.quizzard-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background-color: var(--bg-canvas);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 500ms var(--ease-out),
+    transform 520ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.quizzard-splash.is-leaving {
+  opacity: 0;
+  transform: translate3d(0, -18px, 0) scale(1.025);
+  pointer-events: none;
+}
+
+/* Restrained radial atmosphere faithful to Wizard Plum & Warm Amber tokens */
+.splash-ambient-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      520px circle at 50% 48%,
+      rgba(114, 77, 126, 0.14) 0%,
+      rgba(180, 83, 9, 0.05) 38%,
+      transparent 70%
+    );
+  opacity: 0;
+  transform: scale(0.86);
+  will-change: opacity, transform;
+}
+
+[data-theme="dark"] .splash-ambient-glow {
+  background:
+    radial-gradient(
+      560px circle at 50% 48%,
+      rgba(148, 102, 168, 0.24) 0%,
+      rgba(245, 158, 11, 0.09) 38%,
+      transparent 70%
+    );
+}
+
+.quizzard-splash.is-playing .splash-ambient-glow {
+  animation: splashGlowBreath 2800ms var(--ease-out) forwards;
+}
+
+.splash-stage {
+  position: relative;
+  width: min(560px, 100%);
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+}
+
+/* Subtle rising geometric glints around the center */
+.splash-motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.splash-mote {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.splash-mote--1 {
+  background-color: var(--prompt-cta-bg);
+  --mote-x: -92px;
+  --mote-y: -66px;
+  --mote-delay: 180ms;
+}
+
+.splash-mote--2 {
+  background-color: var(--accent-primary);
+  width: 5px;
+  height: 5px;
+  --mote-x: 96px;
+  --mote-y: -58px;
+  --mote-delay: 280ms;
+}
+
+.splash-mote--3 {
+  background-color: var(--prompt-cta-bg);
+  width: 4px;
+  height: 4px;
+  --mote-x: -124px;
+  --mote-y: 28px;
+  --mote-delay: 420ms;
+}
+
+.splash-mote--4 {
+  background-color: var(--accent-primary);
+  width: 6px;
+  height: 6px;
+  --mote-x: 118px;
+  --mote-y: 34px;
+  --mote-delay: 340ms;
+}
+
+.splash-mote--5 {
+  background-color: var(--prompt-cta-bg);
+  width: 5px;
+  height: 5px;
+  --mote-x: -26px;
+  --mote-y: -96px;
+  --mote-delay: 240ms;
+}
+
+.splash-mote--6 {
+  background-color: var(--accent-primary);
+  width: 4px;
+  height: 4px;
+  --mote-x: 38px;
+  --mote-y: 88px;
+  --mote-delay: 480ms;
+}
+
+.quizzard-splash.is-playing .splash-mote {
+  animation: splashMoteDrift 1850ms var(--ease-out) var(--mote-delay) forwards;
+}
+
+/* Phase 1: Q-Hat App Icon Crest */
+.splash-crest-phase {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.splash-ring {
+  position: absolute;
+  width: 116px;
+  height: 116px;
+  border-radius: 30px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.splash-ring--outer {
+  border: 1.5px solid var(--accent-primary);
+}
+
+.splash-ring--inner {
+  border: 1px solid var(--prompt-cta-bg);
+}
+
+.quizzard-splash.is-playing .splash-ring--outer {
+  animation: splashRingExpand 1180ms var(--ease-out) 160ms forwards;
+}
+
+.quizzard-splash.is-playing .splash-ring--inner {
+  animation: splashRingExpandInner 1080ms var(--ease-out) 280ms forwards;
+}
+
+.splash-icon-frame {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.68) rotate(-7deg);
+  filter: drop-shadow(0 18px 32px rgba(18, 16, 30, 0.24));
+  will-change: transform, opacity, filter;
+}
+
+[data-theme="dark"] .splash-icon-frame {
+  filter: drop-shadow(0 20px 38px rgba(0, 0, 0, 0.6));
+}
+
+.quizzard-splash.is-playing .splash-icon-frame {
+  animation: splashCrestSequence 1280ms var(--ease-out) forwards;
+}
+
+.splash-icon-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  border-radius: 24px;
+}
+
+/* Phase 2: Full Quizzard BY D.L Wordmark + Subtle Tagline & Filament */
+.splash-wordmark-phase {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.93);
+  will-change: transform, opacity;
+}
+
+.quizzard-splash.is-playing .splash-wordmark-phase {
+  animation: splashWordmarkReveal 820ms var(--ease-out) 960ms forwards;
+}
+
+.splash-wordmark-wrap {
+  position: relative;
+  width: min(440px, 84vw);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.splash-wordmark-img {
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  object-fit: contain;
+}
+
+.splash-wordmark-img.is-broken,
+.splash-icon-img.is-broken {
+  opacity: 0;
+}
+
+/* Diagonal crisp sheen glide across the revealed wordmark */
+.splash-wordmark-sheen {
+  position: absolute;
+  inset: -10% -35%;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.34) 49%,
+    rgba(245, 158, 11, 0.2) 53%,
+    transparent 62%
+  );
+  transform: translate3d(-110%, 0, 0);
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  will-change: transform, opacity;
+}
+
+[data-theme="dark"] .splash-wordmark-sheen {
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.28) 49%,
+    rgba(245, 158, 11, 0.24) 53%,
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+}
+
+.quizzard-splash.is-playing .splash-wordmark-sheen {
+  animation: splashSheenSweep 920ms var(--ease-out) 1380ms forwards;
+}
+
+.splash-tagline {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  will-change: transform, opacity;
+}
+
+.quizzard-splash.is-playing .splash-tagline {
+  animation: splashTaglineIn 560ms var(--ease-out) 1360ms forwards;
+}
+
+.splash-progress-track {
+  margin-top: 1.35rem;
+  width: min(180px, 52vw);
+  height: 2.5px;
+  border-radius: 999px;
+  background-color: var(--border-hairline);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.quizzard-splash.is-playing .splash-progress-track {
+  animation: splashTrackFade 360ms var(--ease-out) 1240ms forwards;
+}
+
+.splash-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-primary) 0%, var(--prompt-cta-bg) 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.quizzard-splash.is-playing .splash-progress-fill {
+  animation: splashProgressFill 1560ms cubic-bezier(0.22, 1, 0.36, 1) 1280ms forwards;
+}
+
+@keyframes splashGlowBreath {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+}
+
+@keyframes splashCrestSequence {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.62) rotate(-9deg);
+  }
+  36% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.05) rotate(1.5deg);
+  }
+  54% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.78) rotate(3deg);
+  }
+}
+
+@keyframes splashRingExpand {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  26% {
+    opacity: 0.58;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+
+@keyframes splashRingExpandInner {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.62);
+  }
+}
+
+@keyframes splashMoteDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.35) rotate(45deg);
+  }
+  28% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--mote-x), var(--mote-y), 0) scale(1) rotate(135deg);
+  }
+}
+
+@keyframes splashWordmarkReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes splashSheenSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(115%, 0, 0);
+  }
+}
+
+@keyframes splashTaglineIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes splashTrackFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes splashProgressFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 560px) {
+  .splash-stage {
+    min-height: 220px;
+  }
+
+  .splash-icon-frame {
+    width: 92px;
+    height: 92px;
+    border-radius: 22px;
+  }
+
+  .splash-ring {
+    width: 96px;
+    height: 96px;
+    border-radius: 24px;
+  }
+
+  .splash-wordmark-wrap {
+    width: min(340px, 88vw);
+  }
+
+  .splash-tagline {
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quizzard-splash {
+    transition: opacity 220ms ease-out;
+  }
+
+  .quizzard-splash.is-leaving {
+    transform: none;
+  }
+
+  .splash-motes,
+  .splash-crest-phase,
+  .splash-wordmark-sheen {
+    display: none;
+  }
+
+  .quizzard-splash.is-playing .splash-ambient-glow {
+    animation: none;
+    opacity: 0.8;
+    transform: none;
+  }
+
+  .quizzard-splash.is-playing .splash-wordmark-phase {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .quizzard-splash.is-playing .splash-tagline {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .quizzard-splash.is-playing .splash-progress-track {
+    animation: none;
+    opacity: 1;
+  }
+
+  .quizzard-splash.is-playing .splash-progress-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
