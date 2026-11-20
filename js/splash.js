@@ -1,20 +1,21 @@
 /**
  * js/splash.js
- * Responsibility: Displays a fast, theme-aware animated brand splash screen
- * when the website starts, with zero flash of unstyled content, instant
- * click/keyboard skip, prefers-reduced-motion support, and session gating
- * so internal page navigation stays instantaneous.
+ * Responsibility: Displays a theme-aware animated brand splash screen when
+ * the website starts or refreshes, with zero flash of unstyled content,
+ * instant click/keyboard skip, prefers-reduced-motion support, and smart
+ * internal-link detection so navigating between pages stays instantaneous.
  * Dependencies: Loaded synchronously in <head> right after js/theme.js.
  */
 (function (global) {
   'use strict';
 
-  var SESSION_KEY = 'quizzard_splash_seen';
+  var INTERNAL_NAV_KEY = 'quizzard_internal_nav_ts';
+  var INTERNAL_NAV_WINDOW_MS = 5000;
   var HOLD_DURATION_MS = 2950;
   var REDUCED_DURATION_MS = 820;
   var EXIT_DURATION_MS = 520;
-  var IMAGE_WAIT_CAP_MS = 280;
-  var HARD_FAILSAFE_MS = 5200;
+  var IMAGE_WAIT_CAP_MS = 320;
+  var PLAY_FAILSAFE_MS = 4600;
 
   var ASSETS = {
     icon: {
@@ -58,6 +59,16 @@
     }
   }
 
+  function removeSession(key) {
+    try {
+      if (global.sessionStorage) {
+        global.sessionStorage.removeItem(key);
+      }
+    } catch (err) {
+      // Ignore restricted storage contexts
+    }
+  }
+
   function getNavType() {
     try {
       if (global.performance && typeof global.performance.getEntriesByType === 'function') {
@@ -70,20 +81,6 @@
       // Fallback safely
     }
     return 'navigate';
-  }
-
-  function isHomePath() {
-    try {
-      var pathname = (global.location && global.location.pathname) || '';
-      return (
-        pathname === '/' ||
-        pathname === '' ||
-        /\/index\.html$/i.test(pathname) ||
-        /^index\.html$/i.test(pathname)
-      );
-    } catch (err) {
-      return false;
-    }
   }
 
   function hasForceParam() {
@@ -105,19 +102,92 @@
     }
   }
 
+  function isRecentInternalLinkClick() {
+    var raw = readSession(INTERNAL_NAV_KEY);
+    removeSession(INTERNAL_NAV_KEY);
+    if (!raw) {
+      return false;
+    }
+    var ts = parseInt(raw, 10);
+    if (isNaN(ts)) {
+      return false;
+    }
+    return Date.now() - ts >= 0 && Date.now() - ts <= INTERNAL_NAV_WINDOW_MS;
+  }
+
+  function isSameOriginReferrer() {
+    try {
+      if (!document.referrer || !global.location || !global.location.origin) {
+        return false;
+      }
+      if (global.location.origin === 'null') {
+        return false;
+      }
+      var refUrl = new URL(document.referrer);
+      return refUrl.origin === global.location.origin;
+    } catch (err) {
+      return false;
+    }
+  }
+
   function shouldShowSplash() {
     if (hasForceParam()) {
       return true;
     }
-    if (!readSession(SESSION_KEY)) {
+
+    var navType = getNavType();
+    var clickedInternalLink = isRecentInternalLinkClick();
+
+    // Always play on explicit browser reload/refresh
+    if (navType === 'reload') {
       return true;
     }
-    // Replay on an explicit Home page refresh so visitors can see the intro again,
-    // while keeping normal intra-site page clicks completely instant.
-    if (isHomePath() && getNavType() === 'reload') {
-      return true;
+
+    // Skip on browser Back/Forward history traversal
+    if (navType === 'back_forward') {
+      return false;
     }
-    return false;
+
+    // Skip when moving between pages via an internal link on this site
+    if (clickedInternalLink || isSameOriginReferrer()) {
+      return false;
+    }
+
+    // Otherwise (first visit, direct URL entry, bookmark, external referrer,
+    // or preview iframe load) play the splash screen
+    return true;
+  }
+
+  function wireInternalLinkTracker() {
+    document.addEventListener(
+      'click',
+      function (event) {
+        if (event.defaultPrevented || event.button !== 0) {
+          return;
+        }
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+          return;
+        }
+        var target = event.target;
+        var anchor = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
+        if (!anchor) {
+          return;
+        }
+        var href = anchor.getAttribute('href');
+        if (!href || href.charAt(0) === '#' || anchor.target === '_blank' || anchor.hasAttribute('download')) {
+          return;
+        }
+        try {
+          var dest = new URL(anchor.href, global.location.href);
+          if (dest.origin === global.location.origin) {
+            writeSession(INTERNAL_NAV_KEY, String(Date.now()));
+          }
+        } catch (err) {
+          // Ignore malformed href
+        }
+      },
+      true
+    );
   }
 
   function getActiveLang() {
@@ -281,6 +351,23 @@
     document.documentElement.classList.remove('is-splash-active');
   }
 
+  function waitUntilVisible(callback) {
+    if (!document.visibilityState || document.visibilityState === 'visible') {
+      callback();
+      return function () {};
+    }
+    function onVisibility() {
+      if (document.visibilityState === 'visible') {
+        document.removeEventListener('visibilitychange', onVisibility);
+        callback();
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    return function () {
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }
+
   function launchSplash() {
     if (activeCleanup) {
       activeCleanup(true);
@@ -290,9 +377,11 @@
     var holdMs = reduced ? REDUCED_DURATION_MS : HOLD_DURATION_MS;
     var exitMs = reduced ? 240 : EXIT_DURATION_MS;
     var dismissed = false;
+    var started = false;
     var holdTimer = null;
     var exitTimer = null;
     var failsafeTimer = null;
+    var cancelVisibilityWait = null;
 
     var overlay = createSplashDom();
     activeOverlay = overlay;
@@ -303,11 +392,15 @@
       document.body.appendChild(overlay);
     }
 
-    // Overlay is now covering the viewport; release pre-body cover pseudo-element
+    // Overlay is now mounted over the viewport; release pre-body cover pseudo-element
     document.documentElement.classList.remove('is-splash-pending');
     document.documentElement.classList.add('is-splash-active');
 
     function finalize() {
+      if (cancelVisibilityWait) {
+        cancelVisibilityWait();
+        cancelVisibilityWait = null;
+      }
       if (holdTimer) {
         clearTimeout(holdTimer);
         holdTimer = null;
@@ -336,6 +429,10 @@
         return;
       }
       dismissed = true;
+      if (cancelVisibilityWait) {
+        cancelVisibilityWait();
+        cancelVisibilityWait = null;
+      }
       if (holdTimer) {
         clearTimeout(holdTimer);
         holdTimer = null;
@@ -366,6 +463,22 @@
     document.addEventListener('keydown', onKeyDown, true);
     activeCleanup = dismiss;
 
+    function startAnimation() {
+      if (dismissed || started) {
+        return;
+      }
+      started = true;
+      // Force layout flush so CSS transitions/keyframes always begin cleanly at 0%
+      void overlay.offsetWidth;
+      overlay.classList.add('is-playing');
+      holdTimer = setTimeout(function () {
+        dismiss(false);
+      }, holdMs);
+      failsafeTimer = setTimeout(function () {
+        dismiss(true);
+      }, PLAY_FAILSAFE_MS);
+    }
+
     // Wait briefly for active theme images so animation frames stay razor-sharp
     var theme = getActiveTheme();
     var primaryWordmark = theme === 'light' ? ASSETS.wordmarkLight : ASSETS.wordmarkDark;
@@ -381,29 +494,25 @@
       if (dismissed) {
         return;
       }
-      global.requestAnimationFrame(function () {
+      cancelVisibilityWait = waitUntilVisible(function () {
         if (dismissed) {
           return;
         }
-        overlay.classList.add('is-playing');
-        holdTimer = setTimeout(function () {
-          dismiss(false);
-        }, holdMs);
+        global.requestAnimationFrame(function () {
+          global.requestAnimationFrame(startAnimation);
+        });
       });
     });
-
-    failsafeTimer = setTimeout(function () {
-      dismiss(true);
-    }, HARD_FAILSAFE_MS);
   }
 
   function boot() {
+    wireInternalLinkTracker();
+
     if (!shouldShowSplash()) {
       removeRootClasses();
       return;
     }
 
-    writeSession(SESSION_KEY, '1');
     document.documentElement.classList.add('is-splash-active');
     document.documentElement.classList.add('is-splash-pending');
 
@@ -417,7 +526,7 @@
       if (!activeOverlay) {
         removeRootClasses();
       }
-    }, HARD_FAILSAFE_MS);
+    }, PLAY_FAILSAFE_MS);
 
     function mountNow() {
       clearTimeout(preMountFailsafe);
