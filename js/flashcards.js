@@ -95,8 +95,6 @@
     bar.appendChild(signInBtn);
   }
 
-  var savingFcSignature = null;
-
   function syncFcUploadCloud() {
     var state = fcState();
     if (
@@ -126,12 +124,6 @@
     var fileName = (app.state.selectedFile && app.state.selectedFile.name) || 'flashcards.csv';
     var rawSnapshot = state.rawCsvText;
     var csvType = state.sourceFormat === 'quiz' ? 'quiz' : 'flashcards';
-    var saveSignature = csvType + '|' + fileName + '|' + rawSnapshot.length + '|' + rawSnapshot.slice(0, 64);
-    if (savingFcSignature === saveSignature) {
-      renderFcCloudStatus('saving');
-      return;
-    }
-    savingFcSignature = saveSignature;
     renderFcCloudStatus('saving');
 
     app.Cloud.saveCsvFile({
@@ -141,18 +133,12 @@
       csvContent: rawSnapshot
     })
       .then(function (res) {
-        if (savingFcSignature === saveSignature) {
-          savingFcSignature = null;
-        }
         if (fcState().rawCsvText === rawSnapshot) {
           fcState().activeSavedCsvId = res.id;
           renderFcCloudStatus('saved');
         }
       })
       .catch(function (err) {
-        if (savingFcSignature === saveSignature) {
-          savingFcSignature = null;
-        }
         if (fcState().rawCsvText === rawSnapshot) {
           renderFcCloudStatus('error', err && err.message ? err.message : null);
         }
