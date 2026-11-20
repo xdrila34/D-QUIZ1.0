@@ -81,6 +81,8 @@
     bar.appendChild(signInBtn);
   }
 
+  var savingCsvSignature = null;
+
   function syncQuizUploadCloud() {
     if (
       !app.Cloud ||
@@ -108,6 +110,12 @@
 
     var fileName = (app.state.selectedFile && app.state.selectedFile.name) || 'quiz.csv';
     var rawSnapshot = app.state.rawCsvText;
+    var saveSignature = fileName + '|' + rawSnapshot.length + '|' + rawSnapshot.slice(0, 64);
+    if (savingCsvSignature === saveSignature) {
+      renderQuizUploadCloudStatus('saving');
+      return;
+    }
+    savingCsvSignature = saveSignature;
     renderQuizUploadCloudStatus('saving');
 
     app.Cloud.saveCsvFile({
@@ -117,12 +125,18 @@
       csvContent: rawSnapshot
     })
       .then(function (res) {
+        if (savingCsvSignature === saveSignature) {
+          savingCsvSignature = null;
+        }
         if (app.state.rawCsvText === rawSnapshot) {
           app.state.activeSavedCsvId = res.id;
           renderQuizUploadCloudStatus('saved');
         }
       })
       .catch(function (err) {
+        if (savingCsvSignature === saveSignature) {
+          savingCsvSignature = null;
+        }
         if (app.state.rawCsvText === rawSnapshot) {
           renderQuizUploadCloudStatus('error', err && err.message ? err.message : null);
         }

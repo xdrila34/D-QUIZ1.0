@@ -7,6 +7,7 @@ import {
   deleteSavedCsv,
   deleteQuizAttempt,
   launchSavedCsv,
+  checkAdminAccess,
   type CloudSnapshot,
   type SavedCsvRecord,
   type QuizAttemptRecord,
@@ -648,6 +649,11 @@ function renderAccount(snap: CloudSnapshot): void {
   }
 
   if (!snap.isSignedIn || !snap.user) {
+    const adminLink = document.getElementById('account-admin-link');
+    if (adminLink) {
+      adminLink.hidden = true;
+      adminLink.classList.add('is-hidden');
+    }
     if (signedOutEl) {
       signedOutEl.hidden = false;
       signedOutEl.classList.remove('is-hidden');
@@ -674,6 +680,18 @@ function renderAccount(snap: CloudSnapshot): void {
     dashboardEl.hidden = false;
     dashboardEl.classList.remove('is-hidden');
   }
+
+  void checkAdminAccess()
+    .then((access) => {
+      const adminLink = document.getElementById('account-admin-link');
+      if (!adminLink) return;
+      const showAdmin = Boolean(access.signedIn && access.isAuthorized);
+      adminLink.hidden = !showAdmin;
+      adminLink.classList.toggle('is-hidden', !showAdmin);
+    })
+    .catch(() => {
+      // Keep admin link hidden if access check fails
+    });
 
   // Profile Header
   const avatarWrap = document.getElementById('account-avatar-wrap');

@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   collection,
   getDoc,
@@ -22,6 +23,8 @@ import {
   where,
   onSnapshot,
   serverTimestamp,
+  type DocumentReference,
+  type DocumentSnapshot,
   type Timestamp,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -173,7 +176,17 @@ export interface AdminDirectoryData {
 }
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = (() => {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalAutoDetectLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+})();
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -230,6 +243,24 @@ async function testConnection(): Promise<void> {
 
 void testConnection();
 
+async function getDocPreferServer<T>(ref: DocumentReference<T>): Promise<DocumentSnapshot<T>> {
+  try {
+    return await getDocFromServer(ref);
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    const msg = error instanceof Error ? error.message.toLowerCase() : '';
+    if (
+      code === 'unavailable' ||
+      msg.includes('offline') ||
+      msg.includes('unavailable') ||
+      msg.includes('failed to get document because the client is offline')
+    ) {
+      return await getDoc(ref);
+    }
+    throw error;
+  }
+}
+
 // --- State & Subscribers ---
 const state: CloudSnapshot = {
   authReady: false,
@@ -251,6 +282,7 @@ let activeUid: string | null = null;
 let attachedUid: string | null = null;
 let bootUid: string | null = null;
 let profileBootPromise: Promise<void> | null = null;
+const inFlightCsvSaves = new Map<string, Promise<SaveCsvResult>>();
 
 function notifyListeners(): void {
   const snap: CloudSnapshot = {
@@ -356,7 +388,7 @@ async function ensureUserProfile(user: User): Promise<void> {
 
   let snap;
   try {
-    snap = await getDoc(userRef);
+    snap = await getDocPreferServer(userRef);
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, userPath);
   }
@@ -644,45 +676,67 @@ export async function saveCsvFile(params: SaveCsvParams): Promise<SaveCsvResult>
   const safeItemCount = Math.min(LIMITS.MAX_ITEMS, Math.max(1, Math.round(params.itemCount || 1)));
 
   const csvId = computeCsvDocId(safeType, safeFileName, csvContent);
-  const csvPath = `users/${uid}/savedCsvs/${csvId}`;
-  const userPath = `users/${uid}`;
-  const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
-  const userRef = doc(db, 'users', uid);
-
-  let existingSnap;
-  try {
-    existingSnap = await getDoc(csvRef);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, csvPath);
+  const lockKey = `${uid}:${csvId}`;
+  const pendingSave = inFlightCsvSaves.get(lockKey);
+  if (pendingSave) {
+    return pendingSave;
   }
 
-  if (existingSnap.exists()) {
-    return { id: csvId, alreadyExisted: true };
-  }
+  const runSave = (async (): Promise<SaveCsvResult> => {
+    const csvPath = `users/${uid}/savedCsvs/${csvId}`;
+    const userPath = `users/${uid}`;
+    const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
+    const userRef = doc(db, 'users', uid);
 
-  let userSnap;
-  try {
-    userSnap = await getDoc(userRef);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, userPath);
-  }
-
-  if (!userSnap.exists()) {
-    await ensureUserProfile(user);
+    let existingSnap;
     try {
-      userSnap = await getDoc(userRef);
+      existingSnap = await getDocPreferServer(csvRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, csvPath);
+    }
+
+    if (existingSnap.exists()) {
+      return { id: csvId, alreadyExisted: true };
+    }
+
+    let userSnap;
+    try {
+      userSnap = await getDocPreferServer(userRef);
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, userPath);
     }
-  }
 
-  const currentCsvCount = userSnap.exists()
-    ? finiteOrZero((userSnap.data() as Partial<UserProfileRecord>).savedCsvCount)
-    : state.savedCsvs.length;
+    if (!userSnap.exists()) {
+      await ensureUserProfile(user);
+      try {
+        userSnap = await getDocPreferServer(userRef);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, userPath);
+      }
+    }
 
-  try {
-    const batch = writeBatch(db);
-    batch.set(csvRef, {
+    const userData = userSnap.exists() ? (userSnap.data() as Record<string, unknown>) : null;
+    const expectedProfileKeys = [
+      'uid',
+      'displayName',
+      'photoUrl',
+      'totalQuizzes',
+      'averageScore',
+      'bestScore',
+      'savedCsvCount',
+      'createdAt',
+      'updatedAt',
+    ];
+    const hasCleanUserProfile =
+      Boolean(userData) &&
+      expectedProfileKeys.every((k) => Object.prototype.hasOwnProperty.call(userData, k)) &&
+      Object.keys(userData!).every((k) => expectedProfileKeys.includes(k));
+
+    const currentCsvCount = userData
+      ? finiteOrZero(userData.savedCsvCount)
+      : state.savedCsvs.length;
+
+    const csvPayload = {
       ownerId: uid,
       title: safeTitle,
       fileName: safeFileName,
@@ -695,15 +749,41 @@ export async function saveCsvFile(params: SaveCsvParams): Promise<SaveCsvResult>
       lastScorePercentage: 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
-    batch.update(userRef, {
-      savedCsvCount: Math.max(0, Math.round(currentCsvCount) + 1),
-      updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
-    return { id: csvId, alreadyExisted: false };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, csvPath);
+    };
+
+    try {
+      if (hasCleanUserProfile) {
+        const batch = writeBatch(db);
+        batch.set(csvRef, csvPayload);
+        batch.update(userRef, {
+          savedCsvCount: Math.max(0, Math.round(currentCsvCount) + 1),
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      } else {
+        await setDoc(csvRef, csvPayload);
+      }
+      return { id: csvId, alreadyExisted: false };
+    } catch (error) {
+      try {
+        const recheckSnap = await getDocPreferServer(csvRef);
+        if (recheckSnap.exists()) {
+          return { id: csvId, alreadyExisted: true };
+        }
+      } catch {
+        // Proceed to surface original error
+      }
+      handleFirestoreError(error, OperationType.WRITE, csvPath);
+    }
+  })();
+
+  inFlightCsvSaves.set(lockKey, runSave);
+  try {
+    return await runSave;
+  } finally {
+    if (inFlightCsvSaves.get(lockKey) === runSave) {
+      inFlightCsvSaves.delete(lockKey);
+    }
   }
 }
 
@@ -868,7 +948,7 @@ export async function recordQuizAttempt(
 
   let userSnap;
   try {
-    userSnap = await getDoc(userRef);
+    userSnap = await getDocPreferServer(userRef);
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, userPath);
   }
@@ -876,7 +956,7 @@ export async function recordQuizAttempt(
   if (!userSnap.exists()) {
     await ensureUserProfile(user);
     try {
-      userSnap = await getDoc(userRef);
+      userSnap = await getDocPreferServer(userRef);
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, userPath);
     }
@@ -884,7 +964,7 @@ export async function recordQuizAttempt(
 
   let csvSnap;
   try {
-    csvSnap = await getDoc(csvRef);
+    csvSnap = await getDocPreferServer(csvRef);
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, csvPath);
   }

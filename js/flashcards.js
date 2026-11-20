@@ -95,6 +95,8 @@
     bar.appendChild(signInBtn);
   }
 
+  var savingFcSignature = null;
+
   function syncFcUploadCloud() {
     var state = fcState();
     if (
@@ -124,6 +126,12 @@
     var fileName = (app.state.selectedFile && app.state.selectedFile.name) || 'flashcards.csv';
     var rawSnapshot = state.rawCsvText;
     var csvType = state.sourceFormat === 'quiz' ? 'quiz' : 'flashcards';
+    var saveSignature = csvType + '|' + fileName + '|' + rawSnapshot.length + '|' + rawSnapshot.slice(0, 64);
+    if (savingFcSignature === saveSignature) {
+      renderFcCloudStatus('saving');
+      return;
+    }
+    savingFcSignature = saveSignature;
     renderFcCloudStatus('saving');
 
     app.Cloud.saveCsvFile({
@@ -133,12 +141,18 @@
       csvContent: rawSnapshot
     })
       .then(function (res) {
+        if (savingFcSignature === saveSignature) {
+          savingFcSignature = null;
+        }
         if (fcState().rawCsvText === rawSnapshot) {
           fcState().activeSavedCsvId = res.id;
           renderFcCloudStatus('saved');
         }
       })
       .catch(function (err) {
+        if (savingFcSignature === saveSignature) {
+          savingFcSignature = null;
+        }
         if (fcState().rawCsvText === rawSnapshot) {
           renderFcCloudStatus('error', err && err.message ? err.message : null);
         }
@@ -313,12 +327,19 @@
       );
     }
 
-    var percent = Math.round(((idx + 1) / total) * 100);
+    var exactPercent = ((idx + 1) / total) * 100;
+    var percent = Math.round(exactPercent);
     if (progressBar) {
       progressBar.setAttribute('aria-valuenow', String(percent));
     }
     if (progressFill) {
-      progressFill.style.width = percent + '%';
+      var prevPercent = parseFloat(progressFill.style.width) || 0;
+      progressFill.style.width = exactPercent.toFixed(2) + '%';
+      if (exactPercent > prevPercent) {
+        progressFill.classList.remove('is-advancing');
+        void progressFill.offsetWidth;
+        progressFill.classList.add('is-advancing');
+      }
     }
 
     var frontTextEl = app.UI.byId('fc-card-front-text');
