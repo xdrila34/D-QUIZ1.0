@@ -328,7 +328,24 @@
       upload_error_one: 'Could not load CSV file (1 issue found)',
       upload_error_many: 'Could not load CSV file ({count} issues found)',
       upload_empty_file: 'The selected CSV file is empty.',
-      upload_read_error: 'Failed to read the selected file. Please check file permissions and try again.'
+      upload_read_error: 'Failed to read the selected file. Please check file permissions and try again.',
+
+      // Saved CSV Library (Ctrl+Shift+A)
+      vault_title: 'Saved CSV Library',
+      vault_desc: 'Quickly load any bundled CSV directly into Quiz or Flashcards mode, or download a copy.',
+      vault_search_ph: 'Filter CSV files by topic or filename...',
+      vault_count_one: '{count} CSV file',
+      vault_count_many: '{count} CSV files',
+      vault_empty: 'No CSV files match your search.',
+      vault_badge_quiz: 'Quiz CSV',
+      vault_badge_fc: 'Flashcards CSV',
+      vault_open_quiz: 'Open in Quiz',
+      vault_open_fc: 'Open in Flashcards',
+      vault_download: 'Download CSV',
+      vault_close: 'Close CSV Library',
+      vault_load_error: 'Could not load the selected CSV file. Please try again.',
+      unit_card_one: 'card',
+      unit_card_many: 'cards'
     },
     sq: {
       // Navbar
@@ -645,7 +662,24 @@
       upload_error_one: 'Skedari CSV nuk u ngarkua (u gjet 1 problem)',
       upload_error_many: 'Skedari CSV nuk u ngarkua (u gjet\u00ebn {count} probleme)',
       upload_empty_file: 'Skedari i zgjedhur CSV \u00ebsht\u00eb bosh.',
-      upload_read_error: 'D\u00ebshtoi leximi i skedarit t\u00eb zgjedhur. Kontrolloni lejet dhe provoni p\u00ebrs\u00ebri.'
+      upload_read_error: 'D\u00ebshtoi leximi i skedarit t\u00eb zgjedhur. Kontrolloni lejet dhe provoni p\u00ebrs\u00ebri.',
+
+      // Saved CSV Library (Ctrl+Shift+A)
+      vault_title: 'Biblioteka e Skedar\u00ebve CSV',
+      vault_desc: 'Ngarkoni shpejt \u00e7do skedar CSV direkt n\u00eb Kuiz ose Kartela, ose shkarkoni nj\u00eb kopje.',
+      vault_search_ph: 'Filtro skedar\u00ebt CSV sipas tem\u00ebs ose emrit...',
+      vault_count_one: '{count} skedar CSV',
+      vault_count_many: '{count} skedar\u00eb CSV',
+      vault_empty: 'Asnj\u00eb skedar CSV nuk p\u00ebrputhet me k\u00ebrkimin tuaj.',
+      vault_badge_quiz: 'Kuiz CSV',
+      vault_badge_fc: 'Kartela CSV',
+      vault_open_quiz: 'Hap n\u00eb Kuiz',
+      vault_open_fc: 'Hap n\u00eb Kartela',
+      vault_download: 'Shkarko CSV',
+      vault_close: 'Mbyll Bibliotek\u00ebn CSV',
+      vault_load_error: 'Nuk u arrit t\u00eb ngarkohet skedari i zgjedhur CSV. Ju lutem provoni p\u00ebrs\u00ebri.',
+      unit_card_one: 'kartel\u00eb',
+      unit_card_many: 'kartela'
     }
   };
 

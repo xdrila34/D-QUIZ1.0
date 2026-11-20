@@ -27,6 +27,46 @@
     return copy;
   }
 
+  function processRawCsvText(rawText) {
+    var state = fcState();
+    if (typeof rawText !== 'string' || rawText.trim() === '') {
+      app.UI.showUploadErrors([tr('upload_empty_file', null, 'The selected CSV file is empty.')]);
+      return;
+    }
+
+    var parseResult = app.CSVParser.parse(rawText);
+    if (parseResult.error) {
+      app.UI.showUploadErrors([parseResult.error]);
+      return;
+    }
+
+    var validationResult = app.Validation.validateFlashcardRows(parseResult.rows);
+    if (!validationResult.valid) {
+      app.UI.showUploadErrors(validationResult.errors);
+      return;
+    }
+
+    state.parsedCards = validationResult.cards;
+    state.sourceFormat = validationResult.sourceFormat;
+    app.UI.showFlashcardUploadSuccess(validationResult.cards.length, validationResult.sourceFormat);
+  }
+
+  function loadCsvText(fileName, rawText) {
+    var state = fcState();
+    var safeName = fileName || 'flashcards.csv';
+    var byteSize = typeof Blob !== 'undefined' ? new Blob([rawText || '']).size : (rawText || '').length;
+
+    app.resetFlashcardsState();
+    app.state.selectedFile = {
+      name: safeName,
+      size: byteSize
+    };
+    state.parsedCards = [];
+    state.sourceFormat = null;
+    app.UI.showFileMeta(app.state.selectedFile);
+    processRawCsvText(rawText);
+  }
+
   function handleSelectedFile(file) {
     if (!file) {
       return;
@@ -51,26 +91,7 @@
 
     reader.onload = function (event) {
       var rawText = event.target ? event.target.result : '';
-      if (typeof rawText !== 'string' || rawText.trim() === '') {
-        app.UI.showUploadErrors(['The selected CSV file is empty.']);
-        return;
-      }
-
-      var parseResult = app.CSVParser.parse(rawText);
-      if (parseResult.error) {
-        app.UI.showUploadErrors([parseResult.error]);
-        return;
-      }
-
-      var validationResult = app.Validation.validateFlashcardRows(parseResult.rows);
-      if (!validationResult.valid) {
-        app.UI.showUploadErrors(validationResult.errors);
-        return;
-      }
-
-      state.parsedCards = validationResult.cards;
-      state.sourceFormat = validationResult.sourceFormat;
-      app.UI.showFlashcardUploadSuccess(validationResult.cards.length, validationResult.sourceFormat);
+      processRawCsvText(rawText);
     };
 
     reader.onerror = function () {
@@ -778,6 +799,7 @@
 
   app.Flashcards = {
     init: init,
-    refreshLanguage: refreshLanguage
+    refreshLanguage: refreshLanguage,
+    loadCsvText: loadCsvText
   };
 })(window.QuizApp);

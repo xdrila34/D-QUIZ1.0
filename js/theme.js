@@ -139,7 +139,7 @@
     text.setAttribute('data-i18n', 'settings_hint_body');
     text.textContent = translateText(
       'settings_hint_body',
-      'Use this gear icon anytime to switch between Dark and Light mode or change the language (English / Shqip).'
+      'Use this settings tab anytime to switch between Dark and Light mode or change the language (English / Shqip).'
     );
 
     bubble.appendChild(header);

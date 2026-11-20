@@ -412,7 +412,7 @@
   }
 
   function isAnyOpen() {
-    return isPromptOpen() || isConfirmOpen();
+    return isPromptOpen() || isConfirmOpen() || Boolean(app.CsvVault && app.CsvVault.isOpen());
   }
 
   function openPromptModal() {

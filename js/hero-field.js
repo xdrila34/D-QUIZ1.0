@@ -12,8 +12,17 @@
      CONFIGURATION CONSTANTS (tweak appearance & feel here)
      ======================================================================== */
   var CONFIG = {
-    // Pointer interaction radius in CSS pixels
+    // Pointer interaction radius in CSS pixels (hover / touch)
     radius: 150,
+
+    // Autonomous idle motion (matches hover radius)
+    autoRadius: 150,
+    autoSpeed: 0.65,
+    autoReturnRate: 0.9,
+    autoWeight: 1.0,
+    autoRepelScale: 1.0,
+    autoTrailStepPx: 24,
+    autoTrailStrength: 0.72,
 
     // Glyph typography & grid spacing in CSS pixels
     fontSize: 16,
@@ -160,6 +169,16 @@
       prevY: 0
     };
 
+    var auto = {
+      time: 0.45,
+      hasPos: false,
+      x: 0,
+      y: 0,
+      offsetX: 0,
+      offsetY: 0,
+      blend: 0
+    };
+
     function buildGrid() {
       width = hero.clientWidth;
       height = hero.clientHeight;
@@ -194,8 +213,15 @@
       cells = nextCells;
     }
 
-    function pushTrailPoint(x, y) {
-      trail.push({ x: x, y: y, life: 1.0 });
+    function pushTrailPoint(x, y, radius, strength, repelScale) {
+      trail.push({
+        x: x,
+        y: y,
+        life: 1.0,
+        radius: radius,
+        strength: strength,
+        repelScale: repelScale
+      });
       if (trail.length > CONFIG.trailMaxPoints) {
         trail.splice(0, trail.length - CONFIG.trailMaxPoints);
       }
@@ -209,12 +235,11 @@
 
       var x = clientX - rect.left;
       var y = clientY - rect.top;
-      var margin = CONFIG.radius;
       var isInside =
-        x >= -margin &&
-        x <= rect.width + margin &&
-        y >= -margin &&
-        y <= rect.height + margin;
+        x >= 0 &&
+        x <= rect.width &&
+        y >= 0 &&
+        y <= rect.height;
 
       if (!isInside) {
         clearPointer();
@@ -234,7 +259,10 @@
             var frac = i / (steps + 1);
             pushTrailPoint(
               pointer.prevX + distX * frac,
-              pointer.prevY + distY * frac
+              pointer.prevY + distY * frac,
+              CONFIG.radius,
+              CONFIG.trailStrength,
+              1.0
             );
           }
         }
@@ -246,17 +274,94 @@
       pointer.hasPrev = true;
       pointer.prevX = x;
       pointer.prevY = y;
+      auto.hasPos = false;
+      auto.blend = 0;
+      auto.offsetX = 0;
+      auto.offsetY = 0;
 
       scheduleFrame();
+    }
+
+    function getAutonomousBasePos(t) {
+      var padX = Math.min(width * 0.14, 120);
+      var padY = Math.min(height * 0.16, 90);
+      var cx = width * 0.5;
+      var cy = height * 0.5;
+      var spanX = Math.max(40, width * 0.5 - padX);
+      var spanY = Math.max(30, height * 0.5 - padY);
+
+      return {
+        x: cx + Math.sin(t) * spanX * 0.82 + Math.sin(t * 2.1 + 0.7) * spanX * 0.18,
+        y: cy + Math.sin(t * 1.45 + 1.1) * spanY * 0.78 + Math.cos(t * 0.7) * spanY * 0.22
+      };
     }
 
     function clearPointer() {
       if (!pointer.active && !pointer.hasPrev) {
         return;
       }
+
+      if (pointer.active && width > 0 && height > 0) {
+        var lastX = clamp(pointer.x, 0, width);
+        var lastY = clamp(pointer.y, 0, height);
+        var base = getAutonomousBasePos(auto.time);
+        auto.offsetX = lastX - base.x;
+        auto.offsetY = lastY - base.y;
+        auto.blend = 1.0;
+        auto.x = lastX;
+        auto.y = lastY;
+        auto.hasPos = true;
+      } else {
+        auto.hasPos = false;
+        auto.blend = 0;
+        auto.offsetX = 0;
+        auto.offsetY = 0;
+      }
+
       pointer.active = false;
       pointer.hasPrev = false;
       scheduleFrame();
+    }
+
+    function stepAutonomous(dt) {
+      if (dt > 0) {
+        auto.time += dt * CONFIG.autoSpeed;
+        if (auto.blend > 0) {
+          auto.blend *= Math.exp(-dt * CONFIG.autoReturnRate);
+          if (auto.blend < 0.001) {
+            auto.blend = 0;
+            auto.offsetX = 0;
+            auto.offsetY = 0;
+          }
+        }
+      }
+
+      var base = getAutonomousBasePos(auto.time);
+      var nextX = clamp(base.x + auto.offsetX * auto.blend, 0, width);
+      var nextY = clamp(base.y + auto.offsetY * auto.blend, 0, height);
+
+      if (auto.hasPos && dt > 0) {
+        var dx = nextX - auto.x;
+        var dy = nextY - auto.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist >= CONFIG.autoTrailStepPx) {
+          pushTrailPoint(
+            auto.x,
+            auto.y,
+            CONFIG.autoRadius,
+            CONFIG.autoTrailStrength,
+            CONFIG.autoRepelScale
+          );
+          auto.x = nextX;
+          auto.y = nextY;
+        }
+      } else {
+        auto.x = nextX;
+        auto.y = nextY;
+        auto.hasPos = true;
+      }
+
+      return { x: nextX, y: nextY };
     }
 
     function drawFrame(now) {
@@ -283,8 +388,8 @@
 
       var alpha = dt > 0 ? 1 - Math.exp(-CONFIG.lerpSpeed * dt) : 1;
       var palette = isDarkTheme ? CONFIG.palettes.dark : CONFIG.palettes.light;
-      var radius = CONFIG.radius;
-      var hasMotion = pointer.active || trail.length > 0;
+      var isAutonomous = !pointer.active && !prefersReducedMotion;
+      var hasMotion = pointer.active || isAutonomous || trail.length > 0;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
@@ -293,13 +398,31 @@
 
       var activeSources = [];
       if (pointer.active) {
-        activeSources.push({ x: pointer.x, y: pointer.y, weight: 1.0 });
+        activeSources.push({
+          x: pointer.x,
+          y: pointer.y,
+          weight: 1.0,
+          radius: CONFIG.radius,
+          repelScale: 1.0
+        });
+      } else if (isAutonomous) {
+        var autoPos = stepAutonomous(dt);
+        activeSources.push({
+          x: autoPos.x,
+          y: autoPos.y,
+          weight: CONFIG.autoWeight,
+          radius: CONFIG.autoRadius,
+          repelScale: CONFIG.autoRepelScale
+        });
       }
+
       for (var sIdx = 0; sIdx < trail.length; sIdx++) {
         activeSources.push({
           x: trail[sIdx].x,
           y: trail[sIdx].y,
-          weight: trail[sIdx].life * CONFIG.trailStrength
+          weight: trail[sIdx].life * trail[sIdx].strength,
+          radius: trail[sIdx].radius,
+          repelScale: trail[sIdx].repelScale
         });
       }
 
@@ -311,16 +434,17 @@
 
         for (var k = 0; k < activeSources.length; k++) {
           var src = activeSources[k];
+          var srcRadius = src.radius;
           var diffX = cell.x - src.x;
           var diffY = cell.y - src.y;
           var distSq = diffX * diffX + diffY * diffY;
-          if (distSq < radius * radius) {
+          if (distSq < srcRadius * srcRadius) {
             var dist = Math.sqrt(distSq);
-            var falloff = Math.pow(clamp(1 - dist / radius, 0, 1), 1.45) * src.weight;
+            var falloff = Math.pow(clamp(1 - dist / srcRadius, 0, 1), 1.45) * src.weight;
             if (falloff > targetIntensity) {
               targetIntensity = falloff;
               if (!prefersReducedMotion && dist > 0.5) {
-                var push = CONFIG.repelStrength * falloff;
+                var push = CONFIG.repelStrength * src.repelScale * falloff;
                 targetDx = (diffX / dist) * push;
                 targetDy = (diffY / dist) * push;
               } else {
@@ -376,7 +500,7 @@
         ctx.restore();
       }
 
-      if (hasMotion) {
+      if (hasMotion && document.visibilityState !== 'hidden') {
         scheduleFrame();
       } else {
         lastFrameTime = 0;
@@ -384,7 +508,7 @@
     }
 
     function scheduleFrame() {
-      if (rafId === null) {
+      if (rafId === null && document.visibilityState !== 'hidden') {
         rafId = window.requestAnimationFrame(drawFrame);
       }
     }
@@ -401,6 +525,18 @@
 
     document.addEventListener('mouseleave', clearPointer);
     window.addEventListener('blur', clearPointer);
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastFrameTime = 0;
+      } else {
+        scheduleFrame();
+      }
+    });
 
     // Passive touch tracking inside the hero
     hero.addEventListener(

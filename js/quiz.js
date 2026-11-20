@@ -133,24 +133,27 @@
       }
     }
 
+    var prevLabel = tr('quiz_prev', null, 'Previous');
+    var nextLabel = tr('quiz_next', null, 'Next');
     if (prevBtn) {
       prevBtn.disabled = index === 0;
+      prevBtn.setAttribute('aria-label', prevLabel);
+      prevBtn.title = prevLabel;
     }
 
     var isLast = index === total - 1;
+    var finishRow = app.UI.byId('quiz-finish-row');
     if (nextBtn) {
-      if (isLast) {
-        nextBtn.classList.add('is-hidden');
-      } else {
-        nextBtn.classList.remove('is-hidden');
-      }
+      nextBtn.disabled = isLast;
+      nextBtn.classList.remove('is-hidden');
+      nextBtn.setAttribute('aria-label', nextLabel);
+      nextBtn.title = nextLabel;
+    }
+    if (finishRow) {
+      finishRow.classList.toggle('is-hidden', !isLast);
     }
     if (finishBtn) {
-      if (isLast) {
-        finishBtn.classList.remove('is-hidden');
-      } else {
-        finishBtn.classList.add('is-hidden');
-      }
+      finishBtn.classList.toggle('is-hidden', !isLast);
     }
 
     renderNavigator();

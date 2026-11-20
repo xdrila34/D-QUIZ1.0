@@ -13,6 +13,41 @@
     return app.I18n ? app.I18n.t(key, vars) : fallback;
   }
 
+  function processRawCsvText(rawText) {
+    if (typeof rawText !== 'string' || rawText.trim() === '') {
+      app.UI.showUploadErrors([tr('upload_empty_file', 'The selected CSV file is empty.')]);
+      return;
+    }
+
+    var parseResult = app.CSVParser.parse(rawText);
+    if (parseResult.error) {
+      app.UI.showUploadErrors([parseResult.error]);
+      return;
+    }
+
+    var validationResult = app.Validation.validateParsedRows(parseResult.rows);
+    if (!validationResult.valid) {
+      app.UI.showUploadErrors(validationResult.errors);
+      return;
+    }
+
+    app.state.parsedQuestions = validationResult.questions;
+    app.UI.showUploadSuccess(validationResult.questions.length);
+  }
+
+  function loadCsvText(fileName, rawText) {
+    var safeName = fileName || 'quiz.csv';
+    var byteSize = typeof Blob !== 'undefined' ? new Blob([rawText || '']).size : (rawText || '').length;
+
+    app.state.selectedFile = {
+      name: safeName,
+      size: byteSize
+    };
+    app.state.parsedQuestions = [];
+    app.UI.showFileMeta(app.state.selectedFile);
+    processRawCsvText(rawText);
+  }
+
   function handleSelectedFile(file) {
     if (!file) {
       return;
@@ -35,25 +70,7 @@
 
     reader.onload = function (event) {
       var rawText = event.target ? event.target.result : '';
-      if (typeof rawText !== 'string' || rawText.trim() === '') {
-        app.UI.showUploadErrors([tr('upload_empty_file', 'The selected CSV file is empty.')]);
-        return;
-      }
-
-      var parseResult = app.CSVParser.parse(rawText);
-      if (parseResult.error) {
-        app.UI.showUploadErrors([parseResult.error]);
-        return;
-      }
-
-      var validationResult = app.Validation.validateParsedRows(parseResult.rows);
-      if (!validationResult.valid) {
-        app.UI.showUploadErrors(validationResult.errors);
-        return;
-      }
-
-      app.state.parsedQuestions = validationResult.questions;
-      app.UI.showUploadSuccess(validationResult.questions.length);
+      processRawCsvText(rawText);
     };
 
     reader.onerror = function () {
@@ -64,6 +81,8 @@
 
     reader.readAsText(file, 'UTF-8');
   }
+
+  app.loadCsvText = loadCsvText;
 
   function clearUploadedFile() {
     app.state.selectedFile = null;
@@ -642,6 +661,9 @@
         if (app.Flashcards && app.Flashcards.refreshLanguage) {
           app.Flashcards.refreshLanguage();
         }
+        if (app.CsvVault && app.CsvVault.refreshLanguage) {
+          app.CsvVault.refreshLanguage();
+        }
         if (typeof syncContactCooldownUI === 'function') {
           syncContactCooldownUI();
         }
@@ -654,10 +676,16 @@
     var page = document.body ? document.body.getAttribute('data-page') : 'quiz';
     if (page === 'home' || page === 'tutorial' || page === 'privacy') {
       wireHomeEvents();
+      if (app.CsvVault) {
+        app.CsvVault.init();
+      }
       return;
     }
     if (page === 'flashcards' && app.Flashcards) {
       app.Flashcards.init();
+      if (app.CsvVault) {
+        app.CsvVault.init();
+      }
       return;
     }
     wireNavEvents();
@@ -665,6 +693,9 @@
     wireQuizEvents();
     wireResultEvents();
     app.UI.showScreen('upload');
+    if (app.CsvVault) {
+      app.CsvVault.init();
+    }
   }
 
   document.addEventListener('DOMContentLoaded', initApp);
