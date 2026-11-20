@@ -13,29 +13,162 @@
     return app.I18n ? app.I18n.t(key, vars) : fallback;
   }
 
+  function renderQuizUploadCloudStatus(statusType, message) {
+    var bar = app.UI.byId('upload-cloud-status');
+    if (!bar) {
+      return;
+    }
+    if (statusType === 'hidden') {
+      bar.textContent = '';
+      bar.classList.add('is-hidden');
+      bar.classList.remove('is-success', 'is-error');
+      bar.hidden = true;
+      return;
+    }
+
+    bar.textContent = '';
+    bar.hidden = false;
+    bar.classList.remove('is-hidden', 'is-success', 'is-error');
+
+    if (statusType === 'saved') {
+      bar.classList.add('is-success');
+      var savedSpan = document.createElement('span');
+      savedSpan.className = 'cloud-sync-text';
+      savedSpan.textContent = tr('cloud_csv_saved', 'Saved to your account CSV library.');
+      var accLink = document.createElement('a');
+      accLink.href = 'account.html';
+      accLink.className = 'inline-link';
+      accLink.textContent = tr('cloud_open_library', 'View Library');
+      bar.appendChild(savedSpan);
+      bar.appendChild(accLink);
+      return;
+    }
+
+    if (statusType === 'saving') {
+      var savingSpan = document.createElement('span');
+      savingSpan.className = 'cloud-sync-text';
+      savingSpan.textContent = tr('cloud_saving_csv', 'Saving CSV to your account...');
+      bar.appendChild(savingSpan);
+      return;
+    }
+
+    if (statusType === 'error') {
+      bar.classList.add('is-error');
+      var errSpan = document.createElement('span');
+      errSpan.className = 'cloud-sync-text';
+      errSpan.textContent = message || tr('cloud_save_failed', 'Could not save to your account.');
+      bar.appendChild(errSpan);
+      return;
+    }
+
+    var promptSpan = document.createElement('span');
+    promptSpan.className = 'cloud-sync-text';
+    promptSpan.textContent = tr('cloud_signin_csv_prompt', 'Sign in to save this CSV & track scores.');
+    var signInBtn = document.createElement('button');
+    signInBtn.type = 'button';
+    signInBtn.className = 'btn btn-secondary btn-sm cloud-sync-btn';
+    signInBtn.textContent = tr('nav_sign_in', 'Sign In');
+    signInBtn.addEventListener('click', function () {
+      if (app.Cloud && typeof app.Cloud.openLoginScreen === 'function') {
+        app.Cloud.openLoginScreen();
+      } else if (app.Cloud && typeof app.Cloud.signInWithGoogle === 'function') {
+        app.Cloud.signInWithGoogle().catch(function () {
+          // Handled cleanly
+        });
+      }
+    });
+    bar.appendChild(promptSpan);
+    bar.appendChild(signInBtn);
+  }
+
+  var savingCsvSignature = null;
+
+  function syncQuizUploadCloud() {
+    if (
+      !app.Cloud ||
+      typeof app.Cloud.getSnapshot !== 'function' ||
+      !app.state.rawCsvText ||
+      !app.state.parsedQuestions ||
+      app.state.parsedQuestions.length === 0
+    ) {
+      renderQuizUploadCloudStatus('hidden');
+      return;
+    }
+
+    var snap = app.Cloud.getSnapshot();
+    if (!snap.authReady) {
+      return;
+    }
+    if (!snap.isSignedIn) {
+      renderQuizUploadCloudStatus('signed-out');
+      return;
+    }
+    if (app.state.activeSavedCsvId) {
+      renderQuizUploadCloudStatus('saved');
+      return;
+    }
+
+    var fileName = (app.state.selectedFile && app.state.selectedFile.name) || 'quiz.csv';
+    var rawSnapshot = app.state.rawCsvText;
+    var saveSignature = fileName + '|' + rawSnapshot.length + '|' + rawSnapshot.slice(0, 64);
+    if (savingCsvSignature === saveSignature) {
+      renderQuizUploadCloudStatus('saving');
+      return;
+    }
+    savingCsvSignature = saveSignature;
+    renderQuizUploadCloudStatus('saving');
+
+    app.Cloud.saveCsvFile({
+      fileName: fileName,
+      csvType: 'quiz',
+      itemCount: app.state.parsedQuestions.length,
+      csvContent: rawSnapshot
+    })
+      .then(function (res) {
+        if (savingCsvSignature === saveSignature) {
+          savingCsvSignature = null;
+        }
+        if (app.state.rawCsvText === rawSnapshot) {
+          app.state.activeSavedCsvId = res.id;
+          renderQuizUploadCloudStatus('saved');
+        }
+      })
+      .catch(function (err) {
+        if (savingCsvSignature === saveSignature) {
+          savingCsvSignature = null;
+        }
+        if (app.state.rawCsvText === rawSnapshot) {
+          renderQuizUploadCloudStatus('error', err && err.message ? err.message : null);
+        }
+      });
+  }
+
   function processRawCsvText(rawText) {
     if (typeof rawText !== 'string' || rawText.trim() === '') {
       app.UI.showUploadErrors([tr('upload_empty_file', 'The selected CSV file is empty.')]);
-      return;
+      return false;
     }
 
     var parseResult = app.CSVParser.parse(rawText);
     if (parseResult.error) {
       app.UI.showUploadErrors([parseResult.error]);
-      return;
+      return false;
     }
 
     var validationResult = app.Validation.validateParsedRows(parseResult.rows);
     if (!validationResult.valid) {
       app.UI.showUploadErrors(validationResult.errors);
-      return;
+      return false;
     }
 
+    app.state.rawCsvText = rawText;
     app.state.parsedQuestions = validationResult.questions;
     app.UI.showUploadSuccess(validationResult.questions.length);
+    syncQuizUploadCloud();
+    return true;
   }
 
-  function loadCsvText(fileName, rawText) {
+  function loadCsvText(fileName, rawText, savedCsvId) {
     var safeName = fileName || 'quiz.csv';
     var byteSize = typeof Blob !== 'undefined' ? new Blob([rawText || '']).size : (rawText || '').length;
 
@@ -43,9 +176,11 @@
       name: safeName,
       size: byteSize
     };
+    app.state.rawCsvText = null;
+    app.state.activeSavedCsvId = savedCsvId || null;
     app.state.parsedQuestions = [];
     app.UI.showFileMeta(app.state.selectedFile);
-    processRawCsvText(rawText);
+    return processRawCsvText(rawText);
   }
 
   function handleSelectedFile(file) {
@@ -57,6 +192,8 @@
       name: file.name,
       size: file.size
     };
+    app.state.rawCsvText = null;
+    app.state.activeSavedCsvId = null;
     app.state.parsedQuestions = [];
     app.UI.showFileMeta(app.state.selectedFile);
 
@@ -83,10 +220,16 @@
   }
 
   app.loadCsvText = loadCsvText;
+  app.loadQuizCsvText = function (rawText, fileName, savedCsvId) {
+    return loadCsvText(fileName, rawText, savedCsvId);
+  };
 
   function clearUploadedFile() {
     app.state.selectedFile = null;
+    app.state.rawCsvText = null;
+    app.state.activeSavedCsvId = null;
     app.state.parsedQuestions = [];
+    renderQuizUploadCloudStatus('hidden');
     app.UI.resetUploadView();
   }
 
@@ -202,6 +345,7 @@
     var tutorialLink = app.UI.byId('nav-tutorial-link');
     var homeBtn = app.UI.byId('nav-home-btn');
     var flashcardsLink = app.UI.byId('nav-flashcards-link');
+    var accountLink = app.UI.byId('nav-account-link');
     var promptBtn = app.UI.byId('nav-prompt-btn');
 
     function confirmLeaveQuizNavigation(targetHref) {
@@ -255,6 +399,13 @@
       flashcardsLink.addEventListener(
         'click',
         confirmLeaveQuizNavigation(flashcardsLink.getAttribute('href') || 'flashcards.html')
+      );
+    }
+
+    if (accountLink) {
+      accountLink.addEventListener(
+        'click',
+        confirmLeaveQuizNavigation(accountLink.getAttribute('href') || 'account.html')
       );
     }
 
@@ -674,7 +825,7 @@
     }
     app.Modal.init();
     var page = document.body ? document.body.getAttribute('data-page') : 'quiz';
-    if (page === 'home' || page === 'tutorial' || page === 'privacy') {
+    if (page === 'home' || page === 'tutorial' || page === 'privacy' || page === 'account') {
       wireHomeEvents();
       if (app.CsvVault) {
         app.CsvVault.init();
@@ -693,6 +844,30 @@
     wireQuizEvents();
     wireResultEvents();
     app.UI.showScreen('upload');
+
+    window.addEventListener('quizzard:cloud-updated', function () {
+      if (app.state.currentScreen === 'upload') {
+        syncQuizUploadCloud();
+      }
+    });
+
+    // Check pending CSV launched from Account / Retry Quiz / Converter
+    try {
+      var rawPending = window.sessionStorage.getItem('quizzard_pending_csv');
+      if (rawPending) {
+        var pending = JSON.parse(rawPending);
+        if (pending && pending.targetMode === 'quiz' && pending.csvText) {
+          window.sessionStorage.removeItem('quizzard_pending_csv');
+          var loadedOk = loadCsvText(pending.fileName || 'quiz.csv', pending.csvText, pending.savedCsvId || null);
+          if (loadedOk && pending.autoStart) {
+            app.Quiz.startQuiz();
+          }
+        }
+      }
+    } catch (err) {
+      // Ignore storage errors
+    }
+
     if (app.CsvVault) {
       app.CsvVault.init();
     }

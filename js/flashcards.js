@@ -27,31 +27,166 @@
     return copy;
   }
 
+  function renderFcCloudStatus(statusType, message) {
+    var bar = app.UI.byId('upload-cloud-status');
+    if (!bar) {
+      return;
+    }
+    if (statusType === 'hidden') {
+      bar.textContent = '';
+      bar.classList.add('is-hidden');
+      bar.classList.remove('is-success', 'is-error');
+      bar.hidden = true;
+      return;
+    }
+
+    bar.textContent = '';
+    bar.hidden = false;
+    bar.classList.remove('is-hidden', 'is-success', 'is-error');
+
+    if (statusType === 'saved') {
+      bar.classList.add('is-success');
+      var savedSpan = document.createElement('span');
+      savedSpan.className = 'cloud-sync-text';
+      savedSpan.textContent = tr('cloud_csv_saved', null, 'Saved to your account CSV library.');
+      var accLink = document.createElement('a');
+      accLink.href = 'account.html';
+      accLink.className = 'inline-link';
+      accLink.textContent = tr('cloud_open_library', null, 'View Library');
+      bar.appendChild(savedSpan);
+      bar.appendChild(accLink);
+      return;
+    }
+
+    if (statusType === 'saving') {
+      var savingSpan = document.createElement('span');
+      savingSpan.className = 'cloud-sync-text';
+      savingSpan.textContent = tr('cloud_saving_csv', null, 'Saving CSV to your account...');
+      bar.appendChild(savingSpan);
+      return;
+    }
+
+    if (statusType === 'error') {
+      bar.classList.add('is-error');
+      var errSpan = document.createElement('span');
+      errSpan.className = 'cloud-sync-text';
+      errSpan.textContent = message || tr('cloud_save_failed', null, 'Could not save to your account.');
+      bar.appendChild(errSpan);
+      return;
+    }
+
+    var promptSpan = document.createElement('span');
+    promptSpan.className = 'cloud-sync-text';
+    promptSpan.textContent = tr('cloud_signin_csv_prompt', null, 'Sign in to save this CSV & track scores.');
+    var signInBtn = document.createElement('button');
+    signInBtn.type = 'button';
+    signInBtn.className = 'btn btn-secondary btn-sm cloud-sync-btn';
+    signInBtn.textContent = tr('nav_sign_in', null, 'Sign In');
+    signInBtn.addEventListener('click', function () {
+      if (app.Cloud && typeof app.Cloud.openLoginScreen === 'function') {
+        app.Cloud.openLoginScreen();
+      } else if (app.Cloud && typeof app.Cloud.signInWithGoogle === 'function') {
+        app.Cloud.signInWithGoogle().catch(function () {
+          // Handled cleanly
+        });
+      }
+    });
+    bar.appendChild(promptSpan);
+    bar.appendChild(signInBtn);
+  }
+
+  var savingFcSignature = null;
+
+  function syncFcUploadCloud() {
+    var state = fcState();
+    if (
+      !app.Cloud ||
+      typeof app.Cloud.getSnapshot !== 'function' ||
+      !state.rawCsvText ||
+      !state.parsedCards ||
+      state.parsedCards.length === 0
+    ) {
+      renderFcCloudStatus('hidden');
+      return;
+    }
+
+    var snap = app.Cloud.getSnapshot();
+    if (!snap.authReady) {
+      return;
+    }
+    if (!snap.isSignedIn) {
+      renderFcCloudStatus('signed-out');
+      return;
+    }
+    if (state.activeSavedCsvId) {
+      renderFcCloudStatus('saved');
+      return;
+    }
+
+    var fileName = (app.state.selectedFile && app.state.selectedFile.name) || 'flashcards.csv';
+    var rawSnapshot = state.rawCsvText;
+    var csvType = state.sourceFormat === 'quiz' ? 'quiz' : 'flashcards';
+    var saveSignature = csvType + '|' + fileName + '|' + rawSnapshot.length + '|' + rawSnapshot.slice(0, 64);
+    if (savingFcSignature === saveSignature) {
+      renderFcCloudStatus('saving');
+      return;
+    }
+    savingFcSignature = saveSignature;
+    renderFcCloudStatus('saving');
+
+    app.Cloud.saveCsvFile({
+      fileName: fileName,
+      csvType: csvType,
+      itemCount: state.parsedCards.length,
+      csvContent: rawSnapshot
+    })
+      .then(function (res) {
+        if (savingFcSignature === saveSignature) {
+          savingFcSignature = null;
+        }
+        if (fcState().rawCsvText === rawSnapshot) {
+          fcState().activeSavedCsvId = res.id;
+          renderFcCloudStatus('saved');
+        }
+      })
+      .catch(function (err) {
+        if (savingFcSignature === saveSignature) {
+          savingFcSignature = null;
+        }
+        if (fcState().rawCsvText === rawSnapshot) {
+          renderFcCloudStatus('error', err && err.message ? err.message : null);
+        }
+      });
+  }
+
   function processRawCsvText(rawText) {
     var state = fcState();
     if (typeof rawText !== 'string' || rawText.trim() === '') {
       app.UI.showUploadErrors([tr('upload_empty_file', null, 'The selected CSV file is empty.')]);
-      return;
+      return false;
     }
 
     var parseResult = app.CSVParser.parse(rawText);
     if (parseResult.error) {
       app.UI.showUploadErrors([parseResult.error]);
-      return;
+      return false;
     }
 
     var validationResult = app.Validation.validateFlashcardRows(parseResult.rows);
     if (!validationResult.valid) {
       app.UI.showUploadErrors(validationResult.errors);
-      return;
+      return false;
     }
 
+    state.rawCsvText = rawText;
     state.parsedCards = validationResult.cards;
     state.sourceFormat = validationResult.sourceFormat;
     app.UI.showFlashcardUploadSuccess(validationResult.cards.length, validationResult.sourceFormat);
+    syncFcUploadCloud();
+    return true;
   }
 
-  function loadCsvText(fileName, rawText) {
+  function loadCsvText(fileName, rawText, savedCsvId) {
     var state = fcState();
     var safeName = fileName || 'flashcards.csv';
     var byteSize = typeof Blob !== 'undefined' ? new Blob([rawText || '']).size : (rawText || '').length;
@@ -61,10 +196,12 @@
       name: safeName,
       size: byteSize
     };
+    state.rawCsvText = null;
+    state.activeSavedCsvId = savedCsvId || null;
     state.parsedCards = [];
     state.sourceFormat = null;
     app.UI.showFileMeta(app.state.selectedFile);
-    processRawCsvText(rawText);
+    return processRawCsvText(rawText);
   }
 
   function handleSelectedFile(file) {
@@ -77,6 +214,8 @@
       name: file.name,
       size: file.size
     };
+    state.rawCsvText = null;
+    state.activeSavedCsvId = null;
     state.parsedCards = [];
     state.sourceFormat = null;
     app.UI.showFileMeta(app.state.selectedFile);
@@ -103,6 +242,7 @@
 
   function clearUploadedFile() {
     app.resetFlashcardsState();
+    renderFcCloudStatus('hidden');
     app.UI.resetUploadView();
   }
 
@@ -795,6 +935,32 @@
   function init() {
     wireEvents();
     app.UI.showScreen('fc-upload');
+
+    window.addEventListener('quizzard:cloud-updated', function () {
+      if (fcState().currentScreen === 'fc-upload') {
+        syncFcUploadCloud();
+      }
+    });
+
+    try {
+      var rawPending = window.sessionStorage.getItem('quizzard_pending_csv');
+      if (rawPending) {
+        var pending = JSON.parse(rawPending);
+        if (pending && pending.targetMode === 'flashcards' && pending.csvText) {
+          window.sessionStorage.removeItem('quizzard_pending_csv');
+          var loadedOk = loadCsvText(
+            pending.fileName || 'flashcards.csv',
+            pending.csvText,
+            pending.savedCsvId || null
+          );
+          if (loadedOk && pending.autoStart) {
+            startSession(fcState().parsedCards, false);
+          }
+        }
+      }
+    } catch (err) {
+      // Ignore storage errors
+    }
   }
 
   app.Flashcards = {

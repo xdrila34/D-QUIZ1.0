@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account — QUIZZARD by D.L</title>
+  <meta name="description" content="Sign in to QUIZZARD by D.L to save uploaded CSV files, track your quiz scores, and retry quizzes anytime." />
+  <meta property="og:title" content="My Account — QUIZZARD by D.L" />
+  <meta property="og:description" content="Save uploaded CSV files, check your quiz score history, and retry quizzes directly from your QUIZZARD account." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=3" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon-64x64.png?v=3" />
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=3" />
+  <link rel="shortcut icon" type="image/x-icon" href="favicon.ico?v=3" />
+  <link rel="apple-touch-icon" sizes="192x192" href="favicon-192x192.png?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/theme.js"></script>
+</head>
+<body data-page="account">
+  <!-- Sticky Top Navigation Bar -->
+  <header class="navbar" role="banner">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand" aria-label="QUIZZARD by D.L Home">
+        <span class="nav-logo-crop">
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-light"
+            width="224"
+            height="63"
+          />
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-dark"
+            width="224"
+            height="63"
+          />
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+        <a href="tutorial.html" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
+        <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
+        <div id="nav-lang-dropdown" class="nav-lang-dropdown">
+          <button type="button" id="nav-lang-btn" class="nav-lang-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-lang-menu" aria-label="Language">
+            <span id="nav-lang-active-flag" class="flag-icon" aria-hidden="true">
+              <svg width="18" height="12" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                <rect width="60" height="42" fill="#012169" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+              </svg>
+            </span>
+            <span id="nav-lang-active-label" class="nav-lang-label" data-i18n="lang_abbr_en">ENG</span>
+            <svg class="nav-lang-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div id="nav-lang-menu" class="nav-lang-menu is-hidden" role="menu" aria-label="Language" hidden>
+            <button type="button" class="nav-lang-option" data-lang-choice="en" role="menuitemradio" aria-checked="true" aria-label="English" title="English">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#012169" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                  <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                  <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_en">ENG</span>
+            </button>
+            <button type="button" class="nav-lang-option" data-lang-choice="sq" role="menuitemradio" aria-checked="false" aria-label="Shqip" title="Shqip">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#E41E20" />
+                  <g fill="#111111">
+                    <circle cx="26.5" cy="11.5" r="2.1" />
+                    <circle cx="33.5" cy="11.5" r="2.1" />
+                    <path d="M24.2 11L21.5 10.2L24 12.6Z" />
+                    <path d="M35.8 11L38.5 10.2L36 12.6Z" />
+                    <path d="M27 13L28.5 17.5H31.5L33 13L31 15L30 13.5L29 15Z" />
+                    <path d="M30 17L24 14.5L18.5 12L17 15.5L22.5 18L17.5 19.5L23.5 21.5L27 20.5L28 28.5L24.5 32.5L26.5 33.5L29.5 29.5L30 34.5L30.5 29.5L33.5 33.5L35.5 32.5L32 28.5L33 20.5L36.5 21.5L42.5 19.5L37.5 18L43 15.5L41.5 12L36 14.5Z" />
+                  </g>
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_sq">ALB</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="nav-prompt-btn" class="nav-prompt-cta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 4H6C4.89543 4 4 4.89543 4 6V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M14 4H20V10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M20 4L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span data-i18n="nav_ai_prompt">AI Prompt</span>
+        </button>
+        <button type="button" id="nav-auth-btn" class="btn btn-secondary btn-sm nav-auth-btn">
+          <span data-i18n="nav_sign_in">Sign In</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <div class="account-layout">
+      <!-- Loading State -->
+      <section id="account-loading-view" class="card account-auth-card">
+        <p class="hero-subtitle" data-i18n="acc_loading">Connecting to your account...</p>
+      </section>
+
+      <!-- Signed-Out View -->
+      <section id="account-signed-out-view" class="account-signed-out is-hidden" aria-labelledby="acc-signin-heading" hidden>
+        <div class="card account-auth-card">
+          <span class="mode-index" data-i18n="acc_kicker">Personal Study Vault</span>
+          <h1 id="acc-signin-heading" class="hero-title" data-i18n="acc_signin_title">Your CSV Library &amp; Score History</h1>
+          <p class="hero-subtitle" data-i18n="acc_signin_desc">
+            Sign in with your Google account to save uploaded quiz and flashcard CSV files, track your quiz scores over time, and retry past quizzes in one click.
+          </p>
+
+          <div class="account-benefits-grid">
+            <div class="account-benefit-box">
+              <strong data-i18n="acc_b1_title">Saved CSV Library</strong>
+              <span data-i18n="acc_b1_desc">Keep your uploaded Quiz and Flashcard CSVs accessible across sessions and devices.</span>
+            </div>
+            <div class="account-benefit-box">
+              <strong data-i18n="acc_b2_title">Detailed Score Tracking</strong>
+              <span data-i18n="acc_b2_desc">Every completed quiz records accuracy, timing, and question breakdowns automatically.</span>
+            </div>
+            <div class="account-benefit-box">
+              <strong data-i18n="acc_b3_title">One-Click Quiz Retry</strong>
+              <span data-i18n="acc_b3_desc">Relaunch any saved CSV or past attempt as a freshly shuffled timed quiz anytime.</span>
+            </div>
+          </div>
+
+          <div id="account-auth-error" class="account-banner is-hidden" role="alert" hidden></div>
+
+          <div class="account-auth-actions">
+            <button type="button" id="account-google-signin-btn" class="btn btn-primary btn-lg account-google-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M21.8 10.2H12v3.9h5.6c-.3 1.5-1.4 3.4-5.6 3.4-3.4 0-6.1-2.8-6.1-6.2S8.6 5.1 12 5.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 2.4 14.7 1.5 12 1.5 6.2 1.5 1.5 6.2 1.5 12S6.2 22.5 12 22.5c6.1 0 10.1-4.3 10.1-10.3 0-.7-.1-1.4-.3-2z" />
+              </svg>
+              <span data-i18n="acc_google_btn">Continue with Google</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signed-In Dashboard -->
+      <section id="account-dashboard-view" class="account-dashboard is-hidden" aria-labelledby="account-display-name" hidden>
+        <!-- Profile Header Card -->
+        <div class="card account-profile-card">
+          <div class="account-profile-top">
+            <div class="account-identity">
+              <div id="account-avatar-wrap" class="account-avatar" aria-hidden="true"></div>
+              <div class="account-identity-text">
+                <h1 id="account-display-name" class="account-name">Student</h1>
+                <p id="account-email-text" class="account-email"></p>
+              </div>
+            </div>
+            <div class="account-profile-actions">
+              <a href="quiz.html" class="btn btn-primary btn-sm" data-i18n="home_start_quiz">Start a Quiz</a>
+              <button type="button" id="account-signout-btn" class="btn btn-secondary btn-sm" data-i18n="acc_sign_out">
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <div class="results-stats-grid account-stats-grid">
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="acc_stat_quizzes">Quizzes Taken</span>
+              <span id="acc-stat-quizzes" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="acc_stat_avg">Average Score</span>
+              <span id="acc-stat-average" class="stat-value">0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="acc_stat_best">Best Score</span>
+              <span id="acc-stat-best" class="stat-value stat-correct">0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="acc_stat_csvs">Saved CSVs</span>
+              <span id="acc-stat-csvs" class="stat-value">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workspace Tabs -->
+        <div class="account-tabs-bar">
+          <div class="filter-tabs" role="tablist" aria-label="Account sections">
+            <button
+              type="button"
+              id="account-tab-csvs"
+              class="filter-tab is-active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="account-panel-csvs"
+            >
+              <span data-i18n="acc_tab_csvs">Saved CSV Files</span>
+              (<span id="account-tab-csv-count">0</span>)
+            </button>
+            <button
+              type="button"
+              id="account-tab-scores"
+              class="filter-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="account-panel-scores"
+            >
+              <span data-i18n="acc_tab_scores">Score History</span>
+              (<span id="account-tab-scores-count">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 1: Saved CSV Library -->
+        <section id="account-panel-csvs" class="account-panel" role="tabpanel" aria-labelledby="account-tab-csvs">
+          <div class="account-toolbar">
+            <div class="account-toolbar-left">
+              <input
+                type="search"
+                id="account-csv-search"
+                class="form-control account-search-input"
+                placeholder="Search saved CSV files..."
+                data-i18n-placeholder="acc_search_ph"
+                aria-label="Search saved CSV files"
+              />
+              <div id="account-csv-type-filter" class="filter-tabs" role="group" aria-label="Filter CSV type">
+                <button type="button" class="filter-tab is-active" data-type="all" aria-selected="true" data-i18n="filter_all">All</button>
+                <button type="button" class="filter-tab" data-type="quiz" aria-selected="false" data-i18n="nav_quiz">Quiz</button>
+                <button type="button" class="filter-tab" data-type="flashcards" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+              </div>
+            </div>
+            <div class="account-toolbar-right">
+              <input
+                type="file"
+                id="account-csv-upload-input"
+                class="visually-hidden"
+                accept=".csv,text/csv"
+                aria-label="Upload CSV to Saved Library"
+              />
+              <button type="button" id="account-csv-upload-btn" class="btn btn-primary btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 15V17C4 18.6569 5.34315 20 7 20H17C18.6569 20 20 18.6569 20 17V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span data-i18n="acc_upload_save_btn">Upload &amp; Save CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="account-upload-feedback" class="account-banner is-hidden" role="status" aria-live="polite" hidden></div>
+
+          <div id="account-csv-empty" class="card account-empty-card is-hidden" hidden>
+            <p class="account-empty-text" data-empty-msg data-i18n="acc_csv_empty_all">
+              No CSV files saved yet. Upload a CSV above or take a quiz to automatically save it here.
+            </p>
+            <div class="account-empty-actions">
+              <a href="quiz.html" class="btn btn-primary btn-sm" data-i18n="home_start_quiz">Start a Quiz</a>
+              <a href="flashcards.html" class="btn btn-secondary btn-sm" data-i18n="home_study_fc">Study Flashcards</a>
+            </div>
+          </div>
+
+          <div id="account-csv-list" class="account-items-grid"></div>
+        </section>
+
+        <!-- Panel 2: Quiz Score History -->
+        <section id="account-panel-scores" class="account-panel is-hidden" role="tabpanel" aria-labelledby="account-tab-scores" hidden>
+          <div id="account-score-empty" class="card account-empty-card is-hidden" hidden>
+            <p class="account-empty-text" data-i18n="acc_scores_empty">
+              No completed quiz scores yet. Finish a quiz in Quiz Mode to record your score history here.
+            </p>
+            <div class="account-empty-actions">
+              <a href="quiz.html" class="btn btn-primary btn-sm" data-i18n="home_start_quiz">Start a Quiz</a>
+            </div>
+          </div>
+
+          <div id="account-score-list" class="account-items-grid"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="site-footer-inner">
+      <div class="footer-brand-note">
+        <a href="index.html" class="footer-logo-badge" aria-label="QUIZZARD by D.L Home">
+          <span class="footer-logo-crop">
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-light"
+              width="194"
+              height="55"
+            />
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-dark"
+              width="194"
+              height="55"
+            />
+          </span>
+        </a>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span data-i18n="footer_note">Use instantly in your browser without an account, or sign in anytime to save CSVs and quiz scores.</span>
+      </div>
+      <div class="footer-actions">
+        <div class="footer-links">
+          <a href="index.html" class="footer-link" data-i18n="nav_home">Home</a>
+          <a href="tutorial.html" class="footer-link" data-i18n="nav_tutorial">Tutorial</a>
+          <a href="flashcards.html" class="footer-link" data-i18n="nav_flashcards">Flashcards</a>
+          <a href="quiz.html" class="footer-link" data-i18n="nav_quiz">Quiz</a>
+          <a href="account.html" class="footer-link" data-i18n="nav_account">Account</a>
+        </div>
+        <div class="footer-theme-toggle" role="group" aria-label="Theme">
+          <button type="button" class="footer-theme-btn" data-theme-choice="light" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2" />
+              <path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span data-i18n="theme_light">Light</span>
+          </button>
+          <button type="button" class="footer-theme-btn" data-theme-choice="dark" aria-pressed="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="theme_dark">Dark</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- AI PROMPT MODAL -->
+  <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <h2 id="modal-prompt-title" class="modal-title" data-i18n="modal_prompt_title_home">AI CSV Prompt Generator</h2>
+        <button type="button" id="modal-prompt-close" class="modal-close-btn" aria-label="Close AI Prompt modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-description" data-i18n="modal_prompt_desc_home">
+          Choose the mode and language below, then copy the prompt and give it to any AI agent with your study material.
+        </p>
+        <div class="modal-toolbar">
+          <div class="modal-toolbar-group">
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_version_label">Version</span>
+              <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt version">
+                <button type="button" class="filter-tab" data-mode="quiz" role="tab" aria-selected="false" data-i18n="nav_quiz">Quiz</button>
+                <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+              </div>
+            </div>
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_lang_label">Language</span>
+              <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
+                <button type="button" class="filter-tab" data-lang="en" role="tab" aria-selected="false" data-i18n="lang_en">English</button>
+                <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false" data-i18n="lang_sq">Shqip</button>
+              </div>
+            </div>
+            <div id="prompt-count-pair" class="modal-toolbar-pair">
+              <span class="prompt-count-label-wrap">
+                <label for="prompt-question-count" class="modal-toolbar-label" data-i18n="modal_question_count_label">Questions</label>
+                <span id="prompt-count-info" class="prompt-count-info">
+                  <button type="button" id="prompt-count-info-btn" class="prompt-info-btn" aria-label="Question count tip" aria-describedby="prompt-count-tooltip" aria-expanded="false">!</button>
+                  <span id="prompt-count-tooltip" class="prompt-info-tooltip" role="tooltip" data-i18n="modal_question_count_tip">more slides = more questions</span>
+                </span>
+              </span>
+              <select id="prompt-question-count" class="prompt-count-select">
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="40" selected>40</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="prompt-gate-notice" class="prompt-gate-notice" role="status" aria-live="polite">
+          <h3 class="prompt-gate-title" data-i18n="prompt_gate_title">Select your options first</h3>
+          <p id="prompt-gate-text" class="prompt-gate-text" data-i18n="prompt_gate_both">
+            Choose a Version (Quiz or Flashcards) and a Language (English or Shqip) above to generate your AI prompt.
+          </p>
+        </div>
+        <div id="prompt-content-layout" class="prompt-content-layout is-hidden" hidden>
+          <div class="prompt-textarea-wrap">
+            <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
+            <textarea id="ai-prompt-textarea" class="prompt-textarea is-hidden" readonly rows="14" hidden></textarea>
+          </div>
+          <div id="prompt-toolbar-actions" class="prompt-side-actions is-hidden" hidden>
+            <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm prompt-side-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+                <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt" disabled>Copy Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="modal-backdrop is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title" data-i18n="confirm_default_title">Confirm Action</h2>
+        <button type="button" id="confirm-modal-close" class="modal-close-btn" aria-label="Close confirmation dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="modal-description"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary" data-i18n="confirm_cancel">Cancel</button>
+        <button type="button" id="confirm-accept-btn" class="btn btn-primary" data-i18n="confirm_accept">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/state.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/csv-parser.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/prompt-data.js"></script>
+  <script src="js/timer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/results.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/csv-vault.js"></script>
+  <script src="js/app.js"></script>
+  <script type="module" src="/src/firebase-client.ts"></script>
+  <script type="module" src="/src/account-page.ts"></script>
+</body>
+</html>

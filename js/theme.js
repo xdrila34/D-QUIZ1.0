@@ -1,8 +1,8 @@
 /**
  * js/theme.js
- * Responsibility: Applies saved/system Light or Dark theme and saved language
- * before first paint, and controls the bottom-right Gear Settings popover
- * (Theme: Light/Dark + Language: English/Shqip).
+ * Responsibility: Applies saved Light or Dark theme (defaulting to Dark by itself)
+ * and saved language before first paint, and controls the footer Theme selector
+ * and navbar Language dropdown menu.
  * Dependencies: None (gracefully integrates with window.QuizApp.I18n once loaded).
  */
 (function (global) {
@@ -10,12 +10,7 @@
 
   var THEME_KEY = 'csv_quiz_maker_theme';
   var LANG_KEY = 'csv_quiz_maker_lang';
-  var GEAR_HINT_DELAY_MS = 10000;
-  var GEAR_HINT_DURATION_MS = 3000;
   var app = (global.QuizApp = global.QuizApp || {});
-  var gearHintTimer = null;
-  var gearHintHideTimer = null;
-  var gearHintDismissedSession = false;
 
   function readStorage(key) {
     try {
@@ -37,7 +32,7 @@
 
   function readSavedTheme() {
     var saved = readStorage(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') {
+    if (saved === 'light' || saved === 'dark') {
       return saved;
     }
     return 'dark';
@@ -64,143 +59,40 @@
     return applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
   }
 
-  function cancelGearHintTimer() {
-    if (gearHintTimer !== null) {
-      global.clearTimeout(gearHintTimer);
-      gearHintTimer = null;
-    }
-    if (gearHintHideTimer !== null) {
-      global.clearTimeout(gearHintHideTimer);
-      gearHintHideTimer = null;
-    }
+  function isLangMenuOpen() {
+    var menu = document.getElementById('nav-lang-menu');
+    return Boolean(menu && !menu.classList.contains('is-hidden'));
   }
 
-  function dismissGearHint() {
-    cancelGearHintTimer();
-    gearHintDismissedSession = true;
-    var existing = document.getElementById('settings-hint-bubble');
-    if (existing && existing.parentNode) {
-      existing.parentNode.removeChild(existing);
-    }
-  }
-
-  function translateText(key, fallback) {
-    if (app.I18n && typeof app.I18n.t === 'function') {
-      var val = app.I18n.t(key);
-      if (val && val !== key) {
-        return val;
-      }
-    }
-    return fallback;
-  }
-
-  function showGearHint() {
-    gearHintTimer = null;
-    if (gearHintDismissedSession || isPopoverOpen()) {
+  function openLangMenu() {
+    var menu = document.getElementById('nav-lang-menu');
+    var btn = document.getElementById('nav-lang-btn');
+    if (!menu || !btn) {
       return;
     }
-
-    var widget = document.getElementById('settings-widget');
-    var fab = document.getElementById('settings-fab-btn');
-    if (!widget || !fab || document.getElementById('settings-hint-bubble')) {
-      return;
-    }
-
-    var bubble = document.createElement('div');
-    bubble.id = 'settings-hint-bubble';
-    bubble.className = 'settings-hint-bubble';
-    bubble.setAttribute('role', 'status');
-    bubble.setAttribute('aria-live', 'polite');
-
-    var header = document.createElement('div');
-    header.className = 'settings-hint-header';
-
-    var title = document.createElement('span');
-    title.className = 'settings-hint-title';
-    title.setAttribute('data-i18n', 'settings_hint_title');
-    title.textContent = translateText('settings_hint_title', 'Theme & Language');
-
-    var closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.id = 'settings-hint-close';
-    closeBtn.className = 'settings-hint-close';
-    closeBtn.setAttribute('aria-label', translateText('settings_hint_close', 'Dismiss tip'));
-    closeBtn.textContent = '\u00d7';
-    closeBtn.addEventListener('click', function (event) {
-      event.stopPropagation();
-      dismissGearHint();
-    });
-
-    header.appendChild(title);
-    header.appendChild(closeBtn);
-
-    var text = document.createElement('p');
-    text.className = 'settings-hint-text';
-    text.setAttribute('data-i18n', 'settings_hint_body');
-    text.textContent = translateText(
-      'settings_hint_body',
-      'Use this settings tab anytime to switch between Dark and Light mode or change the language (English / Shqip).'
-    );
-
-    bubble.appendChild(header);
-    bubble.appendChild(text);
-
-    widget.insertBefore(bubble, fab);
-
-    if (app.I18n && typeof app.I18n.applyDomTranslations === 'function') {
-      app.I18n.applyDomTranslations();
-    }
-
-    gearHintHideTimer = global.setTimeout(dismissGearHint, GEAR_HINT_DURATION_MS);
+    menu.hidden = false;
+    menu.classList.remove('is-hidden');
+    btn.setAttribute('aria-expanded', 'true');
+    btn.classList.add('is-open');
   }
 
-  function scheduleGearHint() {
-    if (gearHintDismissedSession || gearHintTimer !== null || document.getElementById('settings-hint-bubble')) {
+  function closeLangMenu() {
+    var menu = document.getElementById('nav-lang-menu');
+    var btn = document.getElementById('nav-lang-btn');
+    if (!menu || !btn) {
       return;
     }
-    var widget = document.getElementById('settings-widget');
-    var fab = document.getElementById('settings-fab-btn');
-    if (!widget || !fab) {
-      return;
-    }
-    gearHintTimer = global.setTimeout(showGearHint, GEAR_HINT_DELAY_MS);
+    menu.classList.add('is-hidden');
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    btn.classList.remove('is-open');
   }
 
-  function isPopoverOpen() {
-    var popover = document.getElementById('settings-popover');
-    return Boolean(popover && !popover.classList.contains('is-hidden'));
-  }
-
-  function openPopover() {
-    var popover = document.getElementById('settings-popover');
-    var fab = document.getElementById('settings-fab-btn');
-    if (!popover || !fab) {
-      return;
-    }
-    dismissGearHint();
-    popover.hidden = false;
-    popover.classList.remove('is-hidden');
-    fab.setAttribute('aria-expanded', 'true');
-    fab.classList.add('is-open');
-  }
-
-  function closePopover() {
-    var popover = document.getElementById('settings-popover');
-    var fab = document.getElementById('settings-fab-btn');
-    if (!popover || !fab) {
-      return;
-    }
-    popover.classList.add('is-hidden');
-    popover.hidden = true;
-    fab.setAttribute('aria-expanded', 'false');
-    fab.classList.remove('is-open');
-  }
-
-  function togglePopover() {
-    if (isPopoverOpen()) {
-      closePopover();
+  function toggleLangMenu() {
+    if (isLangMenuOpen()) {
+      closeLangMenu();
     } else {
-      openPopover();
+      openLangMenu();
     }
   }
 
@@ -216,16 +108,36 @@
 
     var lang = app.I18n ? app.I18n.getLang() : readSavedLang();
     var langButtons = document.querySelectorAll('[data-lang-choice]');
+    var activeOptionFlag = null;
     for (var j = 0; j < langButtons.length; j++) {
       var lbtn = langButtons[j];
       var lActive = lbtn.getAttribute('data-lang-choice') === lang;
       lbtn.classList.toggle('is-active', lActive);
-      lbtn.setAttribute('aria-pressed', lActive ? 'true' : 'false');
+      if (lbtn.getAttribute('role') === 'menuitemradio') {
+        lbtn.setAttribute('aria-checked', lActive ? 'true' : 'false');
+      } else {
+        lbtn.setAttribute('aria-pressed', lActive ? 'true' : 'false');
+      }
+      if (lActive) {
+        activeOptionFlag = lbtn.querySelector('.flag-icon svg');
+      }
     }
 
-    var hintCloseBtn = document.getElementById('settings-hint-close');
-    if (hintCloseBtn) {
-      hintCloseBtn.setAttribute('aria-label', translateText('settings_hint_close', 'Dismiss tip'));
+    var activeLabel = document.getElementById('nav-lang-active-label');
+    if (activeLabel) {
+      activeLabel.setAttribute('data-i18n', lang === 'sq' ? 'lang_abbr_sq' : 'lang_abbr_en');
+      activeLabel.textContent = lang === 'sq' ? 'ALB' : 'ENG';
+    }
+
+    var activeFlagSlot = document.getElementById('nav-lang-active-flag');
+    if (activeFlagSlot && activeOptionFlag) {
+      while (activeFlagSlot.firstChild) {
+        activeFlagSlot.removeChild(activeFlagSlot.firstChild);
+      }
+      var clonedSvg = activeOptionFlag.cloneNode(true);
+      clonedSvg.setAttribute('width', '18');
+      clonedSvg.setAttribute('height', '12');
+      activeFlagSlot.appendChild(clonedSvg);
     }
   }
 
@@ -234,13 +146,13 @@
     document.documentElement.setAttribute('data-theme', resolvedTheme);
     syncSettingsUI();
 
-    var fab = document.getElementById('settings-fab-btn');
-    var widget = document.getElementById('settings-widget');
-    if (fab && !fab.getAttribute('data-settings-wired')) {
-      fab.setAttribute('data-settings-wired', 'true');
-      fab.addEventListener('click', function (event) {
+    var langBtn = document.getElementById('nav-lang-btn');
+    var langDropdown = document.getElementById('nav-lang-dropdown');
+    if (langBtn && !langBtn.getAttribute('data-lang-dropdown-wired')) {
+      langBtn.setAttribute('data-lang-dropdown-wired', 'true');
+      langBtn.addEventListener('click', function (event) {
         event.stopPropagation();
-        togglePopover();
+        toggleLangMenu();
       });
     }
 
@@ -270,39 +182,36 @@
               document.documentElement.setAttribute('lang', nextLang === 'sq' ? 'sq' : 'en');
             }
             syncSettingsUI();
+            closeLangMenu();
           });
         }
       })(langButtons[j]);
     }
 
-    if (!document.documentElement.getAttribute('data-settings-doc-wired')) {
-      document.documentElement.setAttribute('data-settings-doc-wired', 'true');
+    if (!document.documentElement.getAttribute('data-lang-doc-wired')) {
+      document.documentElement.setAttribute('data-lang-doc-wired', 'true');
       document.addEventListener('click', function (event) {
-        if (!isPopoverOpen()) {
+        if (!isLangMenuOpen()) {
           return;
         }
-        if (widget && !widget.contains(event.target)) {
-          closePopover();
+        var currentDropdown = document.getElementById('nav-lang-dropdown') || langDropdown;
+        if (currentDropdown && !currentDropdown.contains(event.target)) {
+          closeLangMenu();
         }
       });
       document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') {
-          if (isPopoverOpen()) {
-            closePopover();
-            if (fab) {
-              fab.focus();
-            }
-          } else if (document.getElementById('settings-hint-bubble')) {
-            dismissGearHint();
+        if (event.key === 'Escape' && isLangMenuOpen()) {
+          closeLangMenu();
+          var currentBtn = document.getElementById('nav-lang-btn');
+          if (currentBtn) {
+            currentBtn.focus();
           }
         }
       });
     }
-
-    scheduleGearHint();
   }
 
-  // Apply immediately in <head> before paint
+  // Apply immediately in <head> before paint (defaults to dark theme by itself)
   document.documentElement.setAttribute('data-theme', readSavedTheme());
   document.documentElement.setAttribute('lang', readSavedLang());
 
@@ -312,7 +221,6 @@
     get: getTheme,
     toggle: toggleTheme,
     syncSettingsUI: syncSettingsUI,
-    closePopover: closePopover,
-    dismissGearHint: dismissGearHint
+    closeLangMenu: closeLangMenu
   };
 })(window);

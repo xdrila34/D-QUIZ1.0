@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — QUIZZARD by D.L</title>
-  <meta name="description" content="Privacy Policy for QUIZZARD by D.L explaining local browser CSV processing, minimal localStorage preferences, and Formspree error-report handling." />
-  <meta property="og:title" content="Privacy Policy — QUIZZARD by D.L" />
-  <meta property="og:description" content="Privacy Policy for QUIZZARD by D.L explaining local browser CSV processing, minimal localStorage preferences, and Formspree error-report handling." />
+  <title>Privacy &amp; Policy — QUIZZARD by D.L</title>
+  <meta name="description" content="Read how QUIZZARD by D.L handles local CSV processing, browser preferences, optional cloud account data, and error reports." />
+  <meta property="og:title" content="Privacy &amp; Policy — QUIZZARD by D.L" />
+  <meta property="og:description" content="How QUIZZARD by D.L handles CSV files, browser storage, and optional account syncing." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=3" />
   <link rel="icon" type="image/png" sizes="64x64" href="favicon-64x64.png?v=3" />
@@ -49,6 +49,53 @@
         <a href="tutorial.html" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
         <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
         <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
+        <div id="nav-lang-dropdown" class="nav-lang-dropdown">
+          <button type="button" id="nav-lang-btn" class="nav-lang-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-lang-menu" aria-label="Language">
+            <span id="nav-lang-active-flag" class="flag-icon" aria-hidden="true">
+              <svg width="18" height="12" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                <rect width="60" height="42" fill="#012169" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+              </svg>
+            </span>
+            <span id="nav-lang-active-label" class="nav-lang-label" data-i18n="lang_abbr_en">ENG</span>
+            <svg class="nav-lang-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div id="nav-lang-menu" class="nav-lang-menu is-hidden" role="menu" aria-label="Language" hidden>
+            <button type="button" class="nav-lang-option" data-lang-choice="en" role="menuitemradio" aria-checked="true" aria-label="English" title="English">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#012169" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                  <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                  <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_en">ENG</span>
+            </button>
+            <button type="button" class="nav-lang-option" data-lang-choice="sq" role="menuitemradio" aria-checked="false" aria-label="Shqip" title="Shqip">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#E41E20" />
+                  <g fill="#111111">
+                    <circle cx="26.5" cy="11.5" r="2.1" />
+                    <circle cx="33.5" cy="11.5" r="2.1" />
+                    <path d="M24.2 11L21.5 10.2L24 12.6Z" />
+                    <path d="M35.8 11L38.5 10.2L36 12.6Z" />
+                    <path d="M27 13L28.5 17.5H31.5L33 13L31 15L30 13.5L29 15Z" />
+                    <path d="M30 17L24 14.5L18.5 12L17 15.5L22.5 18L17.5 19.5L23.5 21.5L27 20.5L28 28.5L24.5 32.5L26.5 33.5L29.5 29.5L30 34.5L30.5 29.5L33.5 33.5L35.5 32.5L32 28.5L33 20.5L36.5 21.5L42.5 19.5L37.5 18L43 15.5L41.5 12L36 14.5Z" />
+                  </g>
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_sq">ALB</span>
+            </button>
+          </div>
+        </div>
       </nav>
 
       <div class="nav-actions">
@@ -60,98 +107,72 @@
           </svg>
           <span data-i18n="nav_ai_prompt">AI Prompt</span>
         </button>
+        <button type="button" id="nav-auth-btn" class="btn btn-secondary btn-sm nav-auth-btn">
+          <span data-i18n="nav_sign_in">Sign In</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main class="main-container">
     <div class="home-layout">
-      <!-- =========================================================
-           PRIVACY POLICY HERO
-           ========================================================= -->
-      <header class="upload-hero tutorial-page-hero" aria-labelledby="privacy-heading">
-        <div class="upload-crest" aria-hidden="true">
-          <img
-            src="assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-            data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-            alt=""
-            class="upload-crest-img logo-for-light"
-            width="240"
-            height="90"
-          />
-          <img
-            src="assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-            data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-            alt=""
-            class="upload-crest-img logo-for-dark"
-            width="240"
-            height="90"
-          />
-        </div>
-        <h1 id="privacy-heading" class="hero-title" data-i18n="priv_title">Privacy Policy</h1>
+      <section class="hero-header" aria-labelledby="priv-heading">
+        <span class="mode-index" data-i18n="nav_privacy">Privacy &amp; Policy</span>
+        <h1 id="priv-heading" class="hero-title" data-i18n="priv_title">Privacy Policy</h1>
         <p class="hero-subtitle" data-i18n="priv_subtitle">
-          QUIZZARD by D.L is designed to keep your study files private on your own device, with minimal data collection limited to optional error reports.
+          QUIZZARD by D.L lets you study immediately in your browser without an account, while keeping optional saved scores and CSVs private to your account.
         </p>
         <p class="privacy-updated" data-i18n="priv_updated">Last updated: November 2026</p>
-      </header>
+      </section>
 
-      <!-- =========================================================
-           PRIVACY POLICY SECTIONS
-           ========================================================= -->
-      <section class="home-section" aria-label="Privacy Policy Details">
-        <div class="privacy-grid">
-          <article class="card privacy-card">
-            <span class="privacy-num" data-i18n="priv_s1_num">01. Study Data</span>
-            <h2 class="privacy-card-title" data-i18n="priv_s1_title">Local CSV Processing Only</h2>
-            <p class="privacy-card-text" data-i18n="priv_s1_text">
-              Every CSV file you upload for Quiz Mode or Flashcards Mode is read, validated, and run strictly inside your browser memory. Your questions, flashcards, hints, and quiz scores are never uploaded to our servers or shared with third parties.
-            </p>
-          </article>
-
-          <article class="card privacy-card">
-            <span class="privacy-num" data-i18n="priv_s2_num">02. Browser Storage</span>
-            <h2 class="privacy-card-title" data-i18n="priv_s2_title">Preferences &amp; Spam Cooldown</h2>
-            <p class="privacy-card-text" data-i18n="priv_s2_text">
-              We do not use advertising trackers, analytics scripts, or tracking cookies. We only store lightweight values in your browser's localStorage to remember your experience:
-            </p>
-            <ul class="privacy-list">
-              <li data-i18n="priv_s2_li1">Selected appearance theme (Light or Dark)</li>
-              <li data-i18n="priv_s2_li2">Selected interface language (English or Shqip)</li>
-              <li data-i18n="priv_s2_li3">Timestamp of your last error report (for the 5-minute anti-spam cooldown)</li>
-            </ul>
-          </article>
-
-          <article class="card privacy-card">
-            <span class="privacy-num" data-i18n="priv_s3_num">03. Contact Form</span>
-            <h2 class="privacy-card-title" data-i18n="priv_s3_title">Error Reports via Formspree</h2>
-            <p class="privacy-card-text" data-i18n="priv_s3_text">
-              If you voluntarily submit the error-report form on the home page, your email address, selected area, and message are sent via Formspree (formspree.io), including Formspree's spam and CAPTCHA verification. This information is used solely to investigate bugs and reply to your message.
-            </p>
-          </article>
-
-          <article class="card privacy-card">
-            <span class="privacy-num" data-i18n="priv_s4_num">04. Third-Party Services</span>
-            <h2 class="privacy-card-title" data-i18n="priv_s4_title">External AI Links &amp; Web Fonts</h2>
-            <p class="privacy-card-text" data-i18n="priv_s4_text">
-              Links inside the Suggested AI menu (such as Claude, ChatGPT, Gemini, Grok, and Perplexity) open external websites governed by their own privacy policies. Font stylesheets are loaded from Google Fonts to render typography consistently across devices.
-            </p>
-          </article>
-        </div>
-
-        <article class="card privacy-contact-card">
-          <h2 class="privacy-card-title" data-i18n="priv_s5_title">Your Choices &amp; Questions</h2>
-          <p class="privacy-card-text" data-i18n="priv_s5_text">
-            You can clear saved browser preferences at any time from your browser's site data settings. If you previously sent an error report and would like it reviewed or removed, reach out through the contact form on the home page.
+      <section class="privacy-grid" aria-label="Privacy details">
+        <article class="card privacy-card">
+          <span class="privacy-num" data-i18n="priv_s1_num">01. Study Data</span>
+          <h2 class="privacy-card-title" data-i18n="priv_s1_title">Local Study &amp; Optional Account Sync</h2>
+          <p class="privacy-card-text" data-i18n="priv_s1_text">
+            Every CSV file you upload runs directly inside your browser so you can study without an account. If you choose to open an account and sign in, your uploaded CSV files and quiz scores are saved securely to your personal library.
           </p>
-          <div class="tutorial-section-actions">
-            <a href="index.html#contact" class="btn btn-primary home-cta-link" data-i18n="priv_contact_cta">
-              Go to Contact Form
-            </a>
-            <a href="index.html" class="btn btn-secondary home-cta-link" data-i18n="priv_back_home">
-              Back to Home
-            </a>
-          </div>
         </article>
+
+        <article class="card privacy-card">
+          <span class="privacy-num" data-i18n="priv_s2_num">02. Browser Storage</span>
+          <h2 class="privacy-card-title" data-i18n="priv_s2_title">Preferences &amp; Spam Cooldown</h2>
+          <p class="privacy-card-text" data-i18n="priv_s2_text">
+            The website only stores essential client-side preferences in localStorage:
+          </p>
+          <ul class="privacy-list">
+            <li data-i18n="priv_s2_li1">Selected appearance theme (Dark by default, or Light)</li>
+            <li data-i18n="priv_s2_li2">Selected interface language (English or Shqip)</li>
+            <li data-i18n="priv_s2_li3">Timestamp of your last error report (for the 5-minute anti-spam cooldown)</li>
+          </ul>
+        </article>
+
+        <article class="card privacy-card">
+          <span class="privacy-num" data-i18n="priv_s3_num">03. Contact Form</span>
+          <h2 class="privacy-card-title" data-i18n="priv_s3_title">Error Reports via Formspree</h2>
+          <p class="privacy-card-text" data-i18n="priv_s3_text">
+            If you choose to submit a report via the Report an Error form on the Home page, only the name, email, and message you enter are transmitted to Formspree so we can respond.
+          </p>
+        </article>
+
+        <article class="card privacy-card">
+          <span class="privacy-num" data-i18n="priv_s4_num">04. Third-Party Services</span>
+          <h2 class="privacy-card-title" data-i18n="priv_s4_title">External AI Links &amp; Web Fonts</h2>
+          <p class="privacy-card-text" data-i18n="priv_s4_text">
+            External AI assistant shortcuts open third-party websites (such as ChatGPT, Claude, Gemini, Grok, or Perplexity) in a new tab under their own privacy policies.
+          </p>
+        </article>
+      </section>
+
+      <section class="card privacy-contact-card" aria-labelledby="priv-choices-heading">
+        <h2 id="priv-choices-heading" class="privacy-card-title" data-i18n="priv_s5_title">Your Choices &amp; Questions</h2>
+        <p class="privacy-card-text" data-i18n="priv_s5_text">
+          You can use QUIZZARD without creating an account, clear saved browser preferences anytime from your browser&apos;s site data settings, or delete saved CSVs and score records directly inside your Account page.
+        </p>
+        <div class="hero-actions">
+          <a href="index.html#contact" class="btn btn-primary" data-i18n="priv_contact_cta">Go to Contact Form</a>
+          <a href="index.html" class="btn btn-secondary" data-i18n="priv_back_home">Back to Home</a>
+        </div>
       </section>
     </div>
   </main>
@@ -180,36 +201,26 @@
           </span>
         </a>
         <span class="meta-sep" aria-hidden="true">&middot;</span>
-        <span data-i18n="footer_note">Runs 100% locally in your browser. Uploaded CSV files never leave your device.</span>
+        <span data-i18n="footer_note">Use instantly in your browser without an account, or sign in anytime to save CSVs and quiz scores.</span>
       </div>
-      <div class="footer-links">
-        <a href="index.html" class="footer-link" data-i18n="nav_home">Home</a>
-        <a href="tutorial.html" class="footer-link" data-i18n="nav_tutorial">Tutorial</a>
-        <a href="flashcards.html" class="footer-link" data-i18n="nav_flashcards">Flashcards</a>
-        <a href="quiz.html" class="footer-link" data-i18n="nav_quiz">Quiz</a>
-        <a href="privacy.html" class="footer-link" aria-current="page" data-i18n="nav_privacy">Privacy Policy</a>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Floating Settings Gear Widget (Theme + Language) -->
-  <div id="settings-widget" class="settings-widget">
-    <div id="settings-popover" class="settings-popover is-hidden" role="dialog" aria-label="Settings" hidden>
-      <div class="settings-popover-header">
-        <h2 class="settings-popover-title" data-i18n="settings_title">Settings</h2>
-      </div>
-
-      <div class="settings-group">
-        <span class="settings-label" data-i18n="settings_theme">Theme</span>
-        <div class="settings-options-row" role="group" aria-label="Theme">
-          <button type="button" class="settings-option-btn" data-theme-choice="light" aria-pressed="false">
+      <div class="footer-actions">
+        <div class="footer-links">
+          <a href="index.html" class="footer-link" data-i18n="nav_home">Home</a>
+          <a href="tutorial.html" class="footer-link" data-i18n="nav_tutorial">Tutorial</a>
+          <a href="flashcards.html" class="footer-link" data-i18n="nav_flashcards">Flashcards</a>
+          <a href="quiz.html" class="footer-link" data-i18n="nav_quiz">Quiz</a>
+          <a href="account.html" class="footer-link" data-i18n="nav_account">Account</a>
+          <a href="privacy.html" class="footer-link" aria-current="page" data-i18n="nav_privacy">Privacy Policy</a>
+        </div>
+        <div class="footer-theme-toggle" role="group" aria-label="Theme">
+          <button type="button" class="footer-theme-btn" data-theme-choice="light" aria-pressed="false">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2" />
               <path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
             <span data-i18n="theme_light">Light</span>
           </button>
-          <button type="button" class="settings-option-btn" data-theme-choice="dark" aria-pressed="false">
+          <button type="button" class="footer-theme-btn" data-theme-choice="dark" aria-pressed="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -217,61 +228,10 @@
           </button>
         </div>
       </div>
-
-      <div class="settings-group">
-        <span class="settings-label" data-i18n="settings_language">Language</span>
-        <div class="settings-options-row" role="group" aria-label="Language">
-          <button type="button" class="settings-option-btn" data-lang-choice="en" aria-pressed="true">
-            <span class="flag-icon" aria-hidden="true">
-              <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
-                <rect width="60" height="42" fill="#012169" />
-                <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
-                <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
-                <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
-                <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
-              </svg>
-            </span>
-            <span data-i18n="lang_en">English</span>
-          </button>
-          <button type="button" class="settings-option-btn" data-lang-choice="sq" aria-pressed="false">
-            <span class="flag-icon" aria-hidden="true">
-              <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
-                <rect width="60" height="42" fill="#E41E20" />
-                <g fill="#111111">
-                  <circle cx="26.5" cy="11.5" r="2.1" />
-                  <circle cx="33.5" cy="11.5" r="2.1" />
-                  <path d="M24.2 11L21.5 10.2L24 12.6Z" />
-                  <path d="M35.8 11L38.5 10.2L36 12.6Z" />
-                  <path d="M27 13L28.5 17.5H31.5L33 13L31 15L30 13.5L29 15Z" />
-                  <path d="M30 17L24 14.5L18.5 12L17 15.5L22.5 18L17.5 19.5L23.5 21.5L27 20.5L28 28.5L24.5 32.5L26.5 33.5L29.5 29.5L30 34.5L30.5 29.5L33.5 33.5L35.5 32.5L32 28.5L33 20.5L36.5 21.5L42.5 19.5L37.5 18L43 15.5L41.5 12L36 14.5Z" />
-                </g>
-              </svg>
-            </span>
-            <span data-i18n="lang_sq">Shqip</span>
-          </button>
-        </div>
-      </div>
     </div>
+  </footer>
 
-    <button
-      type="button"
-      id="settings-fab-btn"
-      class="settings-fab-btn"
-      aria-label="Settings"
-      aria-haspopup="dialog"
-      aria-expanded="false"
-      aria-controls="settings-popover"
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </button>
-  </div>
-
-  <!-- =========================================================
-       AI PROMPT MODAL (Quiz & Flashcards, English & Shqip)
-       ========================================================= -->
+  <!-- AI PROMPT MODAL -->
   <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>
     <div class="modal-dialog modal-dialog-lg">
       <div class="modal-header">
@@ -282,12 +242,10 @@
           </svg>
         </button>
       </div>
-
       <div class="modal-body">
         <p class="modal-description" data-i18n="modal_prompt_desc_home">
           Choose the mode and language below, then copy the prompt and give it to any AI agent with your study material.
         </p>
-
         <div class="modal-toolbar">
           <div class="modal-toolbar-group">
             <div class="modal-toolbar-pair">
@@ -308,17 +266,8 @@
               <span class="prompt-count-label-wrap">
                 <label for="prompt-question-count" class="modal-toolbar-label" data-i18n="modal_question_count_label">Questions</label>
                 <span id="prompt-count-info" class="prompt-count-info">
-                  <button
-                    type="button"
-                    id="prompt-count-info-btn"
-                    class="prompt-info-btn"
-                    aria-label="Question count tip"
-                    aria-describedby="prompt-count-tooltip"
-                    aria-expanded="false"
-                  >!</button>
-                  <span id="prompt-count-tooltip" class="prompt-info-tooltip" role="tooltip" data-i18n="modal_question_count_tip">
-                    more slides = more questions
-                  </span>
+                  <button type="button" id="prompt-count-info-btn" class="prompt-info-btn" aria-label="Question count tip" aria-describedby="prompt-count-tooltip" aria-expanded="false">!</button>
+                  <span id="prompt-count-tooltip" class="prompt-info-tooltip" role="tooltip" data-i18n="modal_question_count_tip">more slides = more questions</span>
                 </span>
               </span>
               <select id="prompt-question-count" class="prompt-count-select">
@@ -331,115 +280,51 @@
             </div>
           </div>
         </div>
-
         <div id="prompt-gate-notice" class="prompt-gate-notice" role="status" aria-live="polite">
           <h3 class="prompt-gate-title" data-i18n="prompt_gate_title">Select your options first</h3>
           <p id="prompt-gate-text" class="prompt-gate-text" data-i18n="prompt_gate_both">
             Choose a Version (Quiz or Flashcards) and a Language (English or Shqip) above to generate your AI prompt.
           </p>
         </div>
-
         <div id="prompt-content-layout" class="prompt-content-layout is-hidden" hidden>
           <div class="prompt-textarea-wrap">
             <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
-            <textarea
-              id="ai-prompt-textarea"
-              class="prompt-textarea is-hidden"
-              readonly
-              rows="14"
-              hidden
-            ></textarea>
+            <textarea id="ai-prompt-textarea" class="prompt-textarea is-hidden" readonly rows="14" hidden></textarea>
           </div>
-
           <div id="prompt-toolbar-actions" class="prompt-side-actions is-hidden" hidden>
             <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm prompt-side-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
-                <path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="2" />
-              </svg>
               <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
             </button>
-
-            <div class="agent-dropdown" id="agent-dropdown">
-              <button
-                type="button"
-                id="agent-dropdown-btn"
-                class="btn btn-secondary btn-sm agent-dropdown-btn prompt-side-btn"
-                aria-haspopup="true"
-                aria-expanded="false"
-                aria-controls="agent-dropdown-menu"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 3L14.3 8.7L20 11L14.3 13.3L12 19L9.7 13.3L4 11L9.7 8.7L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
-                </svg>
-                <span data-i18n="suggested_ai">Suggested AI</span>
-                <svg class="agent-dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <div id="agent-dropdown-menu" class="agent-dropdown-menu is-hidden" role="menu" hidden>
-                <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
-                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 2V22M3.34 7L20.66 17M20.66 7L3.34 17M5.5 3.5L18.5 20.5M18.5 3.5L5.5 20.5" stroke="#D97757" stroke-width="2" stroke-linecap="round" />
-                  </svg>
-                  <span class="agent-menu-name">Claude</span>
-                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </a>
-                <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
-                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 3.5C9.5 3.5 7.5 5.4 7.5 7.8C5.2 8.3 3.5 10.3 3.5 12.7C3.5 15.1 5.1 17.1 7.3 17.6C7.9 19.6 9.8 21 12 21C14.5 21 16.5 19.1 16.5 16.7C18.8 16.2 20.5 14.2 20.5 11.8C20.5 9.4 18.9 7.4 16.7 6.9C16.1 4.9 14.2 3.5 12 3.5Z" stroke="#10A37F" stroke-width="1.8" stroke-linejoin="round" />
-                    <circle cx="12" cy="12" r="2.6" stroke="#10A37F" stroke-width="1.6" />
-                  </svg>
-                  <span class="agent-menu-name">ChatGPT</span>
-                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </a>
-                <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
-                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 2C12.9 7.4 16.6 11.1 22 12C16.6 12.9 12.9 16.6 12 22C11.1 16.6 7.4 12.9 2 12C7.4 11.1 11.1 7.4 12 2Z" fill="#4285F4" />
-                  </svg>
-                  <span class="agent-menu-name">Gemini</span>
-                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </a>
-                <a href="https://grok.com/" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
-                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" />
-                    <path d="M6.5 17.5L17.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                  </svg>
-                  <span class="agent-menu-name">Grok</span>
-                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </a>
-                <a href="https://www.perplexity.ai/" target="_blank" rel="noopener noreferrer" class="agent-menu-item" role="menuitem">
-                  <svg class="agent-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 2.5V21.5M5 6.5L12 11.5L19 6.5M5 17.5L12 12.5L19 17.5M5 6.5V17.5M19 6.5V17.5" stroke="#20808D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                  <span class="agent-menu-name">Perplexity</span>
-                  <svg class="agent-menu-ext" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M14 5H19V10M19 5L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </a>
-              </div>
-            </div>
           </div>
         </div>
       </div>
-
       <div class="modal-footer">
-        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt" disabled>
-          Copy Prompt
-        </button>
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt" disabled>Copy Prompt</button>
       </div>
     </div>
   </div>
 
-  <!-- Scripts in strict dependency order (classic scripts for file:// compatibility) -->
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="modal-backdrop is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title" data-i18n="confirm_default_title">Confirm Action</h2>
+        <button type="button" id="confirm-modal-close" class="modal-close-btn" aria-label="Close confirmation dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="modal-description"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary" data-i18n="confirm_cancel">Cancel</button>
+        <button type="button" id="confirm-accept-btn" class="btn btn-primary" data-i18n="confirm_accept">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/state.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/csv-parser.js"></script>
@@ -452,5 +337,6 @@
   <script src="js/modal.js"></script>
   <script src="js/csv-vault.js"></script>
   <script src="js/app.js"></script>
+  <script type="module" src="/src/firebase-client.ts"></script>
 </body>
 </html>

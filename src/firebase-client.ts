@@ -1,0 +1,2064 @@
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  onAuthStateChanged,
+  type User,
+} from 'firebase/auth';
+import {
+  getFirestore,
+  initializeFirestore,
+  doc,
+  collection,
+  getDoc,
+  getDocFromServer,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  writeBatch,
+  query,
+  where,
+  onSnapshot,
+  serverTimestamp,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Timestamp,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import firebaseConfig from '../firebase-applet-config.json';
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export interface UserProfileRecord {
+  uid: string;
+  displayName: string;
+  photoUrl: string;
+  totalQuizzes: number;
+  averageScore: number;
+  bestScore: number;
+  savedCsvCount: number;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
+}
+
+export interface SavedCsvRecord {
+  id: string;
+  ownerId: string;
+  title: string;
+  fileName: string;
+  csvType: 'quiz' | 'flashcards';
+  itemCount: number;
+  fileSizeBytes: number;
+  csvContent: string;
+  attemptCount: number;
+  bestPercentage: number;
+  lastScorePercentage: number;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface QuizAttemptRecord {
+  id: string;
+  ownerId: string;
+  savedCsvId: string;
+  quizTitle: string;
+  fileName: string;
+  totalQuestions: number;
+  correctCount: number;
+  incorrectCount: number;
+  unansweredCount: number;
+  percentage: number;
+  elapsedMs: number;
+  avgMs: number;
+  createdAt?: Timestamp | null;
+  createdAtMs: number;
+}
+
+export interface CloudSnapshot {
+  authReady: boolean;
+  isSignedIn: boolean;
+  user: {
+    uid: string;
+    displayName: string;
+    email: string;
+    emailVerified: boolean;
+    photoUrl: string;
+  } | null;
+  profile: UserProfileRecord | null;
+  savedCsvs: SavedCsvRecord[];
+  quizAttempts: QuizAttemptRecord[];
+  lastError: string | null;
+}
+
+export const OWNER_EMAILS = [
+  'drilonlatifi9@gmail.com',
+  'okarina.dev@gmail.com',
+  'tcxdrila@gmail.com',
+] as const;
+
+export function isOwnerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return (OWNER_EMAILS as readonly string[]).includes(normalized);
+}
+
+export interface AdminRecord {
+  uid: string;
+  email: string;
+  role: 'admin';
+  addedByEmail: string;
+  createdAt?: Timestamp | null;
+  createdAtMs: number;
+}
+
+export interface AdminAccessResult {
+  signedIn: boolean;
+  emailVerified: boolean;
+  isOwner: boolean;
+  isDelegatedAdmin: boolean;
+  isAuthorized: boolean;
+  email: string;
+  uid: string;
+  displayName: string;
+}
+
+export interface AdminUserSummary {
+  profile: UserProfileRecord;
+  email: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+  isOwner: boolean;
+  isDelegatedAdmin: boolean;
+}
+
+export interface AdminUserDetail {
+  profile: UserProfileRecord | null;
+  email: string;
+  savedCsvs: SavedCsvRecord[];
+  quizAttempts: QuizAttemptRecord[];
+}
+
+export interface AdminDirectoryData {
+  users: AdminUserSummary[];
+  admins: AdminRecord[];
+  totalCsvs: number;
+  totalAttempts: number;
+  globalAvgScore: number;
+}
+
+const app = initializeApp(firebaseConfig);
+export const db = (() => {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalAutoDetectLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+})();
+export const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+// Blueprint volumetric boundaries
+const LIMITS = {
+  ID_MAX: 128,
+  DISPLAY_NAME_MAX: 100,
+  PHOTO_URL_MAX: 500,
+  EMAIL_MAX: 254,
+  TITLE_MAX: 140,
+  FILENAME_MAX: 140,
+  CSV_CONTENT_MIN: 5,
+  CSV_CONTENT_MAX: 250000,
+  FILE_SIZE_MAX: 250000,
+  MAX_ITEMS: 50,
+} as const;
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection(): Promise<void> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+void testConnection();
+
+async function getDocPreferServer<T>(ref: DocumentReference<T>): Promise<DocumentSnapshot<T>> {
+  try {
+    return await getDocFromServer(ref);
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    const msg = error instanceof Error ? error.message.toLowerCase() : '';
+    if (
+      code === 'unavailable' ||
+      msg.includes('offline') ||
+      msg.includes('unavailable') ||
+      msg.includes('failed to get document because the client is offline')
+    ) {
+      return await getDoc(ref);
+    }
+    throw error;
+  }
+}
+
+// --- State & Subscribers ---
+const state: CloudSnapshot = {
+  authReady: false,
+  isSignedIn: false,
+  user: null,
+  profile: null,
+  savedCsvs: [],
+  quizAttempts: [],
+  lastError: null,
+};
+
+type CloudListener = (snapshot: CloudSnapshot) => void;
+const listeners = new Set<CloudListener>();
+
+let unsubProfile: Unsubscribe | null = null;
+let unsubCsvs: Unsubscribe | null = null;
+let unsubAttempts: Unsubscribe | null = null;
+let activeUid: string | null = null;
+let attachedUid: string | null = null;
+let bootUid: string | null = null;
+let profileBootPromise: Promise<void> | null = null;
+const inFlightCsvSaves = new Map<string, Promise<SaveCsvResult>>();
+
+function notifyListeners(): void {
+  const snap: CloudSnapshot = {
+    authReady: state.authReady,
+    isSignedIn: state.isSignedIn,
+    user: state.user ? { ...state.user } : null,
+    profile: state.profile ? { ...state.profile } : null,
+    savedCsvs: state.savedCsvs.slice(),
+    quizAttempts: state.quizAttempts.slice(),
+    lastError: state.lastError,
+  };
+  syncGlobalNavbarAuth(snap);
+  listeners.forEach((fn) => {
+    try {
+      fn(snap);
+    } catch {
+      // Isolate subscriber errors
+    }
+  });
+  window.dispatchEvent(new CustomEvent('quizzard:cloud-updated', { detail: snap }));
+}
+
+function clampString(value: unknown, maxLen: number, fallback = ''): string {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  const safe = raw.length > 0 ? raw : fallback;
+  return safe.length > maxLen ? safe.slice(0, maxLen) : safe;
+}
+
+function deriveTitleFromFilename(fileName: string): string {
+  const stripped = fileName.replace(/\.csv$/i, '').replace(/[_-]+/g, ' ').trim();
+  return clampString(stripped || fileName || 'Untitled Quiz', LIMITS.TITLE_MAX, 'Untitled Quiz');
+}
+
+function timestampToMs(ts: unknown): number {
+  if (ts && typeof (ts as Timestamp).toMillis === 'function') {
+    return (ts as Timestamp).toMillis();
+  }
+  return Date.now();
+}
+
+function finiteOrZero(value: unknown): number {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : 0;
+}
+
+function computeCsvDocId(csvType: 'quiz' | 'flashcards', fileName: string, csvContent: string): string {
+  const source = `${csvType}|${fileName.trim()}|${csvContent}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < source.length; i++) {
+    const c = source.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + (i & 255);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const part1 = (h1 >>> 0).toString(16).padStart(8, '0');
+  const part2 = (h2 >>> 0).toString(16).padStart(8, '0');
+  return `csv_${part1}${part2}`;
+}
+
+function generateAttemptId(): string {
+  const timePart = Date.now().toString(36);
+  const randPart = Math.floor(Math.random() * 0xffffffff)
+    .toString(36)
+    .padStart(6, '0');
+  return `att_${timePart}_${randPart}`;
+}
+
+function clearFirestoreListeners(): void {
+  attachedUid = null;
+  if (unsubProfile) {
+    unsubProfile();
+    unsubProfile = null;
+  }
+  if (unsubCsvs) {
+    unsubCsvs();
+    unsubCsvs = null;
+  }
+  if (unsubAttempts) {
+    unsubAttempts();
+    unsubAttempts = null;
+  }
+}
+
+async function ensureUserProfile(user: User): Promise<void> {
+  if (!user.emailVerified) {
+    throw new Error('Please use a Google account with a verified email address.');
+  }
+
+  const userPath = `users/${user.uid}`;
+  const privatePath = `users/${user.uid}/private/info`;
+  const userRef = doc(db, 'users', user.uid);
+  const privateRef = doc(db, 'users', user.uid, 'private', 'info');
+
+  const safeName = clampString(
+    user.displayName || (user.email ? user.email.split('@')[0] : 'Student'),
+    LIMITS.DISPLAY_NAME_MAX,
+    'Student'
+  );
+  const safePhoto = clampString(user.photoURL || '', LIMITS.PHOTO_URL_MAX, '');
+  const safeEmail = clampString(user.email || '', LIMITS.EMAIL_MAX, '');
+
+  let snap;
+  try {
+    snap = await getDocPreferServer(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  if (!snap.exists()) {
+    try {
+      await setDoc(userRef, {
+        uid: user.uid,
+        displayName: safeName,
+        photoUrl: safePhoto,
+        totalQuizzes: 0,
+        averageScore: 0,
+        bestScore: 0,
+        savedCsvCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, userPath);
+    }
+  } else {
+    const existingData = snap.data() as Partial<UserProfileRecord>;
+    if (existingData.displayName !== safeName || (existingData.photoUrl || '') !== safePhoto) {
+      try {
+        await updateDoc(userRef, {
+          displayName: safeName,
+          photoUrl: safePhoto,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, userPath);
+      }
+    }
+  }
+
+  if (safeEmail.length >= 3) {
+    let privSnap;
+    try {
+      privSnap = await getDoc(privateRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, privatePath);
+    }
+
+    if (!privSnap.exists()) {
+      try {
+        await setDoc(privateRef, {
+          uid: user.uid,
+          email: safeEmail,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, privatePath);
+      }
+    } else if (privSnap.data()?.email !== safeEmail) {
+      try {
+        await updateDoc(privateRef, {
+          email: safeEmail,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, privatePath);
+      }
+    }
+  }
+}
+
+function attachUserListeners(uid: string): void {
+  if (attachedUid === uid && unsubProfile && unsubCsvs && unsubAttempts) {
+    return;
+  }
+  clearFirestoreListeners();
+  attachedUid = uid;
+
+  const userPath = `users/${uid}`;
+  const userRef = doc(db, 'users', uid);
+  unsubProfile = onSnapshot(
+    userRef,
+    (snap) => {
+      if (snap.exists()) {
+        state.profile = snap.data() as UserProfileRecord;
+      } else {
+        state.profile = null;
+      }
+      notifyListeners();
+    },
+    (error) => {
+      state.lastError = error instanceof Error ? error.message : String(error);
+      notifyListeners();
+      handleFirestoreError(error, OperationType.GET, userPath);
+    }
+  );
+
+  const csvsPath = `users/${uid}/savedCsvs`;
+  const csvsQuery = query(collection(db, 'users', uid, 'savedCsvs'), where('ownerId', '==', uid));
+  unsubCsvs = onSnapshot(
+    csvsQuery,
+    (snapshot) => {
+      const items: SavedCsvRecord[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Omit<SavedCsvRecord, 'id' | 'createdAtMs' | 'updatedAtMs'>;
+        items.push({
+          ...d,
+          id: docSnap.id,
+          createdAtMs: timestampToMs(d.createdAt),
+          updatedAtMs: timestampToMs(d.updatedAt),
+        });
+      });
+      items.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+      state.savedCsvs = items;
+      notifyListeners();
+    },
+    (error) => {
+      state.lastError = error instanceof Error ? error.message : String(error);
+      notifyListeners();
+      handleFirestoreError(error, OperationType.LIST, csvsPath);
+    }
+  );
+
+  const attemptsPath = `users/${uid}/quizAttempts`;
+  const attemptsQuery = query(
+    collection(db, 'users', uid, 'quizAttempts'),
+    where('ownerId', '==', uid)
+  );
+  unsubAttempts = onSnapshot(
+    attemptsQuery,
+    (snapshot) => {
+      const items: QuizAttemptRecord[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Omit<QuizAttemptRecord, 'id' | 'createdAtMs'>;
+        items.push({
+          ...d,
+          id: docSnap.id,
+          createdAtMs: timestampToMs(d.createdAt),
+        });
+      });
+      items.sort((a, b) => b.createdAtMs - a.createdAtMs);
+      state.quizAttempts = items;
+      notifyListeners();
+    },
+    (error) => {
+      state.lastError = error instanceof Error ? error.message : String(error);
+      notifyListeners();
+      handleFirestoreError(error, OperationType.LIST, attemptsPath);
+    }
+  );
+}
+
+function bootUserProfile(user: User): Promise<void> {
+  if (bootUid === user.uid && profileBootPromise) {
+    return profileBootPromise;
+  }
+  bootUid = user.uid;
+  const promise = ensureUserProfile(user)
+    .then(() => {
+      if (activeUid === user.uid) {
+        attachUserListeners(user.uid);
+      }
+    })
+    .catch((err) => {
+      if (profileBootPromise === promise) {
+        bootUid = null;
+        profileBootPromise = null;
+      }
+      throw err;
+    });
+  profileBootPromise = promise;
+  return promise;
+}
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    clearFirestoreListeners();
+    activeUid = null;
+    bootUid = null;
+    profileBootPromise = null;
+    state.authReady = true;
+    state.isSignedIn = false;
+    state.user = null;
+    state.profile = null;
+    state.savedCsvs = [];
+    state.quizAttempts = [];
+    state.lastError = null;
+    notifyListeners();
+    return;
+  }
+
+  if (activeUid && activeUid !== user.uid) {
+    clearFirestoreListeners();
+    bootUid = null;
+    profileBootPromise = null;
+  }
+
+  activeUid = user.uid;
+  state.authReady = true;
+  state.isSignedIn = true;
+  state.user = {
+    uid: user.uid,
+    displayName: clampString(
+      user.displayName || (user.email ? user.email.split('@')[0] : 'Student'),
+      LIMITS.DISPLAY_NAME_MAX,
+      'Student'
+    ),
+    email: user.email || '',
+    emailVerified: Boolean(user.emailVerified),
+    photoUrl: user.photoURL || '',
+  };
+  state.lastError = null;
+  closeLoginScreen(true);
+  notifyListeners();
+
+  void bootUserProfile(user).catch((err) => {
+    state.lastError = err instanceof Error ? err.message : String(err);
+    notifyListeners();
+  });
+});
+
+async function requireVerifiedAuth(): Promise<User> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('You must be signed in to perform this action.');
+  }
+  if (!user.emailVerified) {
+    throw new Error('Your account email must be verified.');
+  }
+  if (activeUid !== user.uid) {
+    activeUid = user.uid;
+  }
+  await bootUserProfile(user);
+  return user;
+}
+
+export async function signInWithGoogle(): Promise<CloudSnapshot['user']> {
+  state.lastError = null;
+  const result = await signInWithPopup(auth, googleProvider);
+  if (result.user) {
+    activeUid = result.user.uid;
+    await bootUserProfile(result.user);
+  }
+  return state.user;
+}
+
+export async function signOut(): Promise<void> {
+  clearFirestoreListeners();
+  activeUid = null;
+  bootUid = null;
+  profileBootPromise = null;
+  await firebaseSignOut(auth);
+}
+
+export interface SaveCsvParams {
+  title?: string;
+  fileName: string;
+  csvType: 'quiz' | 'flashcards';
+  itemCount: number;
+  csvContent: string;
+}
+
+export interface SaveCsvResult {
+  id: string;
+  alreadyExisted: boolean;
+}
+
+export async function saveCsvFile(params: SaveCsvParams): Promise<SaveCsvResult> {
+  const user = await requireVerifiedAuth();
+  const uid = user.uid;
+
+  const csvContent = typeof params.csvContent === 'string' ? params.csvContent.trim() : '';
+  if (csvContent.length < LIMITS.CSV_CONTENT_MIN || csvContent.length > LIMITS.CSV_CONTENT_MAX) {
+    throw new Error('CSV content length exceeds allowed cloud storage limits (5 to 250,000 characters).');
+  }
+
+  const byteSize = Math.max(1, new Blob([csvContent]).size);
+  if (byteSize > LIMITS.FILE_SIZE_MAX) {
+    throw new Error('CSV file size exceeds the 250 KB cloud storage limit.');
+  }
+
+  const safeFileName = clampString(params.fileName, LIMITS.FILENAME_MAX, 'quiz.csv');
+  const safeTitle = clampString(
+    params.title || deriveTitleFromFilename(safeFileName),
+    LIMITS.TITLE_MAX,
+    'Untitled CSV'
+  );
+  const safeType: 'quiz' | 'flashcards' =
+    params.csvType === 'flashcards' ? 'flashcards' : 'quiz';
+  const safeItemCount = Math.min(LIMITS.MAX_ITEMS, Math.max(1, Math.round(params.itemCount || 1)));
+
+  const csvId = computeCsvDocId(safeType, safeFileName, csvContent);
+  const lockKey = `${uid}:${csvId}`;
+  const pendingSave = inFlightCsvSaves.get(lockKey);
+  if (pendingSave) {
+    return pendingSave;
+  }
+
+  const runSave = (async (): Promise<SaveCsvResult> => {
+    const csvPath = `users/${uid}/savedCsvs/${csvId}`;
+    const userPath = `users/${uid}`;
+    const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
+    const userRef = doc(db, 'users', uid);
+
+    let existingSnap;
+    try {
+      existingSnap = await getDocPreferServer(csvRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, csvPath);
+    }
+
+    if (existingSnap.exists()) {
+      return { id: csvId, alreadyExisted: true };
+    }
+
+    let userSnap;
+    try {
+      userSnap = await getDocPreferServer(userRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, userPath);
+    }
+
+    if (!userSnap.exists()) {
+      await ensureUserProfile(user);
+      try {
+        userSnap = await getDocPreferServer(userRef);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, userPath);
+      }
+    }
+
+    const userData = userSnap.exists() ? (userSnap.data() as Record<string, unknown>) : null;
+    const expectedProfileKeys = [
+      'uid',
+      'displayName',
+      'photoUrl',
+      'totalQuizzes',
+      'averageScore',
+      'bestScore',
+      'savedCsvCount',
+      'createdAt',
+      'updatedAt',
+    ];
+    const hasCleanUserProfile =
+      Boolean(userData) &&
+      expectedProfileKeys.every((k) => Object.prototype.hasOwnProperty.call(userData, k)) &&
+      Object.keys(userData!).every((k) => expectedProfileKeys.includes(k));
+
+    const currentCsvCount = userData
+      ? finiteOrZero(userData.savedCsvCount)
+      : state.savedCsvs.length;
+
+    const csvPayload = {
+      ownerId: uid,
+      title: safeTitle,
+      fileName: safeFileName,
+      csvType: safeType,
+      itemCount: safeItemCount,
+      fileSizeBytes: byteSize,
+      csvContent,
+      attemptCount: 0,
+      bestPercentage: 0,
+      lastScorePercentage: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    try {
+      if (hasCleanUserProfile) {
+        const batch = writeBatch(db);
+        batch.set(csvRef, csvPayload);
+        batch.update(userRef, {
+          savedCsvCount: Math.max(0, Math.round(currentCsvCount) + 1),
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      } else {
+        await setDoc(csvRef, csvPayload);
+      }
+      return { id: csvId, alreadyExisted: false };
+    } catch (error) {
+      try {
+        const recheckSnap = await getDocPreferServer(csvRef);
+        if (recheckSnap.exists()) {
+          return { id: csvId, alreadyExisted: true };
+        }
+      } catch {
+        // Proceed to surface original error
+      }
+      handleFirestoreError(error, OperationType.WRITE, csvPath);
+    }
+  })();
+
+  inFlightCsvSaves.set(lockKey, runSave);
+  try {
+    return await runSave;
+  } finally {
+    if (inFlightCsvSaves.get(lockKey) === runSave) {
+      inFlightCsvSaves.delete(lockKey);
+    }
+  }
+}
+
+export async function renameSavedCsv(csvId: string, newTitle: string): Promise<void> {
+  const user = await requireVerifiedAuth();
+  const uid = user.uid;
+  const safeTitle = clampString(newTitle, LIMITS.TITLE_MAX, 'Untitled CSV');
+  const csvPath = `users/${uid}/savedCsvs/${csvId}`;
+  const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
+
+  try {
+    await updateDoc(csvRef, {
+      title: safeTitle,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, csvPath);
+  }
+}
+
+export async function deleteSavedCsv(csvId: string): Promise<void> {
+  const user = await requireVerifiedAuth();
+  const uid = user.uid;
+  const csvPath = `users/${uid}/savedCsvs/${csvId}`;
+  const userPath = `users/${uid}`;
+  const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
+  const userRef = doc(db, 'users', uid);
+
+  let csvSnap;
+  try {
+    csvSnap = await getDoc(csvRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, csvPath);
+  }
+
+  if (!csvSnap.exists()) {
+    return;
+  }
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  const currentCsvCount = userSnap.exists()
+    ? finiteOrZero((userSnap.data() as Partial<UserProfileRecord>).savedCsvCount)
+    : state.savedCsvs.length;
+
+  try {
+    const batch = writeBatch(db);
+    batch.delete(csvRef);
+    batch.update(userRef, {
+      savedCsvCount: Math.max(0, Math.round(currentCsvCount) - 1),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, csvPath);
+  }
+}
+
+export async function getSavedCsv(csvId: string): Promise<SavedCsvRecord | null> {
+  const user = await requireVerifiedAuth();
+  const uid = user.uid;
+  const csvPath = `users/${uid}/savedCsvs/${csvId}`;
+  const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
+
+  try {
+    const snap = await getDoc(csvRef);
+    if (!snap.exists()) {
+      return null;
+    }
+    const d = snap.data() as Omit<SavedCsvRecord, 'id' | 'createdAtMs' | 'updatedAtMs'>;
+    return {
+      ...d,
+      id: snap.id,
+      createdAtMs: timestampToMs(d.createdAt),
+      updatedAtMs: timestampToMs(d.updatedAt),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, csvPath);
+  }
+}
+
+export interface RecordQuizAttemptParams {
+  savedCsvId?: string | null;
+  quizTitle?: string;
+  fileName: string;
+  csvContent?: string | null;
+  itemCount?: number;
+  totalQuestions: number;
+  correctCount: number;
+  incorrectCount: number;
+  unansweredCount: number;
+  percentage: number;
+  elapsedMs: number;
+  avgMs: number;
+}
+
+export async function recordQuizAttempt(
+  params: RecordQuizAttemptParams
+): Promise<{ attemptId: string; savedCsvId: string }> {
+  const user = await requireVerifiedAuth();
+  const uid = user.uid;
+
+  const safeFileName = clampString(params.fileName, LIMITS.FILENAME_MAX, 'quiz.csv');
+  const safeQuizTitle = clampString(
+    params.quizTitle || deriveTitleFromFilename(safeFileName),
+    LIMITS.TITLE_MAX,
+    'Quiz Attempt'
+  );
+
+  let targetCsvId = typeof params.savedCsvId === 'string' && params.savedCsvId ? params.savedCsvId : '';
+
+  if (targetCsvId) {
+    const existingCsv = await getSavedCsv(targetCsvId);
+    if (!existingCsv) {
+      targetCsvId = '';
+    }
+  }
+
+  if (!targetCsvId) {
+    if (!params.csvContent || params.csvContent.trim().length < LIMITS.CSV_CONTENT_MIN) {
+      throw new Error('Cannot record quiz attempt without valid CSV content.');
+    }
+    const saved = await saveCsvFile({
+      title: safeQuizTitle,
+      fileName: safeFileName,
+      csvType: 'quiz',
+      itemCount: params.itemCount || params.totalQuestions,
+      csvContent: params.csvContent,
+    });
+    targetCsvId = saved.id;
+  }
+
+  const totalQuestions = Math.min(
+    LIMITS.MAX_ITEMS,
+    Math.max(1, Math.round(finiteOrZero(params.totalQuestions) || 1))
+  );
+  const correctCount = Math.min(
+    totalQuestions,
+    Math.max(0, Math.round(finiteOrZero(params.correctCount)))
+  );
+  const incorrectCount = Math.min(
+    totalQuestions - correctCount,
+    Math.max(0, Math.round(finiteOrZero(params.incorrectCount)))
+  );
+  const unansweredCount = Math.max(0, totalQuestions - correctCount - incorrectCount);
+  const percentage = Math.min(100, Math.max(0, Math.round(finiteOrZero(params.percentage))));
+  const elapsedMs = Math.min(86400000, Math.max(0, Math.round(finiteOrZero(params.elapsedMs))));
+  const avgMs = Math.min(86400000, Math.max(0, Math.round(finiteOrZero(params.avgMs))));
+
+  const attemptId = generateAttemptId();
+  const attemptPath = `users/${uid}/quizAttempts/${attemptId}`;
+  const userPath = `users/${uid}`;
+  const csvPath = `users/${uid}/savedCsvs/${targetCsvId}`;
+  const attemptRef = doc(db, 'users', uid, 'quizAttempts', attemptId);
+  const csvRef = doc(db, 'users', uid, 'savedCsvs', targetCsvId);
+  const userRef = doc(db, 'users', uid);
+
+  let userSnap;
+  try {
+    userSnap = await getDocPreferServer(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  if (!userSnap.exists()) {
+    await ensureUserProfile(user);
+    try {
+      userSnap = await getDocPreferServer(userRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, userPath);
+    }
+  }
+
+  let csvSnap;
+  try {
+    csvSnap = await getDocPreferServer(csvRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, csvPath);
+  }
+
+  const userData = (userSnap.exists() ? userSnap.data() : {}) as Partial<UserProfileRecord>;
+  const csvData = (csvSnap.exists() ? csvSnap.data() : {}) as Partial<SavedCsvRecord>;
+
+  const prevTotal = Math.max(0, Math.round(finiteOrZero(userData.totalQuizzes)));
+  const prevAvg = Math.min(100, Math.max(0, finiteOrZero(userData.averageScore)));
+  const prevBest = Math.min(100, Math.max(0, finiteOrZero(userData.bestScore)));
+  const newTotal = prevTotal + 1;
+  const newAvg = Math.round(((prevAvg * prevTotal + percentage) / newTotal) * 10) / 10;
+  const newBest = Math.max(prevBest, percentage);
+
+  const prevCsvAttempts = Math.max(0, Math.round(finiteOrZero(csvData.attemptCount)));
+  const prevCsvBest = Math.min(100, Math.max(0, finiteOrZero(csvData.bestPercentage)));
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(attemptRef, {
+      ownerId: uid,
+      savedCsvId: targetCsvId,
+      quizTitle: safeQuizTitle,
+      fileName: safeFileName,
+      totalQuestions,
+      correctCount,
+      incorrectCount,
+      unansweredCount,
+      percentage,
+      elapsedMs,
+      avgMs,
+      createdAt: serverTimestamp(),
+    });
+    batch.update(csvRef, {
+      attemptCount: prevCsvAttempts + 1,
+      bestPercentage: Math.max(prevCsvBest, percentage),
+      lastScorePercentage: percentage,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(userRef, {
+      totalQuizzes: newTotal,
+      averageScore: newAvg,
+      bestScore: newBest,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+
+    return { attemptId, savedCsvId: targetCsvId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, attemptPath);
+  }
+}
+
+export async function deleteQuizAttempt(attemptId: string): Promise<void> {
+  const user = await requireVerifiedAuth();
+  const uid = user.uid;
+  const attemptPath = `users/${uid}/quizAttempts/${attemptId}`;
+  const attemptsPath = `users/${uid}/quizAttempts`;
+  const userPath = `users/${uid}`;
+  const attemptRef = doc(db, 'users', uid, 'quizAttempts', attemptId);
+  const userRef = doc(db, 'users', uid);
+
+  let attemptSnap;
+  try {
+    attemptSnap = await getDoc(attemptRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, attemptPath);
+  }
+
+  if (!attemptSnap.exists()) {
+    return;
+  }
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  let attemptsSnap;
+  try {
+    attemptsSnap = await getDocs(
+      query(collection(db, 'users', uid, 'quizAttempts'), where('ownerId', '==', uid))
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, attemptsPath);
+  }
+
+  const remaining: number[] = [];
+  attemptsSnap.forEach((docSnap) => {
+    if (docSnap.id !== attemptId) {
+      remaining.push(Math.min(100, Math.max(0, finiteOrZero(docSnap.data()?.percentage))));
+    }
+  });
+
+  const newTotal = remaining.length;
+  const newAvg =
+    newTotal > 0
+      ? Math.round((remaining.reduce((sum, v) => sum + v, 0) / newTotal) * 10) / 10
+      : 0;
+  const newBest = newTotal > 0 ? Math.max(...remaining) : 0;
+
+  try {
+    const batch = writeBatch(db);
+    batch.delete(attemptRef);
+    if (userSnap.exists()) {
+      batch.update(userRef, {
+        totalQuizzes: newTotal,
+        averageScore: newAvg,
+        bestScore: newBest,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, attemptPath);
+  }
+}
+
+// --- Owner & Admin Console Queries / Moderation ---
+
+export async function checkAdminAccess(): Promise<AdminAccessResult> {
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  if (!user) {
+    return {
+      signedIn: false,
+      emailVerified: false,
+      isOwner: false,
+      isDelegatedAdmin: false,
+      isAuthorized: false,
+      email: '',
+      uid: '',
+      displayName: '',
+    };
+  }
+
+  const email = (user.email || '').trim().toLowerCase();
+  const emailVerified = Boolean(user.emailVerified);
+  const ownerFlag = emailVerified && isOwnerEmail(email);
+
+  let delegatedFlag = false;
+  if (!ownerFlag && emailVerified) {
+    try {
+      const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+      delegatedFlag = adminSnap.exists();
+    } catch {
+      delegatedFlag = false;
+    }
+  }
+
+  return {
+    signedIn: true,
+    emailVerified,
+    isOwner: ownerFlag,
+    isDelegatedAdmin: delegatedFlag,
+    isAuthorized: ownerFlag,
+    email,
+    uid: user.uid,
+    displayName: clampString(
+      user.displayName || (email ? email.split('@')[0] : 'Owner'),
+      LIMITS.DISPLAY_NAME_MAX,
+      'Owner'
+    ),
+  };
+}
+
+async function requireVerifiedOwnerAuth(): Promise<User> {
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('You must sign in to view the Owner Console.');
+  }
+  if (!user.emailVerified || !isOwnerEmail(user.email)) {
+    throw new Error('Owner privileges required for this operation.');
+  }
+  return user;
+}
+
+export async function fetchAdminDirectory(): Promise<AdminDirectoryData> {
+  await requireVerifiedOwnerAuth();
+
+  let usersSnap;
+  try {
+    usersSnap = await getDocs(collection(db, 'users'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'users');
+  }
+
+  let adminsSnap;
+  try {
+    adminsSnap = await getDocs(collection(db, 'admins'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'admins');
+  }
+
+  const admins: AdminRecord[] = [];
+  const adminUidSet = new Set<string>();
+  adminsSnap.forEach((docSnap) => {
+    const d = docSnap.data() as Omit<AdminRecord, 'createdAtMs'>;
+    adminUidSet.add(docSnap.id);
+    admins.push({
+      ...d,
+      uid: docSnap.id,
+      createdAtMs: timestampToMs(d.createdAt),
+    });
+  });
+  admins.sort((a, b) => b.createdAtMs - a.createdAtMs);
+
+  const profileDocs: UserProfileRecord[] = [];
+  usersSnap.forEach((docSnap) => {
+    const d = docSnap.data() as UserProfileRecord;
+    profileDocs.push({
+      ...d,
+      uid: docSnap.id,
+    });
+  });
+
+  const emailResults = await Promise.all(
+    profileDocs.map(async (prof) => {
+      const privPath = `users/${prof.uid}/private/info`;
+      try {
+        const privSnap = await getDoc(doc(db, 'users', prof.uid, 'private', 'info'));
+        if (privSnap.exists()) {
+          const emailVal = privSnap.data()?.email;
+          return typeof emailVal === 'string' ? emailVal : '';
+        }
+        return '';
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, privPath);
+      }
+    })
+  );
+
+  const users: AdminUserSummary[] = profileDocs.map((profile, idx) => {
+    const email = emailResults[idx] || '';
+    return {
+      profile,
+      email,
+      createdAtMs: timestampToMs(profile.createdAt),
+      updatedAtMs: timestampToMs(profile.updatedAt),
+      isOwner: isOwnerEmail(email),
+      isDelegatedAdmin: adminUidSet.has(profile.uid),
+    };
+  });
+
+  users.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+
+  let totalCsvs = 0;
+  let totalAttempts = 0;
+  let weightedScoreSum = 0;
+
+  users.forEach((u) => {
+    const csvCount = Math.max(0, Math.round(finiteOrZero(u.profile.savedCsvCount)));
+    const qCount = Math.max(0, Math.round(finiteOrZero(u.profile.totalQuizzes)));
+    const avg = Math.min(100, Math.max(0, finiteOrZero(u.profile.averageScore)));
+    totalCsvs += csvCount;
+    totalAttempts += qCount;
+    weightedScoreSum += avg * qCount;
+  });
+
+  const globalAvgScore =
+    totalAttempts > 0 ? Math.round((weightedScoreSum / totalAttempts) * 10) / 10 : 0;
+
+  return {
+    users,
+    admins,
+    totalCsvs,
+    totalAttempts,
+    globalAvgScore,
+  };
+}
+
+export async function fetchUserDetailAsAdmin(targetUid: string): Promise<AdminUserDetail> {
+  await requireVerifiedOwnerAuth();
+
+  const userPath = `users/${targetUid}`;
+  const privPath = `users/${targetUid}/private/info`;
+  const csvsPath = `users/${targetUid}/savedCsvs`;
+  const attemptsPath = `users/${targetUid}/quizAttempts`;
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(doc(db, 'users', targetUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  let email = '';
+  try {
+    const privSnap = await getDoc(doc(db, 'users', targetUid, 'private', 'info'));
+    if (privSnap.exists() && typeof privSnap.data()?.email === 'string') {
+      email = privSnap.data().email as string;
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, privPath);
+  }
+
+  let csvsSnap;
+  try {
+    csvsSnap = await getDocs(collection(db, 'users', targetUid, 'savedCsvs'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, csvsPath);
+  }
+
+  let attemptsSnap;
+  try {
+    attemptsSnap = await getDocs(collection(db, 'users', targetUid, 'quizAttempts'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, attemptsPath);
+  }
+
+  const savedCsvs: SavedCsvRecord[] = [];
+  csvsSnap.forEach((docSnap) => {
+    const d = docSnap.data() as Omit<SavedCsvRecord, 'id' | 'createdAtMs' | 'updatedAtMs'>;
+    savedCsvs.push({
+      ...d,
+      id: docSnap.id,
+      createdAtMs: timestampToMs(d.createdAt),
+      updatedAtMs: timestampToMs(d.updatedAt),
+    });
+  });
+  savedCsvs.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+
+  const quizAttempts: QuizAttemptRecord[] = [];
+  attemptsSnap.forEach((docSnap) => {
+    const d = docSnap.data() as Omit<QuizAttemptRecord, 'id' | 'createdAtMs'>;
+    quizAttempts.push({
+      ...d,
+      id: docSnap.id,
+      createdAtMs: timestampToMs(d.createdAt),
+    });
+  });
+  quizAttempts.sort((a, b) => b.createdAtMs - a.createdAtMs);
+
+  return {
+    profile: userSnap.exists() ? (userSnap.data() as UserProfileRecord) : null,
+    email,
+    savedCsvs,
+    quizAttempts,
+  };
+}
+
+export async function deleteUserCsvAsAdmin(targetUid: string, csvId: string): Promise<void> {
+  await requireVerifiedOwnerAuth();
+
+  const csvPath = `users/${targetUid}/savedCsvs/${csvId}`;
+  const userPath = `users/${targetUid}`;
+  const csvRef = doc(db, 'users', targetUid, 'savedCsvs', csvId);
+  const userRef = doc(db, 'users', targetUid);
+
+  let csvSnap;
+  try {
+    csvSnap = await getDoc(csvRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, csvPath);
+  }
+  if (!csvSnap.exists()) return;
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  const currentCsvCount = userSnap.exists()
+    ? finiteOrZero((userSnap.data() as Partial<UserProfileRecord>).savedCsvCount)
+    : 1;
+
+  try {
+    const batch = writeBatch(db);
+    batch.delete(csvRef);
+    if (userSnap.exists()) {
+      batch.update(userRef, {
+        savedCsvCount: Math.max(0, Math.round(currentCsvCount) - 1),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, csvPath);
+  }
+}
+
+export async function deleteUserAttemptAsAdmin(targetUid: string, attemptId: string): Promise<void> {
+  await requireVerifiedOwnerAuth();
+
+  const attemptPath = `users/${targetUid}/quizAttempts/${attemptId}`;
+  const attemptsPath = `users/${targetUid}/quizAttempts`;
+  const userPath = `users/${targetUid}`;
+  const attemptRef = doc(db, 'users', targetUid, 'quizAttempts', attemptId);
+  const userRef = doc(db, 'users', targetUid);
+
+  let attemptSnap;
+  try {
+    attemptSnap = await getDoc(attemptRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, attemptPath);
+  }
+  if (!attemptSnap.exists()) return;
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  let attemptsSnap;
+  try {
+    attemptsSnap = await getDocs(collection(db, 'users', targetUid, 'quizAttempts'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, attemptsPath);
+  }
+
+  const remaining: number[] = [];
+  attemptsSnap.forEach((docSnap) => {
+    if (docSnap.id !== attemptId) {
+      remaining.push(Math.min(100, Math.max(0, finiteOrZero(docSnap.data()?.percentage))));
+    }
+  });
+
+  const newTotal = remaining.length;
+  const newAvg =
+    newTotal > 0
+      ? Math.round((remaining.reduce((sum, v) => sum + v, 0) / newTotal) * 10) / 10
+      : 0;
+  const newBest = newTotal > 0 ? Math.max(...remaining) : 0;
+
+  try {
+    const batch = writeBatch(db);
+    batch.delete(attemptRef);
+    if (userSnap.exists()) {
+      batch.update(userRef, {
+        totalQuizzes: newTotal,
+        averageScore: newAvg,
+        bestScore: newBest,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, attemptPath);
+  }
+}
+
+export async function grantDelegatedAdmin(targetUid: string, targetEmail: string): Promise<void> {
+  const actor = await requireVerifiedOwnerAuth();
+  const safeEmail = clampString(targetEmail.toLowerCase(), LIMITS.EMAIL_MAX, '');
+  const safeActorEmail = clampString((actor.email || '').toLowerCase(), LIMITS.EMAIL_MAX, '');
+  if (!safeEmail || safeEmail.length < 3 || !safeActorEmail) {
+    throw new Error('A valid email address is required.');
+  }
+
+  const adminPath = `admins/${targetUid}`;
+  try {
+    await setDoc(doc(db, 'admins', targetUid), {
+      uid: targetUid,
+      email: safeEmail,
+      role: 'admin',
+      addedByEmail: safeActorEmail,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, adminPath);
+  }
+}
+
+export async function revokeDelegatedAdmin(targetUid: string): Promise<void> {
+  await requireVerifiedOwnerAuth();
+  const adminPath = `admins/${targetUid}`;
+  try {
+    await deleteDoc(doc(db, 'admins', targetUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, adminPath);
+  }
+}
+
+// --- Dedicated Login Screen Modal ---
+export interface LoginScreenOptions {
+  subtitle?: string;
+  onSuccess?: () => void;
+}
+
+let loginModalEl: HTMLDivElement | null = null;
+let loginReturnFocusEl: Element | null = null;
+let pendingLoginCallback: (() => void) | null = null;
+let customLoginSubtitle: string | null = null;
+let loginInFlight = false;
+
+function createSvgElement(
+  tag: 'svg' | 'path' | 'circle' | 'rect',
+  attrs: Record<string, string>
+): SVGElement {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  return el;
+}
+
+function updateLoginModalTranslations(): void {
+  if (!loginModalEl) return;
+
+  const setTxt = (id: string, key: string, fallback: string) => {
+    const el = loginModalEl?.querySelector(`#${id}`);
+    if (el) el.textContent = tr(key, fallback);
+  };
+
+  setTxt('login-modal-kicker', 'login_kicker', 'QUIZZARD CLOUD ACCOUNT');
+  setTxt('quizzard-login-title', 'login_title', 'Sign In to QUIZZARD');
+
+  const descEl = loginModalEl.querySelector('#login-modal-desc');
+  if (descEl) {
+    descEl.textContent =
+      customLoginSubtitle ||
+      tr(
+        'login_desc',
+        'Access your saved CSV library, record every timed quiz score automatically, and retry past quizzes from any device.'
+      );
+  }
+
+  setTxt('login-b1-title', 'acc_b1_title', 'Saved CSV Library');
+  setTxt(
+    'login-b1-desc',
+    'acc_b1_desc',
+    'Keep your uploaded Quiz and Flashcard CSVs accessible across sessions and devices.'
+  );
+  setTxt('login-b2-title', 'acc_b2_title', 'Detailed Score Tracking');
+  setTxt(
+    'login-b2-desc',
+    'acc_b2_desc',
+    'Every completed quiz records accuracy, timing, and question breakdowns automatically.'
+  );
+  setTxt('login-b3-title', 'acc_b3_title', 'One-Click Quiz Retry');
+  setTxt(
+    'login-b3-desc',
+    'acc_b3_desc',
+    'Relaunch any saved CSV or past attempt as a freshly shuffled timed quiz anytime.'
+  );
+
+  const googleBtnLabel = loginModalEl.querySelector('#login-modal-google-label');
+  if (googleBtnLabel) {
+    googleBtnLabel.textContent = loginInFlight
+      ? tr('login_signing_in', 'Connecting to Google...')
+      : tr('acc_google_btn', 'Continue with Google');
+  }
+
+  setTxt('login-modal-account-link', 'login_open_account', 'Open Account Page');
+  setTxt('login-modal-note', 'login_privacy_note', 'Your CSV files remain private to your account.');
+
+  const closeBtn = loginModalEl.querySelector('#login-modal-close');
+  if (closeBtn) {
+    closeBtn.setAttribute('aria-label', tr('login_close_aria', 'Close Sign In dialog'));
+  }
+}
+
+function setLoginModalError(message: string): void {
+  if (!loginModalEl) return;
+  const errEl = loginModalEl.querySelector('#quizzard-login-error') as HTMLElement | null;
+  if (!errEl) return;
+  if (!message) {
+    errEl.textContent = '';
+    errEl.hidden = true;
+    errEl.classList.add('is-hidden');
+  } else {
+    errEl.textContent = message;
+    errEl.hidden = false;
+    errEl.classList.remove('is-hidden');
+  }
+}
+
+function setLoginLoading(loading: boolean): void {
+  loginInFlight = loading;
+  if (!loginModalEl) return;
+  const googleBtn = loginModalEl.querySelector('#login-modal-google-btn') as HTMLButtonElement | null;
+  const label = loginModalEl.querySelector('#login-modal-google-label');
+  if (googleBtn) {
+    googleBtn.disabled = loading;
+    googleBtn.classList.toggle('is-loading', loading);
+  }
+  if (label) {
+    label.textContent = loading
+      ? tr('login_signing_in', 'Connecting to Google...')
+      : tr('acc_google_btn', 'Continue with Google');
+  }
+}
+
+function ensureLoginModal(): HTMLDivElement {
+  if (loginModalEl && document.body.contains(loginModalEl)) {
+    return loginModalEl;
+  }
+
+  const existing = document.getElementById('quizzard-login-modal') as HTMLDivElement | null;
+  if (existing) {
+    loginModalEl = existing;
+    return existing;
+  }
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'quizzard-login-modal';
+  backdrop.className = 'modal-backdrop is-hidden';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-labelledby', 'quizzard-login-title');
+  backdrop.hidden = true;
+
+  const dialog = document.createElement('div');
+  dialog.className = 'modal-dialog modal-dialog-sm login-dialog';
+
+  // Header
+  const header = document.createElement('div');
+  header.className = 'modal-header login-modal-header';
+
+  const brandWrap = document.createElement('div');
+  brandWrap.className = 'login-brand-wrap';
+
+  const logoCrop = document.createElement('span');
+  logoCrop.className = 'nav-logo-crop login-logo-crop';
+
+  const logoLight = document.createElement('img');
+  logoLight.src = 'assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png';
+  logoLight.alt = 'QUIZZARD by D.L';
+  logoLight.className = 'nav-logo-img logo-for-light';
+  logoLight.width = 184;
+  logoLight.height = 52;
+
+  const logoDark = document.createElement('img');
+  logoDark.src = 'assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png';
+  logoDark.alt = 'QUIZZARD by D.L';
+  logoDark.className = 'nav-logo-img logo-for-dark';
+  logoDark.width = 184;
+  logoDark.height = 52;
+
+  logoCrop.appendChild(logoLight);
+  logoCrop.appendChild(logoDark);
+  brandWrap.appendChild(logoCrop);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.id = 'login-modal-close';
+  closeBtn.className = 'modal-close-btn';
+  const closeSvg = createSvgElement('svg', {
+    width: '20',
+    height: '20',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
+  closeSvg.appendChild(
+    createSvgElement('path', {
+      d: 'M6 6L18 18M18 6L6 18',
+      stroke: 'currentColor',
+      'stroke-width': '2',
+      'stroke-linecap': 'round',
+    })
+  );
+  closeBtn.appendChild(closeSvg);
+
+  header.appendChild(brandWrap);
+  header.appendChild(closeBtn);
+
+  // Body
+  const body = document.createElement('div');
+  body.className = 'modal-body login-modal-body';
+
+  const kicker = document.createElement('span');
+  kicker.id = 'login-modal-kicker';
+  kicker.className = 'mode-index login-kicker';
+
+  const title = document.createElement('h2');
+  title.id = 'quizzard-login-title';
+  title.className = 'login-title';
+
+  const desc = document.createElement('p');
+  desc.id = 'login-modal-desc';
+  desc.className = 'login-subtitle';
+
+  const perksList = document.createElement('ul');
+  perksList.className = 'login-perks-list';
+
+  const perkDefs = [
+    { idTitle: 'login-b1-title', idDesc: 'login-b1-desc' },
+    { idTitle: 'login-b2-title', idDesc: 'login-b2-desc' },
+    { idTitle: 'login-b3-title', idDesc: 'login-b3-desc' },
+  ];
+
+  perkDefs.forEach((def) => {
+    const li = document.createElement('li');
+    li.className = 'login-perk-item';
+
+    const checkIcon = createSvgElement('svg', {
+      width: '16',
+      height: '16',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      'aria-hidden': 'true',
+      class: 'login-perk-icon',
+    });
+    checkIcon.appendChild(
+      createSvgElement('path', {
+        d: 'M5 12.5L9.5 17L19 7.5',
+        stroke: 'currentColor',
+        'stroke-width': '2.2',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      })
+    );
+
+    const copy = document.createElement('div');
+    copy.className = 'login-perk-copy';
+    const strong = document.createElement('strong');
+    strong.id = def.idTitle;
+    const span = document.createElement('span');
+    span.id = def.idDesc;
+    copy.appendChild(strong);
+    copy.appendChild(span);
+
+    li.appendChild(checkIcon);
+    li.appendChild(copy);
+    perksList.appendChild(li);
+  });
+
+  const errorBanner = document.createElement('div');
+  errorBanner.id = 'quizzard-login-error';
+  errorBanner.className = 'account-banner is-hidden';
+  errorBanner.setAttribute('role', 'alert');
+  errorBanner.hidden = true;
+
+  const actions = document.createElement('div');
+  actions.className = 'login-actions';
+
+  const googleBtn = document.createElement('button');
+  googleBtn.type = 'button';
+  googleBtn.id = 'login-modal-google-btn';
+  googleBtn.className = 'btn btn-primary btn-lg login-google-btn';
+
+  const gSvg = createSvgElement('svg', {
+    width: '18',
+    height: '18',
+    viewBox: '0 0 24 24',
+    'aria-hidden': 'true',
+  });
+  gSvg.appendChild(
+    createSvgElement('path', {
+      fill: 'currentColor',
+      d: 'M21.8 10.2H12v3.9h5.6c-.3 1.5-1.4 3.4-5.6 3.4-3.4 0-6.1-2.8-6.1-6.2S8.6 5.1 12 5.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 2.4 14.7 1.5 12 1.5 6.2 1.5 1.5 6.2 1.5 12S6.2 22.5 12 22.5c6.1 0 10.1-4.3 10.1-10.3 0-.7-.1-1.4-.3-2z',
+    })
+  );
+  const gLabel = document.createElement('span');
+  gLabel.id = 'login-modal-google-label';
+  googleBtn.appendChild(gSvg);
+  googleBtn.appendChild(gLabel);
+
+  actions.appendChild(googleBtn);
+
+  const footerRow = document.createElement('div');
+  footerRow.className = 'login-footer-row';
+
+  const note = document.createElement('span');
+  note.id = 'login-modal-note';
+  note.className = 'login-privacy-note';
+
+  const accLink = document.createElement('a');
+  accLink.id = 'login-modal-account-link';
+  accLink.href = 'account.html';
+  accLink.className = 'inline-link';
+  accLink.addEventListener('click', (event) => {
+    event.preventDefault();
+    closeLoginScreen();
+    navigateSafelyTo('account.html');
+  });
+
+  footerRow.appendChild(note);
+  footerRow.appendChild(accLink);
+
+  body.appendChild(kicker);
+  body.appendChild(title);
+  body.appendChild(desc);
+  body.appendChild(perksList);
+  body.appendChild(errorBanner);
+  body.appendChild(actions);
+  body.appendChild(footerRow);
+
+  dialog.appendChild(header);
+  dialog.appendChild(body);
+  backdrop.appendChild(dialog);
+  document.body.appendChild(backdrop);
+
+  // Events
+  closeBtn.addEventListener('click', () => closeLoginScreen());
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) {
+      closeLoginScreen();
+    }
+  });
+
+  googleBtn.addEventListener('click', () => {
+    if (loginInFlight) return;
+    setLoginModalError('');
+    setLoginLoading(true);
+    void signInWithGoogle()
+      .then(() => {
+        const cb = pendingLoginCallback;
+        pendingLoginCallback = null;
+        setLoginLoading(false);
+        closeLoginScreen(true);
+        if (typeof cb === 'function') {
+          cb();
+        }
+      })
+      .catch((err) => {
+        setLoginLoading(false);
+        const msg = err instanceof Error ? err.message : 'Sign-in failed.';
+        if (!msg.includes('popup-closed-by-user') && !msg.includes('cancelled-popup-request')) {
+          setLoginModalError(
+            msg.includes('popup-blocked')
+              ? tr('login_popup_blocked', 'Pop-up was blocked by your browser. Please allow pop-ups and try again.')
+              : msg
+          );
+          state.lastError = msg;
+          notifyListeners();
+        }
+      });
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isLoginScreenOpen()) {
+      event.preventDefault();
+      closeLoginScreen();
+    }
+  });
+
+  loginModalEl = backdrop;
+  updateLoginModalTranslations();
+  return backdrop;
+}
+
+export function isLoginScreenOpen(): boolean {
+  return Boolean(loginModalEl && !loginModalEl.classList.contains('is-hidden'));
+}
+
+export function openLoginScreen(options?: LoginScreenOptions): void {
+  const modal = ensureLoginModal();
+  loginReturnFocusEl = document.activeElement;
+  pendingLoginCallback = typeof options?.onSuccess === 'function' ? options.onSuccess : null;
+  customLoginSubtitle = typeof options?.subtitle === 'string' && options.subtitle ? options.subtitle : null;
+  setLoginModalError('');
+  setLoginLoading(false);
+  updateLoginModalTranslations();
+
+  modal.hidden = false;
+  modal.classList.remove('is-hidden');
+
+  const googleBtn = modal.querySelector('#login-modal-google-btn') as HTMLButtonElement | null;
+  if (googleBtn) {
+    window.setTimeout(() => googleBtn.focus(), 20);
+  }
+}
+
+export function closeLoginScreen(skipCallbackReset = false): void {
+  if (!loginModalEl || loginModalEl.classList.contains('is-hidden')) {
+    return;
+  }
+  loginModalEl.classList.add('is-hidden');
+  loginModalEl.hidden = true;
+  customLoginSubtitle = null;
+  setLoginModalError('');
+  setLoginLoading(false);
+  if (!skipCallbackReset) {
+    pendingLoginCallback = null;
+  }
+  if (loginReturnFocusEl && typeof (loginReturnFocusEl as HTMLElement).focus === 'function') {
+    (loginReturnFocusEl as HTMLElement).focus();
+  }
+  loginReturnFocusEl = null;
+}
+
+// --- Global Navbar Auth Chip Integration ---
+function tr(key: string, fallback: string): string {
+  const w = window as unknown as { QuizApp?: { I18n?: { t: (k: string) => string } } };
+  if (w.QuizApp?.I18n) {
+    const val = w.QuizApp.I18n.t(key);
+    if (val && val !== key) return val;
+  }
+  return fallback;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return (name.trim().slice(0, 2) || 'U').toUpperCase();
+}
+
+function navigateSafelyTo(href: string): void {
+  const w = window as unknown as {
+    QuizApp?: {
+      state?: { isQuizActive?: boolean; currentScreen?: string };
+      Modal?: {
+        openConfirm: (opts: {
+          title: string;
+          message: string;
+          confirmLabel: string;
+          cancelLabel: string;
+          onConfirm: () => void;
+        }) => void;
+      };
+      Timer?: { reset: () => void };
+    };
+  };
+  const qApp = w.QuizApp;
+  if (qApp?.state?.isQuizActive && qApp.state.currentScreen === 'quiz' && qApp.Modal) {
+    qApp.Modal.openConfirm({
+      title: tr('confirm_leave_quiz_title', 'Leave Current Quiz?'),
+      message: tr(
+        'confirm_leave_quiz_page',
+        'A quiz is currently in progress. Leaving this page will discard your answers and stop the timer.'
+      ),
+      confirmLabel: tr('confirm_leave_btn', 'Leave Quiz'),
+      cancelLabel: tr('confirm_continue_btn', 'Continue Quiz'),
+      onConfirm: () => {
+        qApp.Timer?.reset();
+        if (qApp.state) qApp.state.isQuizActive = false;
+        window.location.href = href;
+      },
+    });
+    return;
+  }
+  window.location.href = href;
+}
+
+function syncGlobalNavbarAuth(snap: CloudSnapshot): void {
+  const btn = document.getElementById('nav-auth-btn');
+  if (!btn) return;
+
+  btn.textContent = '';
+
+  if (snap.isSignedIn && snap.user) {
+    btn.classList.add('is-signed-in');
+    btn.setAttribute('aria-label', tr('nav_account', 'My Account'));
+
+    if (snap.user.photoUrl) {
+      const img = document.createElement('img');
+      img.src = snap.user.photoUrl;
+      img.alt = '';
+      img.className = 'nav-auth-avatar';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => {
+        img.remove();
+      });
+      btn.appendChild(img);
+    } else {
+      const initials = document.createElement('span');
+      initials.className = 'nav-auth-initials';
+      initials.textContent = getInitials(snap.user.displayName);
+      btn.appendChild(initials);
+    }
+
+    const firstName = snap.user.displayName.split(/\s+/)[0] || tr('nav_account', 'Account');
+    const label = document.createElement('span');
+    label.className = 'nav-auth-name';
+    label.textContent = firstName;
+    btn.appendChild(label);
+  } else {
+    btn.classList.remove('is-signed-in');
+    btn.setAttribute('aria-label', tr('nav_sign_in', 'Sign In'));
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '15');
+    svg.setAttribute('height', '15');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '8');
+    circle.setAttribute('r', '4');
+    circle.setAttribute('stroke', 'currentColor');
+    circle.setAttribute('stroke-width', '2');
+
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M4 20C4 16.6863 7.58172 14 12 14C16.4183 14 20 16.6863 20 20');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linecap', 'round');
+
+    svg.appendChild(circle);
+    svg.appendChild(path);
+    btn.appendChild(svg);
+
+    const label = document.createElement('span');
+    label.textContent = tr('nav_sign_in', 'Sign In');
+    btn.appendChild(label);
+  }
+}
+
+function wireNavbarAuthButton(): void {
+  const btn = document.getElementById('nav-auth-btn');
+  if (!btn || btn.dataset.authWired === 'true') return;
+  btn.dataset.authWired = 'true';
+
+  btn.addEventListener('click', () => {
+    if (state.isSignedIn) {
+      navigateSafelyTo('account.html');
+    } else {
+      openLoginScreen();
+    }
+  });
+
+  syncGlobalNavbarAuth(getSnapshot());
+}
+
+export function getSnapshot(): CloudSnapshot {
+  return {
+    authReady: state.authReady,
+    isSignedIn: state.isSignedIn,
+    user: state.user ? { ...state.user } : null,
+    profile: state.profile ? { ...state.profile } : null,
+    savedCsvs: state.savedCsvs.slice(),
+    quizAttempts: state.quizAttempts.slice(),
+    lastError: state.lastError,
+  };
+}
+
+export function subscribe(fn: CloudListener): () => void {
+  listeners.add(fn);
+  fn(getSnapshot());
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+export function launchSavedCsv(
+  csv: Pick<SavedCsvRecord, 'id' | 'fileName' | 'csvContent'>,
+  mode: 'quiz' | 'flashcards',
+  autoStart = true
+): void {
+  const PENDING_CSV_KEY = 'quizzard_pending_csv';
+  try {
+    window.sessionStorage.setItem(
+      PENDING_CSV_KEY,
+      JSON.stringify({
+        targetMode: mode,
+        savedCsvId: csv.id,
+        fileName: csv.fileName,
+        csvText: csv.csvContent,
+        autoStart,
+      })
+    );
+  } catch {
+    // Ignore storage restrictions
+  }
+  window.location.href = mode === 'flashcards' ? 'flashcards.html' : 'quiz.html';
+}
+
+// Expose API on window.QuizApp.Cloud for classic JS modules
+const globalWin = window as unknown as {
+  QuizApp?: Record<string, unknown>;
+};
+globalWin.QuizApp = globalWin.QuizApp || {};
+globalWin.QuizApp.Cloud = {
+  getSnapshot,
+  subscribe,
+  signInWithGoogle,
+  openLoginScreen,
+  closeLoginScreen,
+  isLoginScreenOpen,
+  signOut,
+  saveCsvFile,
+  renameSavedCsv,
+  deleteSavedCsv,
+  getSavedCsv,
+  recordQuizAttempt,
+  deleteQuizAttempt,
+  launchSavedCsv,
+  OWNER_EMAILS,
+  isOwnerEmail,
+};
+
+function bindGlobalUiHooks(): void {
+  wireNavbarAuthButton();
+  const qI18n = (globalWin.QuizApp as { I18n?: { onChange?: (cb: () => void) => void } })?.I18n;
+  qI18n?.onChange?.(() => {
+    syncGlobalNavbarAuth(getSnapshot());
+    updateLoginModalTranslations();
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bindGlobalUiHooks);
+} else {
+  bindGlobalUiHooks();
+}

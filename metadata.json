@@ -1,6 +1,6 @@
 {
   "name": "CSV Quiz Maker",
-  "description": "Upload a CSV file to launch an interactive timed multiple-choice quiz with instant scoring, answer review, and an AI prompt generator.",
+  "description": "Use QUIZZARD by D.L right away without an account to turn CSV files into timed quizzes or 3D flashcards, or open a free account anytime to save scores and CSVs.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

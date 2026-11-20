@@ -31,10 +31,6 @@ export default defineConfig(() => {
             }
           }
           for (const file of [
-            'tutorial.html',
-            'privacy.html',
-            'quiz.html',
-            'flashcards.html',
             'sample-quiz.csv',
             'sample-flashcards.csv',
             'ai-prompt.txt',
@@ -49,6 +45,19 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          quiz: path.resolve(__dirname, 'quiz.html'),
+          flashcards: path.resolve(__dirname, 'flashcards.html'),
+          tutorial: path.resolve(__dirname, 'tutorial.html'),
+          account: path.resolve(__dirname, 'account.html'),
+          privacy: path.resolve(__dirname, 'privacy.html'),
+          admin: path.resolve(__dirname, 'admin.html'),
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

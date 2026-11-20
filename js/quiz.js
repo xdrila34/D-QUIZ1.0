@@ -39,6 +39,8 @@
     app.state.currentIndex = 0;
     app.state.isQuizActive = true;
     app.state.elapsedMs = 0;
+    app.state.attemptToken =
+      'tok_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 
     app.UI.showScreen('quiz');
     renderQuestion();

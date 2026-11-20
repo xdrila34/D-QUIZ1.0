@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user account profile and aggregate quiz statistics (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in their dashboard.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Profile avatar URL from identity provider (empty string if absent).",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "totalQuizzes": {
+          "type": "integer",
+          "description": "Total completed quiz attempts."
+        },
+        "averageScore": {
+          "type": "number",
+          "description": "Running average quiz percentage (0 to 100)."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest quiz percentage achieved (0 to 100)."
+        },
+        "savedCsvCount": {
+          "type": "integer",
+          "description": "Number of CSV files currently saved in the user library."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was first initialized."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile or stats were last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoUrl",
+        "totalQuizzes",
+        "averageScore",
+        "bestScore",
+        "savedCsvCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated private user PII document stored under /users/{userId}/private/info.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Authentication user ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address isolated from the main profile document.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when private PII info was synced."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "updatedAt"
+      ]
+    },
+    "SavedCsvFile": {
+      "title": "SavedCsvFile",
+      "description": "An uploaded Quiz or Flashcards CSV file persisted to the user's cloud library for reuse and quiz retry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who uploaded and owns this CSV file.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable title derived from filename or edited by user.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original CSV filename.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "csvType": {
+          "type": "string",
+          "description": "Detected study format of the CSV.",
+          "enum": [
+            "quiz",
+            "flashcards"
+          ]
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Number of validated questions or flashcards in the CSV (1 to 50)."
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "UTF-8 byte size of the CSV payload."
+        },
+        "csvContent": {
+          "type": "string",
+          "description": "Full validated UTF-8 CSV text so the user can retry quizzes or open flashcards anywhere.",
+          "minLength": 5,
+          "maxLength": 250000
+        },
+        "attemptCount": {
+          "type": "integer",
+          "description": "Number of completed quiz attempts recorded for this saved CSV."
+        },
+        "bestPercentage": {
+          "type": "number",
+          "description": "Best score percentage (0 to 100) achieved on this CSV."
+        },
+        "lastScorePercentage": {
+          "type": "number",
+          "description": "Most recent score percentage (0 to 100) achieved on this CSV."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSV was first saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSV or its attempt stats were last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "fileName",
+        "csvType",
+        "itemCount",
+        "fileSizeBytes",
+        "csvContent",
+        "attemptCount",
+        "bestPercentage",
+        "lastScorePercentage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Immutable completed quiz attempt record with score breakdown, timing, and linked saved CSV ID for retry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who completed the quiz attempt.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedCsvId": {
+          "type": "string",
+          "description": "ID of the parent SavedCsvFile in /users/{userId}/savedCsvs enabling one-click Quiz Retry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizTitle": {
+          "type": "string",
+          "description": "Display title of the quiz attempted.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Filename of the CSV used for this attempt.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the attempt (1 to 50)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Count of correctly answered questions."
+        },
+        "incorrectCount": {
+          "type": "integer",
+          "description": "Count of incorrectly answered questions."
+        },
+        "unansweredCount": {
+          "type": "integer",
+          "description": "Count of unanswered questions."
+        },
+        "percentage": {
+          "type": "number",
+          "description": "Rounded accuracy score percentage (0 to 100)."
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "description": "Total quiz duration in milliseconds."
+        },
+        "avgMs": {
+          "type": "number",
+          "description": "Average time spent per question in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the attempt was completed."
+        }
+      },
+      "required": [
+        "ownerId",
+        "savedCsvId",
+        "quizTitle",
+        "fileName",
+        "totalQuestions",
+        "correctCount",
+        "incorrectCount",
+        "unansweredCount",
+        "percentage",
+        "elapsedMs",
+        "avgMs",
+        "createdAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Delegated admin authorization record managed strictly by verified bootstrap owners.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the delegated admin.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the delegated admin.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "description": "Delegated administrative role.",
+          "enum": [
+            "admin"
+          ]
+        },
+        "addedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified owner email who granted delegated admin access.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "addedByEmail",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User account profile and aggregate score statistics. Isolated to owner and verified platform owners/admins."
+    },
+    "/users/{userId}/private/{infoDocId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateInfo"
+      },
+      "description": "Private PII subcollection (document 'info' holds verified email). Readable by owner or verified platform owners/admins."
+    },
+    "/users/{userId}/savedCsvs/{csvId}": {
+      "schema": {
+        "$ref": "#/entities/SavedCsvFile"
+      },
+      "description": "Uploaded quiz and flashcard CSV files saved by the user. Inspectable and moderatable by verified platform owners."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": {
+        "$ref": "#/entities/QuizAttempt"
+      },
+      "description": "Historical quiz attempt scores linked to a saved CSV for instant retry."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Delegated admins granted access by verified bootstrap owners (drilonlatifi9@gmail.com, okarina.dev@gmail.com)."
+    }
+  }
+}

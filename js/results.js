@@ -10,6 +10,9 @@
 
   var RING_RADIUS = 52;
   var RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+  var lastSavedAttemptToken = null;
+  var savingAttemptToken = null;
+  var lastResultsSummary = null;
 
   /**
    * Computes quiz summary statistics and review items.
@@ -150,8 +153,139 @@
     updateTabCounts(summary);
     setFilter('all', summary.items);
 
+    lastResultsSummary = summary;
     app.UI.showScreen('results');
+    syncResultCloudStatus(summary);
   }
+
+  function renderResultCloudBar(stateType, errorMessage) {
+    var bar = app.UI.byId('results-cloud-status');
+    if (!bar) {
+      return;
+    }
+    bar.textContent = '';
+    bar.hidden = false;
+    bar.classList.remove('is-hidden', 'is-success', 'is-error');
+
+    if (stateType === 'saving') {
+      var savingSpan = document.createElement('span');
+      savingSpan.className = 'cloud-sync-text';
+      savingSpan.textContent = tr('cloud_saving_score', null, 'Saving score to your account...');
+      bar.appendChild(savingSpan);
+      return;
+    }
+
+    if (stateType === 'saved') {
+      bar.classList.add('is-success');
+      var savedSpan = document.createElement('span');
+      savedSpan.className = 'cloud-sync-text';
+      savedSpan.textContent = tr('cloud_score_saved', null, 'Score & CSV saved to your account.');
+      var viewLink = document.createElement('a');
+      viewLink.href = 'account.html';
+      viewLink.className = 'inline-link';
+      viewLink.textContent = tr('cloud_view_scores', null, 'View Score History');
+      bar.appendChild(savedSpan);
+      bar.appendChild(viewLink);
+      return;
+    }
+
+    if (stateType === 'error') {
+      bar.classList.add('is-error');
+      var errSpan = document.createElement('span');
+      errSpan.className = 'cloud-sync-text';
+      errSpan.textContent = errorMessage || tr('cloud_save_failed', null, 'Could not save score to account.');
+      bar.appendChild(errSpan);
+      return;
+    }
+
+    // Signed-out prompt
+    var promptSpan = document.createElement('span');
+    promptSpan.className = 'cloud-sync-text';
+    promptSpan.textContent = tr(
+      'cloud_signin_score_prompt',
+      null,
+      'Sign in to save this score & CSV to your account.'
+    );
+    var signInBtn = document.createElement('button');
+    signInBtn.type = 'button';
+    signInBtn.className = 'btn btn-secondary btn-sm cloud-sync-btn';
+    signInBtn.textContent = tr('nav_sign_in', null, 'Sign In');
+    signInBtn.addEventListener('click', function () {
+      if (app.Cloud && typeof app.Cloud.openLoginScreen === 'function') {
+        app.Cloud.openLoginScreen();
+      } else if (app.Cloud && typeof app.Cloud.signInWithGoogle === 'function') {
+        app.Cloud.signInWithGoogle().catch(function () {
+          // Handled cleanly
+        });
+      }
+    });
+    bar.appendChild(promptSpan);
+    bar.appendChild(signInBtn);
+  }
+
+  function syncResultCloudStatus(summary) {
+    if (!app.Cloud || typeof app.Cloud.getSnapshot !== 'function' || !summary) {
+      return;
+    }
+    var snap = app.Cloud.getSnapshot();
+    if (!snap.authReady) {
+      return;
+    }
+    if (!snap.isSignedIn) {
+      renderResultCloudBar('signed-out');
+      return;
+    }
+
+    var token = app.state.attemptToken || 'default';
+    if (lastSavedAttemptToken === token) {
+      renderResultCloudBar('saved');
+      return;
+    }
+    if (savingAttemptToken === token) {
+      renderResultCloudBar('saving');
+      return;
+    }
+
+    savingAttemptToken = token;
+    renderResultCloudBar('saving');
+
+    var fileName = (app.state.selectedFile && app.state.selectedFile.name) || 'quiz.csv';
+    app.Cloud.recordQuizAttempt({
+      savedCsvId: app.state.activeSavedCsvId || null,
+      fileName: fileName,
+      csvContent: app.state.rawCsvText || null,
+      itemCount: app.state.parsedQuestions ? app.state.parsedQuestions.length : summary.total,
+      totalQuestions: summary.total,
+      correctCount: summary.correct,
+      incorrectCount: summary.incorrect,
+      unansweredCount: summary.unanswered,
+      percentage: summary.percentage,
+      elapsedMs: summary.elapsedMs,
+      avgMs: summary.avgMs
+    })
+      .then(function (res) {
+        savingAttemptToken = null;
+        lastSavedAttemptToken = token;
+        if (res && res.savedCsvId) {
+          app.state.activeSavedCsvId = res.savedCsvId;
+        }
+        if (app.state.currentScreen === 'results') {
+          renderResultCloudBar('saved');
+        }
+      })
+      .catch(function (err) {
+        savingAttemptToken = null;
+        if (app.state.currentScreen === 'results') {
+          renderResultCloudBar('error', err && err.message ? err.message : null);
+        }
+      });
+  }
+
+  window.addEventListener('quizzard:cloud-updated', function () {
+    if (app.state.currentScreen === 'results' && lastResultsSummary) {
+      syncResultCloudStatus(lastResultsSummary);
+    }
+  });
 
   function updateTabCounts(summary) {
     var allEl = app.UI.byId('tab-count-all');
@@ -384,6 +518,9 @@
         feedbackEl.textContent = getFeedbackMessage(summary.percentage);
       }
       renderReviewList(summary.items, app.state.activeFilter || 'all');
+      if (lastResultsSummary) {
+        syncResultCloudStatus(lastResultsSummary);
+      }
     }
   }
 

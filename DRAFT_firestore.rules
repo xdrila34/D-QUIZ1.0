@@ -1,0 +1,445 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Catch-All (Pillar 1 / Global Safety Net)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapOwner() {
+      return isEmailVerified()
+        && request.auth.token.email is string
+        && (
+          request.auth.token.email.lower() == 'drilonlatifi9@gmail.com'
+          || request.auth.token.email.lower() == 'okarina.dev@gmail.com'
+          || request.auth.token.email.lower() == 'tcxdrila@gmail.com'
+        );
+    }
+
+    function isDelegatedAdmin() {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isBootstrapOwner() || isDelegatedAdmin();
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && isEmailVerified();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userDocExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function savedCsvDocExistsAfter(userId, csvId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId)/savedCsvs/$(csvId));
+    }
+
+    // --- Entity Validation Helpers (Pillar 2: Anti-Update-Gap) ---
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'totalQuizzes',
+          'averageScore',
+          'bestScore',
+          'savedCsvCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'totalQuizzes',
+          'averageScore',
+          'bestScore',
+          'savedCsvCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 500
+        && data.totalQuizzes is int
+        && data.totalQuizzes >= 0
+        && data.totalQuizzes <= 100000
+        && (data.averageScore is int || data.averageScore is float)
+        && data.averageScore >= 0
+        && data.averageScore <= 100
+        && (data.bestScore is int || data.bestScore is float)
+        && data.bestScore >= 0
+        && data.bestScore <= 100
+        && data.savedCsvCount is int
+        && data.savedCsvCount >= 0
+        && data.savedCsvCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedCsvFile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'fileName',
+          'csvType',
+          'itemCount',
+          'fileSizeBytes',
+          'csvContent',
+          'attemptCount',
+          'bestPercentage',
+          'lastScorePercentage',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'fileName',
+          'csvType',
+          'itemCount',
+          'fileSizeBytes',
+          'csvContent',
+          'attemptCount',
+          'bestPercentage',
+          'lastScorePercentage',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 140
+        && data.csvType is string
+        && data.csvType.size() >= 4
+        && data.csvType.size() <= 16
+        && data.csvType in ['quiz', 'flashcards']
+        && data.itemCount is int
+        && data.itemCount >= 1
+        && data.itemCount <= 50
+        && data.fileSizeBytes is int
+        && data.fileSizeBytes >= 1
+        && data.fileSizeBytes <= 250000
+        && data.csvContent is string
+        && data.csvContent.size() >= 5
+        && data.csvContent.size() <= 250000
+        && data.attemptCount is int
+        && data.attemptCount >= 0
+        && data.attemptCount <= 100000
+        && (data.bestPercentage is int || data.bestPercentage is float)
+        && data.bestPercentage >= 0
+        && data.bestPercentage <= 100
+        && (data.lastScorePercentage is int || data.lastScorePercentage is float)
+        && data.lastScorePercentage >= 0
+        && data.lastScorePercentage <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'savedCsvId',
+          'quizTitle',
+          'fileName',
+          'totalQuestions',
+          'correctCount',
+          'incorrectCount',
+          'unansweredCount',
+          'percentage',
+          'elapsedMs',
+          'avgMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'savedCsvId',
+          'quizTitle',
+          'fileName',
+          'totalQuestions',
+          'correctCount',
+          'incorrectCount',
+          'unansweredCount',
+          'percentage',
+          'elapsedMs',
+          'avgMs',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.savedCsvId is string
+        && isValidId(data.savedCsvId)
+        && data.quizTitle is string
+        && data.quizTitle.size() >= 1
+        && data.quizTitle.size() <= 140
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 140
+        && data.totalQuestions is int
+        && data.totalQuestions >= 1
+        && data.totalQuestions <= 50
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 50
+        && data.incorrectCount is int
+        && data.incorrectCount >= 0
+        && data.incorrectCount <= 50
+        && data.unansweredCount is int
+        && data.unansweredCount >= 0
+        && data.unansweredCount <= 50
+        && (data.correctCount + data.incorrectCount + data.unansweredCount) == data.totalQuestions
+        && (data.percentage is int || data.percentage is float)
+        && data.percentage >= 0
+        && data.percentage <= 100
+        && data.elapsedMs is int
+        && data.elapsedMs >= 0
+        && data.elapsedMs <= 86400000
+        && (data.avgMs is int || data.avgMs is float)
+        && data.avgMs >= 0
+        && data.avgMs <= 86400000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'addedByEmail', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'addedByEmail', 'createdAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == adminId
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.role is string
+        && data.role == 'admin'
+        && data.addedByEmail is string
+        && data.addedByEmail.size() >= 3
+        && data.addedByEmail.size() <= 254
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Match Blocks ---
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isBootstrapOwner() || isOwner(adminId));
+      allow list: if isBootstrapOwner();
+
+      allow create: if isBootstrapOwner()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming(), adminId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isBootstrapOwner()
+        && isValidId(adminId)
+        && resource != null;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrapOwner();
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().totalQuizzes == 0
+        && incoming().averageScore == 0
+        && incoming().bestScore == 0
+        && incoming().savedCsvCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if (isVerifiedOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Sync profile identity fields
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])
+          ||
+          // Action: Record or recalculate quiz attempt aggregate stats
+          incoming().diff(existing()).affectedKeys().hasOnly(['totalQuizzes', 'averageScore', 'bestScore', 'updatedAt'])
+          ||
+          // Action: Update saved CSV library count
+          incoming().diff(existing()).affectedKeys().hasOnly(['savedCsvCount', 'updatedAt'])
+          ||
+          // Action: Record quiz attempt & update saved CSV count atomically
+          incoming().diff(existing()).affectedKeys().hasOnly(['totalQuizzes', 'averageScore', 'bestScore', 'savedCsvCount', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /private/{infoDocId} {
+        allow get: if isValidId(userId) && infoDocId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && infoDocId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && userDocExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && infoDocId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && userDocExists(userId);
+
+        allow delete: if false;
+      }
+
+      match /savedCsvs/{csvId} {
+        allow get: if isValidId(userId)
+          && isValidId(csvId)
+          && (
+            (isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid))
+            || isAdmin()
+          );
+
+        allow list: if isValidId(userId)
+          && (
+            (isOwner(userId) && existing().ownerId == request.auth.uid)
+            || isBootstrapOwner()
+          );
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(csvId)
+          && isValidSavedCsvFile(incoming(), userId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().attemptCount == 0
+          && incoming().bestPercentage == 0
+          && incoming().lastScorePercentage == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userDocExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(csvId)
+          && isValidSavedCsvFile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().fileName == existing().fileName
+          && incoming().csvType == existing().csvType
+          && incoming().itemCount == existing().itemCount
+          && incoming().fileSizeBytes == existing().fileSizeBytes
+          && incoming().csvContent == existing().csvContent
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && userDocExists(userId)
+          && (
+            // Action: Rename saved CSV title
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+            ||
+            // Action: Record completed quiz attempt metrics on saved CSV
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['attemptCount', 'bestPercentage', 'lastScorePercentage', 'updatedAt'])
+              && incoming().attemptCount == existing().attemptCount + 1
+              && incoming().bestPercentage >= existing().bestPercentage
+            )
+          );
+
+        allow delete: if (isVerifiedOwner(userId) || isAdmin())
+          && isValidId(userId)
+          && isValidId(csvId)
+          && resource != null
+          && existing().ownerId == userId
+          && userDocExists(userId);
+      }
+
+      match /quizAttempts/{attemptId} {
+        allow get: if isValidId(userId)
+          && isValidId(attemptId)
+          && (
+            (isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid))
+            || isAdmin()
+          );
+
+        allow list: if isValidId(userId)
+          && (
+            (isOwner(userId) && existing().ownerId == request.auth.uid)
+            || isBootstrapOwner()
+          );
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(attemptId)
+          && isValidQuizAttempt(incoming(), userId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && userDocExists(userId)
+          && savedCsvDocExistsAfter(userId, incoming().savedCsvId);
+
+        allow update: if false;
+
+        allow delete: if (isVerifiedOwner(userId) || isAdmin())
+          && isValidId(userId)
+          && isValidId(attemptId)
+          && resource != null
+          && existing().ownerId == userId
+          && userDocExists(userId);
+      }
+    }
+  }
+}

@@ -16,6 +16,41 @@
   var activePromptMode = null;
   var DEFAULT_QUESTION_COUNT = '40';
   var activeQuestionCount = DEFAULT_QUESTION_COUNT;
+  var secretChord = { aDown: false, dDown: false, aTime: 0 };
+
+  function resetSecretChord() {
+    secretChord.aDown = false;
+    secretChord.dDown = false;
+    secretChord.aTime = 0;
+  }
+
+  function triggerHiddenAdminAccess() {
+    resetSecretChord();
+    if (!isPromptOpen()) {
+      return;
+    }
+    closePromptModal();
+    if (app.state && app.state.isQuizActive && app.state.currentScreen === 'quiz') {
+      openConfirm({
+        title: tr('confirm_leave_quiz_title', 'Leave Current Quiz?'),
+        message: tr(
+          'confirm_leave_quiz_page',
+          'A quiz is currently in progress. Leaving this page will discard your answers and stop the timer.'
+        ),
+        confirmLabel: tr('confirm_leave_btn', 'Leave Quiz'),
+        cancelLabel: tr('confirm_continue_btn', 'Continue Quiz'),
+        onConfirm: function () {
+          if (app.Timer && typeof app.Timer.reset === 'function') {
+            app.Timer.reset();
+          }
+          app.state.isQuizActive = false;
+          window.location.href = 'admin.html';
+        }
+      });
+      return;
+    }
+    window.location.href = 'admin.html';
+  }
 
   function isFlashcardsPage() {
     return document.body && document.body.getAttribute('data-page') === 'flashcards';
@@ -374,6 +409,33 @@
     }
 
     document.addEventListener('keydown', function (event) {
+      if (isPromptOpen() && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+        var keyLower = (event.key || '').toLowerCase();
+        var code = event.code || '';
+        var isA = keyLower === 'a' || code === 'KeyA';
+        var isD = keyLower === 'd' || code === 'KeyD';
+        if (isA) {
+          secretChord.aDown = true;
+          secretChord.aTime = Date.now();
+          if (secretChord.dDown) {
+            event.preventDefault();
+            event.stopPropagation();
+            triggerHiddenAdminAccess();
+            return;
+          }
+        } else if (isD) {
+          secretChord.dDown = true;
+          if (secretChord.aDown || (secretChord.aTime && Date.now() - secretChord.aTime <= 1500)) {
+            event.preventDefault();
+            event.stopPropagation();
+            triggerHiddenAdminAccess();
+            return;
+          }
+        }
+      } else if (!event.ctrlKey || !isPromptOpen()) {
+        resetSecretChord();
+      }
+
       if (event.key !== 'Escape') {
         return;
       }
@@ -398,7 +460,24 @@
         event.preventDefault();
         closePromptModal();
       }
+    }, true);
+
+    document.addEventListener('keyup', function (event) {
+      var keyLower = (event.key || '').toLowerCase();
+      var code = event.code || '';
+      if (!event.ctrlKey) {
+        resetSecretChord();
+        return;
+      }
+      if (keyLower === 'a' || code === 'KeyA') {
+        secretChord.aDown = false;
+      }
+      if (keyLower === 'd' || code === 'KeyD') {
+        secretChord.dDown = false;
+      }
     });
+
+    window.addEventListener('blur', resetSecretChord);
   }
 
   function isPromptOpen() {
@@ -434,6 +513,7 @@
   }
 
   function closePromptModal() {
+    resetSecretChord();
     var modal = app.UI.byId('ai-prompt-modal');
     if (!modal) {
       return;

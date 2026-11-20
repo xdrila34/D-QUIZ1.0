@@ -35,6 +35,9 @@
   QuizApp.state = {
     currentScreen: 'upload', // 'upload' | 'quiz' | 'results'
     selectedFile: null,      // { name: string, size: number } | null
+    rawCsvText: null,        // Raw UTF-8 CSV content of loaded quiz file
+    activeSavedCsvId: null,  // Firestore savedCsvs document ID if saved/loaded from cloud
+    attemptToken: null,      // Unique per-attempt token to prevent duplicate score writes
     parsedQuestions: [],     // Validated original question list from CSV
     quizQuestions: [],       // Shuffled question list for active/completed attempt
     answers: [],             // Array of 'A' | 'B' | 'C' | 'D' | null
@@ -44,6 +47,8 @@
     activeFilter: 'all',     // 'all' | 'correct' | 'incorrect' | 'unanswered'
     flashcards: {
       currentScreen: 'fc-upload', // 'fc-upload' | 'fc-study' | 'fc-summary'
+      rawCsvText: null,           // Raw UTF-8 CSV content of loaded flashcard deck
+      activeSavedCsvId: null,     // Firestore savedCsvs document ID if saved/loaded from cloud
       sourceFormat: null,         // 'flashcard' | 'quiz' | null
       parsedCards: [],            // Validated normalized cards from CSV
       deckCards: [],              // Active study deck (full or missed-only)
@@ -60,6 +65,9 @@
    */
   QuizApp.resetAllState = function () {
     QuizApp.state.selectedFile = null;
+    QuizApp.state.rawCsvText = null;
+    QuizApp.state.activeSavedCsvId = null;
+    QuizApp.state.attemptToken = null;
     QuizApp.state.parsedQuestions = [];
     QuizApp.state.quizQuestions = [];
     QuizApp.state.answers = [];
@@ -74,6 +82,8 @@
    */
   QuizApp.resetFlashcardsState = function () {
     QuizApp.state.selectedFile = null;
+    QuizApp.state.flashcards.rawCsvText = null;
+    QuizApp.state.flashcards.activeSavedCsvId = null;
     QuizApp.state.flashcards.sourceFormat = null;
     QuizApp.state.flashcards.parsedCards = [];
     QuizApp.state.flashcards.deckCards = [];
