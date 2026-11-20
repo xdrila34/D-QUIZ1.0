@@ -10,7 +10,7 @@ import { GoogleGenAI, Type, type Content, type Part } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = 3000;
 const GEMINI_MODEL = 'gemini-4-hydrogen';
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const MAX_ITEMS = 50;
