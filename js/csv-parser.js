@@ -8,16 +8,6 @@
 (function (app) {
   'use strict';
 
-  function getUtf8ByteLength(str) {
-    if (typeof TextEncoder !== 'undefined') {
-      return new TextEncoder().encode(str).length;
-    }
-    if (typeof Blob !== 'undefined') {
-      return new Blob([str]).size;
-    }
-    return str.length;
-  }
-
   /**
    * Parses raw CSV text into an array of row objects:
    * { lineNumber: number, fields: string[] }.
@@ -27,29 +17,8 @@
    * @returns {{ rows: Array<{lineNumber: number, fields: string[]}>, error: string|null }}
    */
   function parseCSV(rawText) {
-    var CONSTANTS = app.CONSTANTS || {};
-    var maxBytes = CONSTANTS.MAX_CSV_BYTES || 250000;
-    var maxColumns = CONSTANTS.MAX_COLUMNS || 16;
-    var maxRowsRaw = CONSTANTS.MAX_ROWS_RAW || 250;
-    var maxFieldRawLen = CONSTANTS.MAX_FIELD_RAW_LEN || 5000;
-
     if (typeof rawText !== 'string') {
       return { rows: [], error: 'File content could not be read as text.' };
-    }
-
-    if (getUtf8ByteLength(rawText) > maxBytes) {
-      return {
-        rows: [],
-        error: 'CSV content is too large. Maximum supported size is 250 KB.'
-      };
-    }
-
-    // Reject null bytes
-    if (rawText.indexOf('\u0000') !== -1) {
-      return {
-        rows: [],
-        error: 'Malformed CSV: null bytes are not allowed.'
-      };
     }
 
     // Strip UTF-8 BOM if present
@@ -62,9 +31,6 @@
         error: 'Encoding issue detected: please save your CSV file using UTF-8 encoding.'
       };
     }
-
-    // Strip unsafe ASCII control characters (preserve \t, \n, \r)
-    text = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
 
     // Normalize \r\n and standalone \r to \n for consistent parsing
     text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -101,30 +67,12 @@
         if (justClosedQuote) {
           if (ch === ',') {
             currentRow.push(currentField);
-            if (currentRow.length > maxColumns) {
-              return {
-                rows: [],
-                error: 'Malformed CSV on line ' + rowStartLine + ': too many columns (max ' + maxColumns + ').'
-              };
-            }
             currentField = '';
             justClosedQuote = false;
             fieldStarted = false;
           } else if (ch === '\n') {
             currentRow.push(currentField);
-            if (currentRow.length > maxColumns) {
-              return {
-                rows: [],
-                error: 'Malformed CSV on line ' + rowStartLine + ': too many columns (max ' + maxColumns + ').'
-              };
-            }
             pushRowIfNonEmpty(rows, currentRow, rowStartLine);
-            if (rows.length > maxRowsRaw) {
-              return {
-                rows: [],
-                error: 'CSV file contains too many rows (maximum ' + maxRowsRaw + ' rows allowed).'
-              };
-            }
             currentRow = [];
             currentField = '';
             justClosedQuote = false;
@@ -145,29 +93,11 @@
           fieldStarted = true;
         } else if (ch === ',') {
           currentRow.push(currentField);
-          if (currentRow.length > maxColumns) {
-            return {
-              rows: [],
-              error: 'Malformed CSV on line ' + rowStartLine + ': too many columns (max ' + maxColumns + ').'
-            };
-          }
           currentField = '';
           fieldStarted = false;
         } else if (ch === '\n') {
           currentRow.push(currentField);
-          if (currentRow.length > maxColumns) {
-            return {
-              rows: [],
-              error: 'Malformed CSV on line ' + rowStartLine + ': too many columns (max ' + maxColumns + ').'
-            };
-          }
           pushRowIfNonEmpty(rows, currentRow, rowStartLine);
-          if (rows.length > maxRowsRaw) {
-            return {
-              rows: [],
-              error: 'CSV file contains too many rows (maximum ' + maxRowsRaw + ' rows allowed).'
-            };
-          }
           currentRow = [];
           currentField = '';
           fieldStarted = false;
@@ -185,13 +115,6 @@
           currentField += ch;
         }
       }
-
-      if (currentField.length > maxFieldRawLen) {
-        return {
-          rows: [],
-          error: 'Malformed or oversized cell near line ' + rowStartLine + ' (exceeds ' + maxFieldRawLen + ' characters).'
-        };
-      }
     }
 
     if (inQuotes) {
@@ -204,19 +127,7 @@
     // Flush final row if there is remaining content or trailing comma
     if (fieldStarted || currentRow.length > 0 || currentField.length > 0) {
       currentRow.push(currentField);
-      if (currentRow.length > maxColumns) {
-        return {
-          rows: [],
-          error: 'Malformed CSV on line ' + rowStartLine + ': too many columns (max ' + maxColumns + ').'
-        };
-      }
       pushRowIfNonEmpty(rows, currentRow, rowStartLine);
-      if (rows.length > maxRowsRaw) {
-        return {
-          rows: [],
-          error: 'CSV file contains too many rows (maximum ' + maxRowsRaw + ' rows allowed).'
-        };
-      }
     }
 
     return { rows: rows, error: null };

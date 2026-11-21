@@ -10,12 +10,9 @@
 
   var RING_RADIUS = 52;
   var RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-  var HIGH_SCORE_THRESHOLD = 80;
   var lastSavedAttemptToken = null;
   var savingAttemptToken = null;
   var lastResultsSummary = null;
-  var confettiRafId = null;
-  var confettiCanvasEl = null;
 
   /**
    * Computes quiz summary statistics and review items.
@@ -83,166 +80,6 @@
       return tr('fb_50', null, 'Keep practicing! Review the missed questions below to improve.');
     }
     return tr('fb_0', null, "Don't give up, try again! Review the explanations and give it another shot.");
-  }
-
-  function stopCelebrationConfetti() {
-    if (confettiRafId !== null) {
-      window.cancelAnimationFrame(confettiRafId);
-      confettiRafId = null;
-    }
-    if (confettiCanvasEl && confettiCanvasEl.parentNode) {
-      confettiCanvasEl.parentNode.removeChild(confettiCanvasEl);
-    }
-    confettiCanvasEl = null;
-  }
-
-  function prefersReducedMotion() {
-    return Boolean(
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-  }
-
-  /**
-   * Launches a subtle, brand-matched confetti burst on high quiz scores.
-   * Automatically cleans up its canvas overlay once all particles settle.
-   */
-  function launchCelebrationConfetti(percentage) {
-    stopCelebrationConfetti();
-    if (prefersReducedMotion()) {
-      return;
-    }
-
-    var canvas = document.createElement('canvas');
-    canvas.className = 'results-confetti-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(canvas);
-    confettiCanvasEl = canvas;
-
-    var ctx = canvas.getContext('2d');
-    if (!ctx) {
-      stopCelebrationConfetti();
-      return;
-    }
-
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var width = window.innerWidth || 800;
-    var height = window.innerHeight || 600;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var palette = isDark
-      ? ['#b88cc7', '#f59e0b', '#34d399', '#fbbf24', '#d8b4fe', '#f2f0f5']
-      : ['#724d7e', '#b45309', '#059669', '#f59e0b', '#9b6dad', '#10b981'];
-
-    // Anchor burst near the score ring if visible, otherwise upper center
-    var originX = width * 0.5;
-    var originY = Math.min(height * 0.34, 280);
-    var ringWrap = document.querySelector('#screen-results .score-ring-wrap');
-    if (ringWrap) {
-      var rect = ringWrap.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        originX = rect.left + rect.width * 0.5;
-        originY = rect.top + rect.height * 0.45;
-      }
-    }
-
-    var count = percentage >= 90 ? 74 : 52;
-    var particles = [];
-
-    for (var i = 0; i < count; i++) {
-      // Spread particles in an upward celebratory fan from around the score ring & upper edges
-      var fromSide = i % 3 === 0;
-      var sideDir = i % 2 === 0 ? -1 : 1;
-      var px = fromSide
-        ? Math.max(24, Math.min(width - 24, originX + sideDir * (60 + Math.random() * 140)))
-        : originX + (Math.random() - 0.5) * 90;
-      var py = originY + (Math.random() - 0.5) * 40;
-
-      var angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
-      var speed = 4.2 + Math.random() * 5.8;
-      var isDot = i % 5 === 0;
-
-      particles.push({
-        x: px,
-        y: py,
-        vx: Math.cos(angle) * speed + (fromSide ? sideDir * 0.6 : 0),
-        vy: Math.sin(angle) * speed - 1.2,
-        w: isDot ? 5 + Math.random() * 2.5 : 6 + Math.random() * 5,
-        h: isDot ? 5 + Math.random() * 2.5 : 3.5 + Math.random() * 3,
-        isDot: isDot,
-        color: palette[i % palette.length],
-        rotation: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.16,
-        tiltPhase: Math.random() * Math.PI * 2,
-        tiltSpeed: 0.08 + Math.random() * 0.08,
-        drag: 0.986 + Math.random() * 0.006,
-        gravity: 0.14 + Math.random() * 0.07,
-        alpha: 1,
-        life: 0,
-        maxLife: 115 + Math.floor(Math.random() * 55)
-      });
-    }
-
-    var lastTime = performance.now();
-
-    function step(now) {
-      if (confettiCanvasEl !== canvas) {
-        return;
-      }
-      var dt = Math.min((now - lastTime) / 16.667, 2.2);
-      lastTime = now;
-
-      ctx.clearRect(0, 0, width, height);
-      var alive = 0;
-
-      for (var j = 0; j < particles.length; j++) {
-        var p = particles[j];
-        p.life += dt;
-        if (p.life >= p.maxLife || p.y > height + 24) {
-          continue;
-        }
-        alive++;
-
-        var dragFactor = Math.pow(p.drag, dt);
-        p.vx *= dragFactor;
-        p.vy = p.vy * dragFactor + p.gravity * dt;
-        p.x += p.vx * dt + Math.sin(p.tiltPhase) * 0.45 * dt;
-        p.y += p.vy * dt;
-        p.rotation += p.rotSpeed * dt;
-        p.tiltPhase += p.tiltSpeed * dt;
-
-        var fadeStart = p.maxLife * 0.65;
-        if (p.life > fadeStart) {
-          p.alpha = Math.max(0, 1 - (p.life - fadeStart) / (p.maxLife - fadeStart));
-        }
-
-        ctx.save();
-        ctx.globalAlpha = p.alpha;
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rotation);
-        ctx.fillStyle = p.color;
-
-        if (p.isDot) {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.w * 0.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          var flutter = Math.max(0.22, Math.abs(Math.cos(p.tiltPhase)));
-          ctx.fillRect(-p.w * 0.5, (-p.h * flutter) * 0.5, p.w, p.h * flutter);
-        }
-        ctx.restore();
-      }
-
-      if (alive > 0) {
-        confettiRafId = window.requestAnimationFrame(step);
-      } else {
-        stopCelebrationConfetti();
-      }
-    }
-
-    confettiRafId = window.requestAnimationFrame(step);
   }
 
   /**
@@ -318,24 +155,6 @@
 
     lastResultsSummary = summary;
     app.UI.showScreen('results');
-
-    var summaryCard = document.querySelector('#screen-results .results-summary-card');
-    if (summaryCard) {
-      summaryCard.classList.remove('is-high-score');
-      if (summary.percentage >= HIGH_SCORE_THRESHOLD) {
-        void summaryCard.offsetWidth;
-        summaryCard.classList.add('is-high-score');
-      }
-    }
-
-    if (summary.percentage >= HIGH_SCORE_THRESHOLD) {
-      window.requestAnimationFrame(function () {
-        launchCelebrationConfetti(summary.percentage);
-      });
-    } else {
-      stopCelebrationConfetti();
-    }
-
     syncResultCloudStatus(summary);
   }
 
@@ -669,7 +488,6 @@
    * Reshuffles the same uploaded questions and starts a fresh timed attempt.
    */
   function retryQuiz() {
-    stopCelebrationConfetti();
     app.Timer.reset();
     app.Quiz.startQuiz();
   }
@@ -678,7 +496,6 @@
    * Clears quiz state and returns to the Upload Screen.
    */
   function uploadNew() {
-    stopCelebrationConfetti();
     app.Timer.reset();
     app.resetAllState();
     app.UI.resetUploadView();

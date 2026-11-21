@@ -15,7 +15,6 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/theme.js"></script>
-  <script src="js/splash.js"></script>
 </head>
 <body data-page="admin">
   <!-- Top Navigation Bar -->
@@ -167,7 +166,7 @@
               </div>
               <h1 class="admin-title" data-i18n="adm_title">Platform Users &amp; Study Vault Control</h1>
               <p class="admin-subtitle" data-i18n="adm_subtitle">
-                Monitor registered accounts, platform quiz performance, and admin access.
+                Inspect registered accounts, saved CSV libraries, and quiz attempt records.
               </p>
             </div>
             <div class="admin-header-actions">
@@ -183,67 +182,97 @@
 
           <div id="admin-banner" class="account-banner is-hidden" role="status" aria-live="polite" hidden></div>
 
-          <div class="results-stats-grid account-stats-grid">
-            <div class="stat-item">
-              <span class="stat-label" data-i18n="adm_stat_users">Registered Users</span>
-              <span class="stat-value" id="adm-stat-users">0</span>
+          <div class="account-stats-grid">
+            <div class="account-stat-box">
+              <span class="account-stat-value" id="adm-stat-users">0</span>
+              <span class="account-stat-label" data-i18n="adm_stat_users">Registered Users</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label" data-i18n="adm_stat_csvs">Saved CSV Files</span>
-              <span class="stat-value" id="adm-stat-csvs">0</span>
+            <div class="account-stat-box">
+              <span class="account-stat-value" id="adm-stat-csvs">0</span>
+              <span class="account-stat-label" data-i18n="adm_stat_csvs">Saved CSV Files</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label" data-i18n="adm_stat_attempts">Quiz Attempts</span>
-              <span class="stat-value" id="adm-stat-attempts">0</span>
+            <div class="account-stat-box">
+              <span class="account-stat-value" id="adm-stat-attempts">0</span>
+              <span class="account-stat-label" data-i18n="adm_stat_attempts">Quiz Attempts</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label" data-i18n="adm_stat_avg">Platform Average</span>
-              <span class="stat-value stat-correct" id="adm-stat-avg">0%</span>
+            <div class="account-stat-box">
+              <span class="account-stat-value" id="adm-stat-avg">0%</span>
+              <span class="account-stat-label" data-i18n="adm_stat_avg">Platform Average</span>
             </div>
           </div>
         </div>
 
-        <!-- Registered Users Directory -->
-        <div class="card admin-panel">
-          <div class="admin-panel-header">
-            <h2 class="admin-panel-title" data-i18n="adm_users_title">Registered Users</h2>
-            <div class="admin-controls-row">
-              <input
-                type="search"
-                id="admin-user-search"
-                class="form-control account-search-input"
-                placeholder="Search by name, email, or UID..."
-                data-i18n-placeholder="adm_search_ph"
-                aria-label="Search users"
-              />
-              <select id="admin-user-sort" class="prompt-count-select admin-sort-select" aria-label="Sort users">
-                <option value="recent" data-i18n="adm_sort_recent">Most Recently Active</option>
-                <option value="quizzes" data-i18n="adm_sort_quizzes">Most Quizzes Taken</option>
-                <option value="csvs" data-i18n="adm_sort_csvs">Most Saved CSVs</option>
-                <option value="best" data-i18n="adm_sort_best">Highest Best Score</option>
-              </select>
+        <div class="admin-grid">
+          <!-- Left: Users Table -->
+          <div class="card admin-panel">
+            <div class="admin-panel-header">
+              <h2 class="admin-panel-title" data-i18n="adm_users_title">Registered Users</h2>
+              <div class="admin-controls-row">
+                <input
+                  type="search"
+                  id="admin-user-search"
+                  class="form-control account-search-input"
+                  placeholder="Search by name, email, or UID..."
+                  data-i18n-placeholder="adm_search_ph"
+                  aria-label="Search users"
+                />
+                <select id="admin-user-sort" class="prompt-count-select admin-sort-select" aria-label="Sort users">
+                  <option value="recent" data-i18n="adm_sort_recent">Most Recently Active</option>
+                  <option value="quizzes" data-i18n="adm_sort_quizzes">Most Quizzes Taken</option>
+                  <option value="csvs" data-i18n="adm_sort_csvs">Most Saved CSVs</option>
+                  <option value="best" data-i18n="adm_sort_best">Highest Best Score</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="adm_col_user">User</th>
+                    <th class="is-num" data-i18n="adm_col_quizzes">Quizzes</th>
+                    <th class="is-num" data-i18n="adm_col_avg">Avg Score</th>
+                    <th class="is-num" data-i18n="adm_col_best">Best Score</th>
+                    <th class="is-num" data-i18n="adm_col_csvs">CSVs</th>
+                    <th class="is-action" data-i18n="adm_col_actions">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </div>
+
+            <div id="admin-users-empty" class="account-empty-state is-hidden" hidden>
+              <p data-i18n="adm_users_empty">No user accounts match the current search.</p>
             </div>
           </div>
 
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th data-i18n="adm_col_user">User</th>
-                  <th class="is-num" data-i18n="adm_col_quizzes">Quizzes</th>
-                  <th class="is-num" data-i18n="adm_col_avg">Avg Score</th>
-                  <th class="is-num" data-i18n="adm_col_best">Best Score</th>
-                  <th class="is-num" data-i18n="adm_col_csvs">CSVs</th>
-                  <th class="is-action" data-i18n="adm_col_actions">Access</th>
-                </tr>
-              </thead>
-              <tbody id="admin-users-tbody"></tbody>
-            </table>
-          </div>
+          <!-- Right: User Inspector -->
+          <aside class="card admin-panel admin-inspector" aria-labelledby="admin-inspector-heading">
+            <div class="admin-panel-header">
+              <h2 id="admin-inspector-heading" class="admin-panel-title" data-i18n="adm_inspector_title">User Inspector</h2>
+              <button type="button" id="admin-toggle-role-btn" class="btn btn-secondary btn-sm is-hidden" hidden></button>
+            </div>
 
-          <div id="admin-users-empty" class="account-empty-state is-hidden" hidden>
-            <p data-i18n="adm_users_empty">No user accounts match the current search.</p>
-          </div>
+            <div id="admin-inspector-empty" class="account-empty-state">
+              <p data-i18n="adm_inspector_empty">
+                Select any user from the table to inspect their email, saved CSV files, and score history.
+              </p>
+            </div>
+
+            <div id="admin-inspector-body" class="admin-inspector-body is-hidden" hidden>
+              <div id="admin-inspector-meta" class="admin-inspector-meta"></div>
+
+              <div class="admin-inspector-section">
+                <h3 id="admin-inspector-csvs-title" class="admin-sub-heading">Saved CSV Files (0)</h3>
+                <div id="admin-inspector-csvs-list" class="admin-detail-list"></div>
+              </div>
+
+              <div class="admin-inspector-section">
+                <h3 id="admin-inspector-attempts-title" class="admin-sub-heading">Quiz Attempts (0)</h3>
+                <div id="admin-inspector-attempts-list" class="admin-detail-list"></div>
+              </div>
+            </div>
+          </aside>
         </div>
 
         <!-- Owners & Delegated Admins Directory -->
@@ -252,7 +281,7 @@
             <div>
               <h2 class="admin-panel-title" data-i18n="adm_owners_title">Owners &amp; Delegated Admins</h2>
               <p class="admin-subtitle" data-i18n="adm_owners_desc">
-                Primary owners manage platform directory access and delegated admin permissions.
+                Primary owners have full access to inspect and moderate user records.
               </p>
             </div>
           </div>
@@ -316,6 +345,23 @@
       </div>
     </div>
   </footer>
+
+  <!-- CSV Preview Modal -->
+  <div id="admin-csv-preview-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="admin-csv-preview-title" hidden>
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <h2 id="admin-csv-preview-title" class="modal-title">CSV Preview</h2>
+        <button type="button" id="admin-csv-preview-close" class="modal-close-btn" aria-label="Close CSV preview">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <pre id="admin-csv-preview-pre" class="admin-csv-pre"></pre>
+      </div>
+    </div>
+  </div>
 
   <!-- AI PROMPT MODAL -->
   <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>

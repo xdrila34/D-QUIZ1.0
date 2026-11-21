@@ -222,7 +222,7 @@
       countEl.textContent = countText;
     }
 
-    listEl.textContent = '';
+    listEl.innerHTML = '';
 
     if (filtered.length === 0) {
       var empty = document.createElement('p');
@@ -401,7 +401,6 @@
     searchInput.type = 'search';
     searchInput.id = 'csv-vault-search';
     searchInput.className = 'form-control vault-search-input';
-    searchInput.maxLength = 100;
     searchInput.setAttribute('autocomplete', 'off');
     searchInput.placeholder = tr('vault_search_ph', 'Filter CSV files by topic or filename...');
     searchInput.setAttribute('aria-label', tr('vault_search_ph', 'Filter CSV files by topic or filename...'));
@@ -434,9 +433,7 @@
       }
     });
     searchInput.addEventListener('input', function () {
-      searchQuery = String(searchInput.value || '')
-        .replace(/[\u0000-\u001F\u007F]/g, '')
-        .slice(0, 100);
+      searchQuery = searchInput.value || '';
       renderList();
     });
 
@@ -533,7 +530,7 @@
     }
 
     var vaultId = params.get('vault');
-    if (!vaultId || !/^[a-z0-9\-]{1,64}$/.test(vaultId)) {
+    if (!vaultId) {
       return;
     }
 

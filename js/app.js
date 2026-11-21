@@ -168,18 +168,9 @@
     return true;
   }
 
-  function sanitizeLocalFileName(name, fallback) {
-    var cleaned = String(name || '')
-      .replace(/[\u0000-\u001F\u007F\\/]/g, '')
-      .trim()
-      .slice(0, 140);
-    return cleaned || fallback;
-  }
-
   function loadCsvText(fileName, rawText, savedCsvId) {
-    var safeName = sanitizeLocalFileName(fileName, 'quiz.csv');
-    var safeText = typeof rawText === 'string' ? rawText : '';
-    var byteSize = typeof Blob !== 'undefined' ? new Blob([safeText]).size : safeText.length;
+    var safeName = fileName || 'quiz.csv';
+    var byteSize = typeof Blob !== 'undefined' ? new Blob([rawText || '']).size : (rawText || '').length;
 
     app.state.selectedFile = {
       name: safeName,
@@ -189,7 +180,7 @@
     app.state.activeSavedCsvId = savedCsvId || null;
     app.state.parsedQuestions = [];
     app.UI.showFileMeta(app.state.selectedFile);
-    return processRawCsvText(safeText);
+    return processRawCsvText(rawText);
   }
 
   function handleSelectedFile(file) {
@@ -448,68 +439,7 @@
       });
     }
 
-    wireHeroDemoCards();
     wireContactForm();
-  }
-
-  function wireHeroDemoCards() {
-    var quizCard = app.UI.byId('hero-demo-quiz-card');
-    var fcCard = app.UI.byId('hero-demo-fc-card');
-    if (!quizCard && !fcCard) {
-      return;
-    }
-
-    var reducedMotion = Boolean(
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-
-    function bindTilt(slotSelector, targetEl) {
-      if (!targetEl || reducedMotion) {
-        return;
-      }
-      var slot = targetEl.closest(slotSelector);
-      if (!slot) {
-        return;
-      }
-      slot.addEventListener('mousemove', function (event) {
-        var rect = slot.getBoundingClientRect();
-        if (!rect.width || !rect.height) {
-          return;
-        }
-        var xRatio = (event.clientX - rect.left) / rect.width - 0.5;
-        var yRatio = (event.clientY - rect.top) / rect.height - 0.5;
-        targetEl.style.setProperty('--tilt-x', (-yRatio * 9).toFixed(2) + 'deg');
-        targetEl.style.setProperty('--tilt-y', (xRatio * 11).toFixed(2) + 'deg');
-      });
-      slot.addEventListener('mouseleave', function () {
-        targetEl.style.removeProperty('--tilt-x');
-        targetEl.style.removeProperty('--tilt-y');
-      });
-    }
-
-    if (quizCard) {
-      bindTilt('.hero-demo-slot-quiz', quizCard);
-      var optionBtns = quizCard.querySelectorAll('.hero-demo-option');
-      for (var i = 0; i < optionBtns.length; i++) {
-        optionBtns[i].addEventListener('click', function (event) {
-          var clicked = event.currentTarget;
-          for (var j = 0; j < optionBtns.length; j++) {
-            var isMatch = optionBtns[j] === clicked;
-            optionBtns[j].classList.toggle('is-selected', isMatch);
-            optionBtns[j].setAttribute('aria-checked', isMatch ? 'true' : 'false');
-          }
-        });
-      }
-    }
-
-    if (fcCard) {
-      bindTilt('.hero-demo-slot-fc', fcCard);
-      fcCard.addEventListener('click', function () {
-        var nextFlipped = !fcCard.classList.contains('is-flipped');
-        fcCard.classList.toggle('is-flipped', nextFlipped);
-        fcCard.setAttribute('aria-pressed', nextFlipped ? 'true' : 'false');
-      });
-    }
   }
 
   var syncContactCooldownUI = null;
@@ -529,8 +459,6 @@
     var messageInput = app.UI.byId('contact-message');
     var emailError = app.UI.byId('contact-email-error');
     var messageError = app.UI.byId('contact-message-error');
-    var successBanner = app.UI.byId('contact-success');
-    var successText = app.UI.byId('contact-success-text');
     var errorBanner = app.UI.byId('contact-error');
     var errorText = app.UI.byId('contact-error-text');
     var cooldownNote = app.UI.byId('contact-cooldown-note');
@@ -681,7 +609,6 @@
       setFieldError(emailInput, emailError, '');
       setFieldError(messageInput, messageError, '');
       setBanner(errorBanner, false);
-      setBanner(successBanner, false);
     }
 
     if (emailInput) {
@@ -699,28 +626,6 @@
     // Restore active cooldown on load and when returning via browser Back/Forward cache
     startCooldownTimer();
     window.addEventListener('pageshow', startCooldownTimer);
-
-    var areaSelect = app.UI.byId('contact-area');
-
-    function stripControlChars(val, preserveNewlines) {
-      var str = String(val || '');
-      if (preserveNewlines) {
-        return str.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
-      }
-      return str.replace(/[\u0000-\u001F\u007F]/g, '');
-    }
-
-    function isAllowedArea(val) {
-      if (!areaSelect || !areaSelect.options) {
-        return true;
-      }
-      for (var i = 0; i < areaSelect.options.length; i++) {
-        if (areaSelect.options[i].value === val) {
-          return true;
-        }
-      }
-      return false;
-    }
 
     form.addEventListener('submit', function (event) {
       clearErrors();
@@ -743,48 +648,25 @@
         return;
       }
 
-      var rawEmail = emailInput ? emailInput.value : '';
-      var hasEmailControlChars = /[\u0000-\u001F\u007F]/.test(rawEmail);
-      var emailVal = stripControlChars(rawEmail, false).trim();
-      var rawMessage = messageInput ? messageInput.value : '';
-      var hasMessageNull = rawMessage.indexOf('\u0000') !== -1;
-      var messageVal = stripControlChars(rawMessage, true).trim();
-      var areaVal = areaSelect ? areaSelect.value : 'General / Home Page';
-
-      var isEmailTooLong = emailVal.length > 254;
-      var isEmailValid = !hasEmailControlChars && !isEmailTooLong && /^[^\s@<>()\[\]\\,;:\"]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(emailVal);
-      var isMessageTooLong = messageVal.length > 2000;
-      var isAreaValid = isAllowedArea(areaVal);
+      var emailVal = emailInput ? emailInput.value.trim() : '';
+      var messageVal = messageInput ? messageInput.value.trim() : '';
+      var isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
       var hasError = false;
 
       if (!isEmailValid) {
         setFieldError(
           emailInput,
           emailError,
-          isEmailTooLong
-            ? tr('contact_error_email_long', 'Email address must be 254 characters or fewer.')
-            : tr('contact_error_email', 'Please enter a valid email address.')
+          tr('contact_error_email', 'Please enter a valid email address.')
         );
         hasError = true;
       }
 
-      if (hasMessageNull || !messageVal || isMessageTooLong) {
+      if (!messageVal) {
         setFieldError(
           messageInput,
           messageError,
-          isMessageTooLong
-            ? tr('contact_error_message_long', 'Message is too long (maximum 2,000 characters).')
-            : tr('contact_error_message', 'Please describe the error before sending.')
-        );
-        hasError = true;
-      }
-
-      if (!isAreaValid) {
-        setBanner(
-          errorBanner,
-          true,
-          errorText,
-          tr('contact_error_area', 'Please choose a valid option from the dropdown.')
+          tr('contact_error_message', 'Please describe the error before sending.')
         );
         hasError = true;
       }
@@ -793,23 +675,14 @@
         event.preventDefault();
         if (!isEmailValid && emailInput) {
           emailInput.focus();
-        } else if ((!messageVal || isMessageTooLong || hasMessageNull) && messageInput) {
+        } else if (messageInput) {
           messageInput.focus();
-        } else if (!isAreaValid && areaSelect) {
-          areaSelect.focus();
         }
         return;
       }
 
-      if (emailInput) {
-        emailInput.value = emailVal;
-      }
-      if (messageInput) {
-        messageInput.value = messageVal;
-      }
-
-      // Allow native HTML POST to Formspree (in a new tab) so Formspree's built-in
-      // CAPTCHA and confirmation work inside both iframes and standalone windows.
+      // Allow native HTML POST to Formspree so Formspree's built-in CAPTCHA works,
+      // and record the 5-minute cooldown timestamp right after submission dispatches.
       saveLastSent(Date.now());
       window.setTimeout(function () {
         if (submitBtn) {
@@ -817,17 +690,6 @@
         }
         startCooldownTimer();
       }, 0);
-      window.setTimeout(function () {
-        if (messageInput) {
-          messageInput.value = '';
-        }
-        setBanner(
-          successBanner,
-          true,
-          successText,
-          tr('contact_success', 'Thank you! Your report has been sent.')
-        );
-      }, 150);
     });
   }
 

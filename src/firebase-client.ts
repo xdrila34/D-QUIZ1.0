@@ -119,6 +119,18 @@ export interface CloudSnapshot {
   lastError: string | null;
 }
 
+export const OWNER_EMAILS = [
+  'drilonlatifi9@gmail.com',
+  'okarina.dev@gmail.com',
+  'tcxdrila@gmail.com',
+] as const;
+
+export function isOwnerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return (OWNER_EMAILS as readonly string[]).includes(normalized);
+}
+
 export interface AdminRecord {
   uid: string;
   email: string;
@@ -132,8 +144,6 @@ export interface AdminAccessResult {
   signedIn: boolean;
   emailVerified: boolean;
   isOwner: boolean;
-  ownersConfigured: boolean;
-  ownerEmails: string[];
   isDelegatedAdmin: boolean;
   isAuthorized: boolean;
   email: string;
@@ -160,7 +170,6 @@ export interface AdminUserDetail {
 export interface AdminDirectoryData {
   users: AdminUserSummary[];
   admins: AdminRecord[];
-  ownerEmails: string[];
   totalCsvs: number;
   totalAttempts: number;
   globalAvgScore: number;
@@ -296,114 +305,9 @@ function notifyListeners(): void {
   window.dispatchEvent(new CustomEvent('quizzard:cloud-updated', { detail: snap }));
 }
 
-const DOC_ID_RE = /^[a-zA-Z0-9_\-]{1,128}$/;
-const STRICT_EMAIL_RE = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']{2,}$/;
-const SINGLE_LINE_CONTROL_RE = /[\u0000-\u001F\u007F]/;
-const UNSAFE_MULTILINE_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
-
-function stripControlChars(value: unknown, allowNewlines = false): string {
-  if (typeof value !== 'string') return '';
-  return allowNewlines
-    ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    : value.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ');
-}
-
-function assertValidId(value: unknown, label = 'document ID'): string {
-  if (typeof value !== 'string' || !DOC_ID_RE.test(value)) {
-    throw new Error(`Invalid ${label}.`);
-  }
-  return value;
-}
-
-function sanitizeSafeHttpUrl(value: unknown, maxLen = LIMITS.PHOTO_URL_MAX): string {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim();
-  if (!trimmed || SINGLE_LINE_CONTROL_RE.test(trimmed) || trimmed.length > maxLen) {
-    return '';
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.href;
-    }
-  } catch {
-    return '';
-  }
-  return '';
-}
-
-function assertValidFileName(value: unknown): string {
-  if (typeof value !== 'string') {
-    throw new Error('A valid CSV filename is required.');
-  }
-  if (SINGLE_LINE_CONTROL_RE.test(value)) {
-    throw new Error('Filename contains invalid control characters.');
-  }
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > LIMITS.FILENAME_MAX) {
-    throw new Error(`Filename must be between 1 and ${LIMITS.FILENAME_MAX} characters.`);
-  }
-  if (trimmed.includes('/') || trimmed.includes('\\') || trimmed.includes('..')) {
-    throw new Error('Filename contains invalid path characters.');
-  }
-  return trimmed;
-}
-
-function assertValidTitle(value: unknown, label = 'Title'): string {
-  if (typeof value !== 'string') {
-    throw new Error(`${label} must be text.`);
-  }
-  if (SINGLE_LINE_CONTROL_RE.test(value)) {
-    throw new Error(`${label} contains invalid control characters.`);
-  }
-  const trimmed = value.trim();
-  if (!trimmed) {
-    throw new Error(`${label} cannot be empty.`);
-  }
-  if (trimmed.length > LIMITS.TITLE_MAX) {
-    throw new Error(`${label} cannot exceed ${LIMITS.TITLE_MAX} characters.`);
-  }
-  return trimmed;
-}
-
-function assertValidEmail(value: unknown, label = 'Email address'): string {
-  if (typeof value !== 'string' || SINGLE_LINE_CONTROL_RE.test(value)) {
-    throw new Error(`A valid ${label.toLowerCase()} is required.`);
-  }
-  const normalized = value.trim().toLowerCase();
-  if (
-    normalized.length < 3 ||
-    normalized.length > LIMITS.EMAIL_MAX ||
-    !STRICT_EMAIL_RE.test(normalized)
-  ) {
-    throw new Error(`A valid ${label.toLowerCase()} is required.`);
-  }
-  return normalized;
-}
-
-function assertIntInRange(value: unknown, min: number, max: number, label: string): number {
-  if (
-    typeof value !== 'number' ||
-    !Number.isFinite(value) ||
-    !Number.isInteger(value) ||
-    value < min ||
-    value > max
-  ) {
-    throw new Error(`${label} must be an integer between ${min} and ${max}.`);
-  }
-  return value;
-}
-
-function assertFiniteRange(value: unknown, min: number, max: number, label: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
-    throw new Error(`${label} must be a valid number between ${min} and ${max}.`);
-  }
-  return value;
-}
-
 function clampString(value: unknown, maxLen: number, fallback = ''): string {
-  const cleaned = stripControlChars(value, false).trim();
-  const safe = cleaned.length > 0 ? cleaned : fallback;
+  const raw = typeof value === 'string' ? value.trim() : '';
+  const safe = raw.length > 0 ? raw : fallback;
   return safe.length > maxLen ? safe.slice(0, maxLen) : safe;
 }
 
@@ -479,7 +383,7 @@ async function ensureUserProfile(user: User): Promise<void> {
     LIMITS.DISPLAY_NAME_MAX,
     'Student'
   );
-  const safePhoto = sanitizeSafeHttpUrl(user.photoURL, LIMITS.PHOTO_URL_MAX);
+  const safePhoto = clampString(user.photoURL || '', LIMITS.PHOTO_URL_MAX, '');
   const safeEmail = clampString(user.email || '', LIMITS.EMAIL_MAX, '');
 
   let snap;
@@ -687,9 +591,9 @@ onAuthStateChanged(auth, (user) => {
       LIMITS.DISPLAY_NAME_MAX,
       'Student'
     ),
-    email: stripControlChars(user.email || '', false).trim(),
+    email: user.email || '',
     emailVerified: Boolean(user.emailVerified),
-    photoUrl: sanitizeSafeHttpUrl(user.photoURL, LIMITS.PHOTO_URL_MAX),
+    photoUrl: user.photoURL || '',
   };
   state.lastError = null;
   closeLoginScreen(true);
@@ -716,73 +620,8 @@ async function requireVerifiedAuth(): Promise<User> {
   return user;
 }
 
-function formatRateLimitWait(seconds: number): string {
-  const safe = Math.max(1, Math.round(seconds || 900));
-  if (safe < 60) {
-    return `${safe}s`;
-  }
-  const mins = Math.ceil(safe / 60);
-  return `${mins} min`;
-}
-
-async function verifyLoginAttemptGate(context: 'user' | 'admin' = 'user'): Promise<void> {
-  if (context !== 'user' && context !== 'admin') {
-    throw new Error('Invalid login context.');
-  }
-  const endpoint = context === 'admin' ? '/api/auth/admin-login' : '/api/auth/login';
-  let res: Response;
-  try {
-    res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        provider: 'google',
-        context,
-      }),
-    });
-  } catch {
-    // If offline/network failed, let Firebase Auth surface its standard network error
-    return;
-  }
-
-  let data: { error?: string; retryAfterSeconds?: number } = {};
-  const contentType = res.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
-    try {
-      data = (await res.json()) as { error?: string; retryAfterSeconds?: number };
-    } catch {
-      data = {};
-    }
-  }
-
-  if (res.status === 429) {
-    const retryHeader = Number.parseInt(res.headers.get('retry-after') || '', 10);
-    const waitSeconds =
-      typeof data.retryAfterSeconds === 'number' && data.retryAfterSeconds > 0
-        ? data.retryAfterSeconds
-        : Number.isFinite(retryHeader) && retryHeader > 0
-          ? retryHeader
-          : 900;
-    const waitLabel = formatRateLimitWait(waitSeconds);
-    const template = tr(
-      'login_rate_limited',
-      'Too many login attempts (max 5 per 15 minutes). Please wait {time} before trying again.'
-    );
-    throw new Error(template.replace(/\{time\}/g, waitLabel));
-  }
-
-  if (!res.ok) {
-    throw new Error(data.error || `Login request blocked (${res.status}).`);
-  }
-}
-
-export async function signInWithGoogle(
-  context: 'user' | 'admin' = 'user'
-): Promise<CloudSnapshot['user']> {
+export async function signInWithGoogle(): Promise<CloudSnapshot['user']> {
   state.lastError = null;
-  await verifyLoginAttemptGate(context);
   const result = await signInWithPopup(auth, googleProvider);
   if (result.user) {
     activeUid = result.user.uid;
@@ -813,19 +652,10 @@ export interface SaveCsvResult {
 }
 
 export async function saveCsvFile(params: SaveCsvParams): Promise<SaveCsvResult> {
-  if (!params || typeof params !== 'object') {
-    throw new Error('Invalid CSV payload.');
-  }
   const user = await requireVerifiedAuth();
-  const uid = assertValidId(user.uid, 'User ID');
+  const uid = user.uid;
 
-  if (typeof params.csvContent !== 'string') {
-    throw new Error('CSV content must be a UTF-8 text string.');
-  }
-  if (UNSAFE_MULTILINE_CONTROL_RE.test(params.csvContent)) {
-    throw new Error('CSV content contains invalid or binary control characters.');
-  }
-  const csvContent = params.csvContent.trim();
+  const csvContent = typeof params.csvContent === 'string' ? params.csvContent.trim() : '';
   if (csvContent.length < LIMITS.CSV_CONTENT_MIN || csvContent.length > LIMITS.CSV_CONTENT_MAX) {
     throw new Error('CSV content length exceeds allowed cloud storage limits (5 to 250,000 characters).');
   }
@@ -835,16 +665,15 @@ export async function saveCsvFile(params: SaveCsvParams): Promise<SaveCsvResult>
     throw new Error('CSV file size exceeds the 250 KB cloud storage limit.');
   }
 
-  const safeFileName = assertValidFileName(params.fileName);
-  const hasExplicitTitle = params.title !== undefined && params.title !== null && params.title !== '';
-  const safeTitle = hasExplicitTitle
-    ? assertValidTitle(params.title, 'CSV title')
-    : deriveTitleFromFilename(safeFileName);
-  if (params.csvType !== 'quiz' && params.csvType !== 'flashcards') {
-    throw new Error('CSV type must be "quiz" or "flashcards".');
-  }
-  const safeType: 'quiz' | 'flashcards' = params.csvType;
-  const safeItemCount = assertIntInRange(params.itemCount, 1, LIMITS.MAX_ITEMS, 'CSV item count');
+  const safeFileName = clampString(params.fileName, LIMITS.FILENAME_MAX, 'quiz.csv');
+  const safeTitle = clampString(
+    params.title || deriveTitleFromFilename(safeFileName),
+    LIMITS.TITLE_MAX,
+    'Untitled CSV'
+  );
+  const safeType: 'quiz' | 'flashcards' =
+    params.csvType === 'flashcards' ? 'flashcards' : 'quiz';
+  const safeItemCount = Math.min(LIMITS.MAX_ITEMS, Math.max(1, Math.round(params.itemCount || 1)));
 
   const csvId = computeCsvDocId(safeType, safeFileName, csvContent);
   const lockKey = `${uid}:${csvId}`;
@@ -960,11 +789,10 @@ export async function saveCsvFile(params: SaveCsvParams): Promise<SaveCsvResult>
 
 export async function renameSavedCsv(csvId: string, newTitle: string): Promise<void> {
   const user = await requireVerifiedAuth();
-  const uid = assertValidId(user.uid, 'User ID');
-  const safeCsvId = assertValidId(csvId, 'CSV ID');
-  const safeTitle = assertValidTitle(newTitle, 'CSV title');
-  const csvPath = `users/${uid}/savedCsvs/${safeCsvId}`;
-  const csvRef = doc(db, 'users', uid, 'savedCsvs', safeCsvId);
+  const uid = user.uid;
+  const safeTitle = clampString(newTitle, LIMITS.TITLE_MAX, 'Untitled CSV');
+  const csvPath = `users/${uid}/savedCsvs/${csvId}`;
+  const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
 
   try {
     await updateDoc(csvRef, {
@@ -978,11 +806,10 @@ export async function renameSavedCsv(csvId: string, newTitle: string): Promise<v
 
 export async function deleteSavedCsv(csvId: string): Promise<void> {
   const user = await requireVerifiedAuth();
-  const uid = assertValidId(user.uid, 'User ID');
-  const safeCsvId = assertValidId(csvId, 'CSV ID');
-  const csvPath = `users/${uid}/savedCsvs/${safeCsvId}`;
+  const uid = user.uid;
+  const csvPath = `users/${uid}/savedCsvs/${csvId}`;
   const userPath = `users/${uid}`;
-  const csvRef = doc(db, 'users', uid, 'savedCsvs', safeCsvId);
+  const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
   const userRef = doc(db, 'users', uid);
 
   let csvSnap;
@@ -1022,10 +849,9 @@ export async function deleteSavedCsv(csvId: string): Promise<void> {
 
 export async function getSavedCsv(csvId: string): Promise<SavedCsvRecord | null> {
   const user = await requireVerifiedAuth();
-  const uid = assertValidId(user.uid, 'User ID');
-  const safeCsvId = assertValidId(csvId, 'CSV ID');
-  const csvPath = `users/${uid}/savedCsvs/${safeCsvId}`;
-  const csvRef = doc(db, 'users', uid, 'savedCsvs', safeCsvId);
+  const uid = user.uid;
+  const csvPath = `users/${uid}/savedCsvs/${csvId}`;
+  const csvRef = doc(db, 'users', uid, 'savedCsvs', csvId);
 
   try {
     const snap = await getDoc(csvRef);
@@ -1062,53 +888,19 @@ export interface RecordQuizAttemptParams {
 export async function recordQuizAttempt(
   params: RecordQuizAttemptParams
 ): Promise<{ attemptId: string; savedCsvId: string }> {
-  if (!params || typeof params !== 'object') {
-    throw new Error('Invalid quiz attempt payload.');
-  }
   const user = await requireVerifiedAuth();
-  const uid = assertValidId(user.uid, 'User ID');
+  const uid = user.uid;
 
-  const safeFileName = assertValidFileName(params.fileName);
-  const hasExplicitTitle =
-    params.quizTitle !== undefined && params.quizTitle !== null && params.quizTitle !== '';
-  const safeQuizTitle = hasExplicitTitle
-    ? assertValidTitle(params.quizTitle, 'Quiz title')
-    : deriveTitleFromFilename(safeFileName);
+  const safeFileName = clampString(params.fileName, LIMITS.FILENAME_MAX, 'quiz.csv');
+  const safeQuizTitle = clampString(
+    params.quizTitle || deriveTitleFromFilename(safeFileName),
+    LIMITS.TITLE_MAX,
+    'Quiz Attempt'
+  );
 
-  const totalQuestions = assertIntInRange(
-    params.totalQuestions,
-    1,
-    LIMITS.MAX_ITEMS,
-    'Total questions'
-  );
-  const correctCount = assertIntInRange(
-    params.correctCount,
-    0,
-    totalQuestions,
-    'Correct count'
-  );
-  const incorrectCount = assertIntInRange(
-    params.incorrectCount,
-    0,
-    totalQuestions,
-    'Incorrect count'
-  );
-  const unansweredCount = assertIntInRange(
-    params.unansweredCount,
-    0,
-    totalQuestions,
-    'Unanswered count'
-  );
-  if (correctCount + incorrectCount + unansweredCount !== totalQuestions) {
-    throw new Error('Quiz attempt question counts do not match total questions.');
-  }
-  const percentage = Math.round(assertFiniteRange(params.percentage, 0, 100, 'Score percentage'));
-  const elapsedMs = Math.round(assertFiniteRange(params.elapsedMs, 0, 86400000, 'Elapsed time'));
-  const avgMs = Math.round(assertFiniteRange(params.avgMs, 0, 86400000, 'Average time'));
+  let targetCsvId = typeof params.savedCsvId === 'string' && params.savedCsvId ? params.savedCsvId : '';
 
-  let targetCsvId = '';
-  if (params.savedCsvId !== undefined && params.savedCsvId !== null && params.savedCsvId !== '') {
-    targetCsvId = assertValidId(params.savedCsvId, 'Saved CSV ID');
+  if (targetCsvId) {
     const existingCsv = await getSavedCsv(targetCsvId);
     if (!existingCsv) {
       targetCsvId = '';
@@ -1116,22 +908,35 @@ export async function recordQuizAttempt(
   }
 
   if (!targetCsvId) {
-    if (
-      typeof params.csvContent !== 'string' ||
-      params.csvContent.trim().length < LIMITS.CSV_CONTENT_MIN
-    ) {
+    if (!params.csvContent || params.csvContent.trim().length < LIMITS.CSV_CONTENT_MIN) {
       throw new Error('Cannot record quiz attempt without valid CSV content.');
     }
     const saved = await saveCsvFile({
       title: safeQuizTitle,
       fileName: safeFileName,
       csvType: 'quiz',
-      itemCount:
-        typeof params.itemCount === 'number' ? params.itemCount : totalQuestions,
+      itemCount: params.itemCount || params.totalQuestions,
       csvContent: params.csvContent,
     });
     targetCsvId = saved.id;
   }
+
+  const totalQuestions = Math.min(
+    LIMITS.MAX_ITEMS,
+    Math.max(1, Math.round(finiteOrZero(params.totalQuestions) || 1))
+  );
+  const correctCount = Math.min(
+    totalQuestions,
+    Math.max(0, Math.round(finiteOrZero(params.correctCount)))
+  );
+  const incorrectCount = Math.min(
+    totalQuestions - correctCount,
+    Math.max(0, Math.round(finiteOrZero(params.incorrectCount)))
+  );
+  const unansweredCount = Math.max(0, totalQuestions - correctCount - incorrectCount);
+  const percentage = Math.min(100, Math.max(0, Math.round(finiteOrZero(params.percentage))));
+  const elapsedMs = Math.min(86400000, Math.max(0, Math.round(finiteOrZero(params.elapsedMs))));
+  const avgMs = Math.min(86400000, Math.max(0, Math.round(finiteOrZero(params.avgMs))));
 
   const attemptId = generateAttemptId();
   const attemptPath = `users/${uid}/quizAttempts/${attemptId}`;
@@ -1215,12 +1020,11 @@ export async function recordQuizAttempt(
 
 export async function deleteQuizAttempt(attemptId: string): Promise<void> {
   const user = await requireVerifiedAuth();
-  const uid = assertValidId(user.uid, 'User ID');
-  const safeAttemptId = assertValidId(attemptId, 'Attempt ID');
-  const attemptPath = `users/${uid}/quizAttempts/${safeAttemptId}`;
+  const uid = user.uid;
+  const attemptPath = `users/${uid}/quizAttempts/${attemptId}`;
   const attemptsPath = `users/${uid}/quizAttempts`;
   const userPath = `users/${uid}`;
-  const attemptRef = doc(db, 'users', uid, 'quizAttempts', safeAttemptId);
+  const attemptRef = doc(db, 'users', uid, 'quizAttempts', attemptId);
   const userRef = doc(db, 'users', uid);
 
   let attemptSnap;
@@ -1291,8 +1095,6 @@ export async function checkAdminAccess(): Promise<AdminAccessResult> {
       signedIn: false,
       emailVerified: false,
       isOwner: false,
-      ownersConfigured: false,
-      ownerEmails: [],
       isDelegatedAdmin: false,
       isAuthorized: false,
       email: '',
@@ -1303,39 +1105,7 @@ export async function checkAdminAccess(): Promise<AdminAccessResult> {
 
   const email = (user.email || '').trim().toLowerCase();
   const emailVerified = Boolean(user.emailVerified);
-  let ownerFlag = false;
-  let ownersConfigured = false;
-  let ownerEmails: string[] = [];
-
-  if (emailVerified) {
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/auth/admin-check', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          isOwner?: unknown;
-          ownersConfigured?: unknown;
-          ownerEmails?: unknown;
-        };
-        ownerFlag = Boolean(data?.isOwner);
-        ownersConfigured = Boolean(data?.ownersConfigured);
-        if (ownerFlag && Array.isArray(data?.ownerEmails)) {
-          ownerEmails = data.ownerEmails
-            .filter((entry): entry is string => typeof entry === 'string' && entry.includes('@'))
-            .map((entry) => entry.trim().toLowerCase());
-        }
-      }
-    } catch {
-      ownerFlag = false;
-      ownersConfigured = false;
-      ownerEmails = [];
-    }
-  }
+  const ownerFlag = emailVerified && isOwnerEmail(email);
 
   let delegatedFlag = false;
   if (!ownerFlag && emailVerified) {
@@ -1351,8 +1121,6 @@ export async function checkAdminAccess(): Promise<AdminAccessResult> {
     signedIn: true,
     emailVerified,
     isOwner: ownerFlag,
-    ownersConfigured,
-    ownerEmails,
     isDelegatedAdmin: delegatedFlag,
     isAuthorized: ownerFlag,
     email,
@@ -1365,24 +1133,20 @@ export async function checkAdminAccess(): Promise<AdminAccessResult> {
   };
 }
 
-async function requireVerifiedOwnerAuth(): Promise<{ user: User; ownerEmails: string[] }> {
-  const access = await checkAdminAccess();
+async function requireVerifiedOwnerAuth(): Promise<User> {
+  await auth.authStateReady();
   const user = auth.currentUser;
-  if (!access.signedIn || !user) {
+  if (!user) {
     throw new Error('You must sign in to view the Owner Console.');
   }
-  if (!access.ownersConfigured) {
-    throw new Error('Owner access is not configured yet. Add OWNER_EMAILS in Settings > Secrets.');
-  }
-  if (!access.emailVerified || !access.isOwner) {
+  if (!user.emailVerified || !isOwnerEmail(user.email)) {
     throw new Error('Owner privileges required for this operation.');
   }
-  return { user, ownerEmails: access.ownerEmails };
+  return user;
 }
 
 export async function fetchAdminDirectory(): Promise<AdminDirectoryData> {
-  const { ownerEmails } = await requireVerifiedOwnerAuth();
-  const ownerEmailSet = new Set(ownerEmails.map((entry) => entry.toLowerCase()));
+  await requireVerifiedOwnerAuth();
 
   let usersSnap;
   try {
@@ -1438,13 +1202,12 @@ export async function fetchAdminDirectory(): Promise<AdminDirectoryData> {
 
   const users: AdminUserSummary[] = profileDocs.map((profile, idx) => {
     const email = emailResults[idx] || '';
-    const normalizedEmail = email.trim().toLowerCase();
     return {
       profile,
       email,
       createdAtMs: timestampToMs(profile.createdAt),
       updatedAtMs: timestampToMs(profile.updatedAt),
-      isOwner: Boolean(normalizedEmail && ownerEmailSet.has(normalizedEmail)),
+      isOwner: isOwnerEmail(email),
       isDelegatedAdmin: adminUidSet.has(profile.uid),
     };
   });
@@ -1470,7 +1233,6 @@ export async function fetchAdminDirectory(): Promise<AdminDirectoryData> {
   return {
     users,
     admins,
-    ownerEmails,
     totalCsvs,
     totalAttempts,
     globalAvgScore,
@@ -1479,23 +1241,22 @@ export async function fetchAdminDirectory(): Promise<AdminDirectoryData> {
 
 export async function fetchUserDetailAsAdmin(targetUid: string): Promise<AdminUserDetail> {
   await requireVerifiedOwnerAuth();
-  const safeTargetUid = assertValidId(targetUid, 'User ID');
 
-  const userPath = `users/${safeTargetUid}`;
-  const privPath = `users/${safeTargetUid}/private/info`;
-  const csvsPath = `users/${safeTargetUid}/savedCsvs`;
-  const attemptsPath = `users/${safeTargetUid}/quizAttempts`;
+  const userPath = `users/${targetUid}`;
+  const privPath = `users/${targetUid}/private/info`;
+  const csvsPath = `users/${targetUid}/savedCsvs`;
+  const attemptsPath = `users/${targetUid}/quizAttempts`;
 
   let userSnap;
   try {
-    userSnap = await getDoc(doc(db, 'users', safeTargetUid));
+    userSnap = await getDoc(doc(db, 'users', targetUid));
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, userPath);
   }
 
   let email = '';
   try {
-    const privSnap = await getDoc(doc(db, 'users', safeTargetUid, 'private', 'info'));
+    const privSnap = await getDoc(doc(db, 'users', targetUid, 'private', 'info'));
     if (privSnap.exists() && typeof privSnap.data()?.email === 'string') {
       email = privSnap.data().email as string;
     }
@@ -1505,14 +1266,14 @@ export async function fetchUserDetailAsAdmin(targetUid: string): Promise<AdminUs
 
   let csvsSnap;
   try {
-    csvsSnap = await getDocs(collection(db, 'users', safeTargetUid, 'savedCsvs'));
+    csvsSnap = await getDocs(collection(db, 'users', targetUid, 'savedCsvs'));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, csvsPath);
   }
 
   let attemptsSnap;
   try {
-    attemptsSnap = await getDocs(collection(db, 'users', safeTargetUid, 'quizAttempts'));
+    attemptsSnap = await getDocs(collection(db, 'users', targetUid, 'quizAttempts'));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, attemptsPath);
   }
@@ -1550,13 +1311,11 @@ export async function fetchUserDetailAsAdmin(targetUid: string): Promise<AdminUs
 
 export async function deleteUserCsvAsAdmin(targetUid: string, csvId: string): Promise<void> {
   await requireVerifiedOwnerAuth();
-  const safeTargetUid = assertValidId(targetUid, 'User ID');
-  const safeCsvId = assertValidId(csvId, 'CSV ID');
 
-  const csvPath = `users/${safeTargetUid}/savedCsvs/${safeCsvId}`;
-  const userPath = `users/${safeTargetUid}`;
-  const csvRef = doc(db, 'users', safeTargetUid, 'savedCsvs', safeCsvId);
-  const userRef = doc(db, 'users', safeTargetUid);
+  const csvPath = `users/${targetUid}/savedCsvs/${csvId}`;
+  const userPath = `users/${targetUid}`;
+  const csvRef = doc(db, 'users', targetUid, 'savedCsvs', csvId);
+  const userRef = doc(db, 'users', targetUid);
 
   let csvSnap;
   try {
@@ -1594,14 +1353,12 @@ export async function deleteUserCsvAsAdmin(targetUid: string, csvId: string): Pr
 
 export async function deleteUserAttemptAsAdmin(targetUid: string, attemptId: string): Promise<void> {
   await requireVerifiedOwnerAuth();
-  const safeTargetUid = assertValidId(targetUid, 'User ID');
-  const safeAttemptId = assertValidId(attemptId, 'Attempt ID');
 
-  const attemptPath = `users/${safeTargetUid}/quizAttempts/${safeAttemptId}`;
-  const attemptsPath = `users/${safeTargetUid}/quizAttempts`;
-  const userPath = `users/${safeTargetUid}`;
-  const attemptRef = doc(db, 'users', safeTargetUid, 'quizAttempts', safeAttemptId);
-  const userRef = doc(db, 'users', safeTargetUid);
+  const attemptPath = `users/${targetUid}/quizAttempts/${attemptId}`;
+  const attemptsPath = `users/${targetUid}/quizAttempts`;
+  const userPath = `users/${targetUid}`;
+  const attemptRef = doc(db, 'users', targetUid, 'quizAttempts', attemptId);
+  const userRef = doc(db, 'users', targetUid);
 
   let attemptSnap;
   try {
@@ -1620,14 +1377,14 @@ export async function deleteUserAttemptAsAdmin(targetUid: string, attemptId: str
 
   let attemptsSnap;
   try {
-    attemptsSnap = await getDocs(collection(db, 'users', safeTargetUid, 'quizAttempts'));
+    attemptsSnap = await getDocs(collection(db, 'users', targetUid, 'quizAttempts'));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, attemptsPath);
   }
 
   const remaining: number[] = [];
   attemptsSnap.forEach((docSnap) => {
-    if (docSnap.id !== safeAttemptId) {
+    if (docSnap.id !== attemptId) {
       remaining.push(Math.min(100, Math.max(0, finiteOrZero(docSnap.data()?.percentage))));
     }
   });
@@ -1657,15 +1414,17 @@ export async function deleteUserAttemptAsAdmin(targetUid: string, attemptId: str
 }
 
 export async function grantDelegatedAdmin(targetUid: string, targetEmail: string): Promise<void> {
-  const { user: actor } = await requireVerifiedOwnerAuth();
-  const safeTargetUid = assertValidId(targetUid, 'User ID');
-  const safeEmail = assertValidEmail(targetEmail, 'Email address');
-  const safeActorEmail = assertValidEmail(actor.email || '', 'Actor email address');
+  const actor = await requireVerifiedOwnerAuth();
+  const safeEmail = clampString(targetEmail.toLowerCase(), LIMITS.EMAIL_MAX, '');
+  const safeActorEmail = clampString((actor.email || '').toLowerCase(), LIMITS.EMAIL_MAX, '');
+  if (!safeEmail || safeEmail.length < 3 || !safeActorEmail) {
+    throw new Error('A valid email address is required.');
+  }
 
-  const adminPath = `admins/${safeTargetUid}`;
+  const adminPath = `admins/${targetUid}`;
   try {
-    await setDoc(doc(db, 'admins', safeTargetUid), {
-      uid: safeTargetUid,
+    await setDoc(doc(db, 'admins', targetUid), {
+      uid: targetUid,
       email: safeEmail,
       role: 'admin',
       addedByEmail: safeActorEmail,
@@ -1678,10 +1437,9 @@ export async function grantDelegatedAdmin(targetUid: string, targetEmail: string
 
 export async function revokeDelegatedAdmin(targetUid: string): Promise<void> {
   await requireVerifiedOwnerAuth();
-  const safeTargetUid = assertValidId(targetUid, 'User ID');
-  const adminPath = `admins/${safeTargetUid}`;
+  const adminPath = `admins/${targetUid}`;
   try {
-    await deleteDoc(doc(db, 'admins', safeTargetUid));
+    await deleteDoc(doc(db, 'admins', targetUid));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, adminPath);
   }
@@ -1690,7 +1448,6 @@ export async function revokeDelegatedAdmin(targetUid: string): Promise<void> {
 // --- Dedicated Login Screen Modal ---
 export interface LoginScreenOptions {
   subtitle?: string;
-  context?: 'user' | 'admin';
   onSuccess?: () => void;
 }
 
@@ -1698,7 +1455,6 @@ let loginModalEl: HTMLDivElement | null = null;
 let loginReturnFocusEl: Element | null = null;
 let pendingLoginCallback: (() => void) | null = null;
 let customLoginSubtitle: string | null = null;
-let customLoginContext: 'user' | 'admin' = 'user';
 let loginInFlight = false;
 
 function createSvgElement(
@@ -2010,7 +1766,7 @@ function ensureLoginModal(): HTMLDivElement {
     if (loginInFlight) return;
     setLoginModalError('');
     setLoginLoading(true);
-    void signInWithGoogle(customLoginContext)
+    void signInWithGoogle()
       .then(() => {
         const cb = pendingLoginCallback;
         pendingLoginCallback = null;
@@ -2056,7 +1812,6 @@ export function openLoginScreen(options?: LoginScreenOptions): void {
   loginReturnFocusEl = document.activeElement;
   pendingLoginCallback = typeof options?.onSuccess === 'function' ? options.onSuccess : null;
   customLoginSubtitle = typeof options?.subtitle === 'string' && options.subtitle ? options.subtitle : null;
-  customLoginContext = options?.context === 'admin' ? 'admin' : 'user';
   setLoginModalError('');
   setLoginLoading(false);
   updateLoginModalTranslations();
@@ -2077,7 +1832,6 @@ export function closeLoginScreen(skipCallbackReset = false): void {
   loginModalEl.classList.add('is-hidden');
   loginModalEl.hidden = true;
   customLoginSubtitle = null;
-  customLoginContext = 'user';
   setLoginModalError('');
   setLoginLoading(false);
   if (!skipCallbackReset) {
@@ -2252,29 +2006,16 @@ export function launchSavedCsv(
   mode: 'quiz' | 'flashcards',
   autoStart = true
 ): void {
-  if (mode !== 'quiz' && mode !== 'flashcards') {
-    throw new Error('Invalid launch mode.');
-  }
-  const safeId = assertValidId(csv?.id, 'CSV ID');
-  const safeFileName = assertValidFileName(csv?.fileName || 'study.csv');
-  if (
-    typeof csv?.csvContent !== 'string' ||
-    csv.csvContent.length < LIMITS.CSV_CONTENT_MIN ||
-    csv.csvContent.length > LIMITS.CSV_CONTENT_MAX ||
-    UNSAFE_MULTILINE_CONTROL_RE.test(csv.csvContent)
-  ) {
-    throw new Error('Saved CSV content is invalid or exceeds storage limits.');
-  }
   const PENDING_CSV_KEY = 'quizzard_pending_csv';
   try {
     window.sessionStorage.setItem(
       PENDING_CSV_KEY,
       JSON.stringify({
         targetMode: mode,
-        savedCsvId: safeId,
-        fileName: safeFileName,
+        savedCsvId: csv.id,
+        fileName: csv.fileName,
         csvText: csv.csvContent,
-        autoStart: Boolean(autoStart),
+        autoStart,
       })
     );
   } catch {
@@ -2303,6 +2044,8 @@ globalWin.QuizApp.Cloud = {
   recordQuizAttempt,
   deleteQuizAttempt,
   launchSavedCsv,
+  OWNER_EMAILS,
+  isOwnerEmail,
 };
 
 function bindGlobalUiHooks(): void {

@@ -1,14 +1,11 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import rateLimit, { type RateLimitInfo } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import JSZip from 'jszip';
 import { GoogleGenAI, Type, type Content, type Part } from '@google/genai';
-import { getApp, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth, type Auth } from 'firebase-admin/auth';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,42 +13,13 @@ const __dirname = path.dirname(__filename);
 const PORT = 3000;
 const GEMINI_MODEL = 'gemini-4-hydrogen';
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-const MAX_JSON_BYTES = '64kb';
 const MAX_ITEMS = 50;
-const MAX_MESSAGE_CHARS = 4000;
-const MAX_PROMPT_TEMPLATE_CHARS = 12000;
-const MAX_HISTORY_JSON_CHARS = 20000;
-const MAX_HISTORY_ITEMS = 20;
-const MAX_HISTORY_ENTRY_CHARS = 2000;
-const MAX_FILENAME_CHARS = 255;
-const MAX_EXTRACTED_TEXT_CHARS = 350000;
-const MAX_ZIP_ENTRY_BYTES = 5 * 1024 * 1024;
-const MAX_PPTX_SLIDES = 500;
-const MAX_TEXT_FILE_BYTES = 5 * 1024 * 1024;
-const MAX_ID_TOKEN_CHARS = 16384;
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const LOGIN_MAX_ATTEMPTS = 5;
-const API_MAX_REQUESTS = 60;
-const GEMINI_MAX_REQUESTS = 15;
-const GLOBAL_MAX_REQUESTS = 600;
-
-class HttpValidationError extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-    this.name = 'HttpValidationError';
-  }
-}
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: MAX_UPLOAD_BYTES,
     files: 1,
-    fields: 12,
-    fieldSize: 64 * 1024,
-    parts: 15,
   },
 });
 
@@ -158,54 +126,6 @@ function getApiKey(): string | null {
   return key;
 }
 
-function getFirebaseProjectId(): string | null {
-  const fromEnv = (process.env.FIREBASE_PROJECT_ID || '').trim();
-  if (fromEnv && fromEnv !== 'remixed-project-id') {
-    return fromEnv;
-  }
-  try {
-    const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
-    if (fs.existsSync(cfgPath)) {
-      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { projectId?: unknown };
-      if (typeof parsed.projectId === 'string') {
-        const id = parsed.projectId.trim();
-        if (id && id !== 'remixed-project-id') {
-          return id;
-        }
-      }
-    }
-  } catch {
-    // Ignore unreadable Firebase config file
-  }
-  return null;
-}
-
-function getFirebaseAdminAuth(): Auth | null {
-  const projectId = getFirebaseProjectId();
-  if (!projectId) {
-    return null;
-  }
-  const adminApp = getApps().length ? getApp() : initializeApp({ projectId });
-  return getAuth(adminApp);
-}
-
-function getOwnerEmails(): string[] {
-  const raw = (process.env.OWNER_EMAILS || '').trim();
-  if (!raw) {
-    return [];
-  }
-  const seen = new Set<string>();
-  const owners: string[] = [];
-  for (const part of raw.split(/[,;\s]+/)) {
-    const normalized = part.trim().toLowerCase();
-    if (normalized && normalized.includes('@') && !seen.has(normalized)) {
-      seen.add(normalized);
-      owners.push(normalized);
-    }
-  }
-  return owners;
-}
-
 function createGeminiClient(): GoogleGenAI | null {
   const apiKey = getApiKey();
   if (!apiKey) {
@@ -259,93 +179,8 @@ function extractXmlTagText(xml: string, paragraphTagRegex: RegExp, textTagRegex:
   return paragraphs.join('\n').trim();
 }
 
-function hasNullByte(value: string): boolean {
-  return value.indexOf('\u0000') !== -1;
-}
-
-function stripUnsafeControlChars(value: string, preserveNewlines = true): string {
-  if (preserveNewlines) {
-    return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
-  }
-  return value.replace(/[\u0000-\u001F\u007F]/g, ' ');
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function findUnexpectedKeys(obj: Record<string, unknown>, allowed: readonly string[]): string[] {
-  const allowedSet = new Set(allowed);
-  return Object.keys(obj).filter((key) => !allowedSet.has(key));
-}
-
-function validateSafeFilename(rawName: unknown): string {
-  if (typeof rawName !== 'string') {
-    throw new HttpValidationError(400, 'Uploaded filename is invalid.');
-  }
-  if (hasNullByte(rawName)) {
-    throw new HttpValidationError(400, 'Uploaded filename contains invalid null bytes.');
-  }
-  const trimmed = stripUnsafeControlChars(rawName, false).trim();
-  if (!trimmed || trimmed.length > MAX_FILENAME_CHARS) {
-    throw new HttpValidationError(
-      400,
-      `Uploaded filename must be between 1 and ${MAX_FILENAME_CHARS} characters.`
-    );
-  }
-  if (trimmed.includes('..') || trimmed.includes('/') || trimmed.includes('\\')) {
-    throw new HttpValidationError(400, 'Uploaded filename contains invalid path characters.');
-  }
-  return trimmed;
-}
-
-function hasMagicBytes(buffer: Buffer, signature: number[], offset = 0): boolean {
-  if (buffer.length < offset + signature.length) {
-    return false;
-  }
-  for (let i = 0; i < signature.length; i++) {
-    if (buffer[offset + i] !== signature[i]) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function isZipSignature(buffer: Buffer): boolean {
-  return (
-    hasMagicBytes(buffer, [0x50, 0x4b, 0x03, 0x04]) ||
-    hasMagicBytes(buffer, [0x50, 0x4b, 0x05, 0x06])
-  );
-}
-
-function isWebpSignature(buffer: Buffer): boolean {
-  return (
-    hasMagicBytes(buffer, [0x52, 0x49, 0x46, 0x46], 0) &&
-    hasMagicBytes(buffer, [0x57, 0x45, 0x42, 0x50], 8)
-  );
-}
-
-async function readZipEntryTextBounded(entry: JSZip.JSZipObject, entryName: string): Promise<string> {
-  const internalData = (entry as unknown as { _data?: { uncompressedSize?: number } })._data;
-  const declaredSize = internalData?.uncompressedSize;
-  if (typeof declaredSize === 'number' && declaredSize > MAX_ZIP_ENTRY_BYTES) {
-    throw new HttpValidationError(413, `Document section "${entryName}" exceeds safe size limits.`);
-  }
-  const bytes = await entry.async('uint8array');
-  if (bytes.byteLength > MAX_ZIP_ENTRY_BYTES) {
-    throw new HttpValidationError(413, `Document section "${entryName}" exceeds safe size limits.`);
-  }
-  return stripUnsafeControlChars(Buffer.from(bytes).toString('utf8'), true);
-}
-
 async function extractPptxText(buffer: Buffer): Promise<string> {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(buffer);
-  } catch {
-    throw new HttpValidationError(400, 'Malformed or corrupted PowerPoint (.pptx) archive.');
-  }
-
+  const zip = await JSZip.loadAsync(buffer);
   const slideEntries = Object.keys(zip.files)
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
     .sort((a, b) => {
@@ -355,20 +190,13 @@ async function extractPptxText(buffer: Buffer): Promise<string> {
     });
 
   if (slideEntries.length === 0) {
-    throw new HttpValidationError(400, 'This PowerPoint (.pptx) file contains no readable slides.');
-  }
-  if (slideEntries.length > MAX_PPTX_SLIDES) {
-    throw new HttpValidationError(
-      413,
-      `PowerPoint presentation has too many slides (maximum ${MAX_PPTX_SLIDES}).`
-    );
+    throw new Error('This PowerPoint (.pptx) file contains no readable slides.');
   }
 
   const sections: string[] = [];
-  let totalChars = 0;
   for (const slidePath of slideEntries) {
     const slideNum = slidePath.match(/slide(\d+)\.xml/i)?.[1] || '?';
-    const xml = await readZipEntryTextBounded(zip.files[slidePath], slidePath);
+    const xml = await zip.files[slidePath].async('string');
     const slideText = extractXmlTagText(
       xml,
       /<a:p\b[^>]*>([\s\S]*?)<\/a:p>/gi,
@@ -378,7 +206,7 @@ async function extractPptxText(buffer: Buffer): Promise<string> {
     const notesPath = `ppt/notesSlides/notesSlide${slideNum}.xml`;
     let notesText = '';
     if (zip.files[notesPath]) {
-      const notesXml = await readZipEntryTextBounded(zip.files[notesPath], notesPath);
+      const notesXml = await zip.files[notesPath].async('string');
       notesText = extractXmlTagText(
         notesXml,
         /<a:p\b[^>]*>([\s\S]*?)<\/a:p>/gi,
@@ -390,19 +218,13 @@ async function extractPptxText(buffer: Buffer): Promise<string> {
       const combined = notesText
         ? `[Slide ${slideNum}]\n${slideText}\n[Speaker Notes]\n${notesText}`
         : `[Slide ${slideNum}]\n${slideText}`;
-      totalChars += combined.length;
-      if (totalChars > MAX_EXTRACTED_TEXT_CHARS) {
-        sections.push(combined.slice(0, Math.max(0, MAX_EXTRACTED_TEXT_CHARS - (totalChars - combined.length))));
-        break;
-      }
       sections.push(combined);
     }
   }
 
-  const output = stripUnsafeControlChars(sections.join('\n\n'), true).trim();
+  const output = sections.join('\n\n').trim();
   if (!output) {
-    throw new HttpValidationError(
-      400,
+    throw new Error(
       'No text could be extracted from the PowerPoint slides. If the slides are scanned images, export the presentation as PDF and upload the PDF instead.'
     );
   }
@@ -410,88 +232,58 @@ async function extractPptxText(buffer: Buffer): Promise<string> {
 }
 
 async function extractDocxText(buffer: Buffer): Promise<string> {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(buffer);
-  } catch {
-    throw new HttpValidationError(400, 'Malformed or corrupted Word (.docx) archive.');
-  }
+  const zip = await JSZip.loadAsync(buffer);
   const docFile = zip.files['word/document.xml'];
   if (!docFile) {
-    throw new HttpValidationError(400, 'This Word (.docx) file does not contain a readable document body.');
+    throw new Error('This Word (.docx) file does not contain a readable document body.');
   }
-  const xml = await readZipEntryTextBounded(docFile, 'word/document.xml');
-  const text = stripUnsafeControlChars(
-    extractXmlTagText(
-      xml,
-      /<w:p\b[^>]*>([\s\S]*?)<\/w:p>/gi,
-      /<w:t\b[^>]*>([\s\S]*?)<\/w:t>/gi
-    ),
-    true
-  ).trim();
+  const xml = await docFile.async('string');
+  const text = extractXmlTagText(
+    xml,
+    /<w:p\b[^>]*>([\s\S]*?)<\/w:p>/gi,
+    /<w:t\b[^>]*>([\s\S]*?)<\/w:t>/gi
+  );
   if (!text) {
-    throw new HttpValidationError(400, 'No readable text was found inside the .docx document.');
+    throw new Error('No readable text was found inside the .docx document.');
   }
-  return text.length > MAX_EXTRACTED_TEXT_CHARS ? text.slice(0, MAX_EXTRACTED_TEXT_CHARS) : text;
+  return text;
 }
 
 async function extractOpenDocumentText(buffer: Buffer): Promise<string> {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(buffer);
-  } catch {
-    throw new HttpValidationError(400, 'Malformed or corrupted OpenDocument archive.');
-  }
+  const zip = await JSZip.loadAsync(buffer);
   const contentFile = zip.files['content.xml'];
   if (!contentFile) {
-    throw new HttpValidationError(400, 'This OpenDocument file does not contain readable content.');
+    throw new Error('This OpenDocument file does not contain readable content.');
   }
-  const xml = await readZipEntryTextBounded(contentFile, 'content.xml');
-  const stripped = stripUnsafeControlChars(
-    decodeXmlEntities(
-      xml
-        .replace(/<\/text:p>/gi, '\n')
-        .replace(/<\/text:h>/gi, '\n')
-        .replace(/<[^>]+>/g, ' ')
-    ),
-    true
+  const xml = await contentFile.async('string');
+  const stripped = decodeXmlEntities(
+    xml
+      .replace(/<\/text:p>/gi, '\n')
+      .replace(/<\/text:h>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
   )
     .replace(/[ \t]+/g, ' ')
     .replace(/\n\s+/g, '\n')
     .trim();
 
   if (!stripped) {
-    throw new HttpValidationError(400, 'No readable text was found in this OpenDocument file.');
+    throw new Error('No readable text was found in this OpenDocument file.');
   }
-  return stripped.length > MAX_EXTRACTED_TEXT_CHARS
-    ? stripped.slice(0, MAX_EXTRACTED_TEXT_CHARS)
-    : stripped;
+  return stripped;
 }
 
 async function fileToGeminiPart(file: Express.Multer.File): Promise<Part> {
-  const safeName = validateSafeFilename(file.originalname || '');
-  const lowerName = safeName.toLowerCase();
-  const ext = path.extname(lowerName);
+  const originalName = (file.originalname || '').toLowerCase();
+  const ext = path.extname(originalName);
   const mime = (file.mimetype || '').toLowerCase();
 
-  if (!file.buffer || file.buffer.length === 0 || file.size === 0) {
-    throw new HttpValidationError(400, 'The uploaded file is empty.');
-  }
-  if (file.buffer.length > MAX_UPLOAD_BYTES) {
-    throw new HttpValidationError(413, 'File is too large. Maximum supported file size is 25 MB.');
-  }
-
   if (ext === '.ppt' || ext === '.doc') {
-    throw new HttpValidationError(
-      400,
+    throw new Error(
       `Legacy binary ${ext} files are not supported directly. Please save/export it as .pptx, .docx, or .pdf and upload again.`
     );
   }
 
-  if (ext === '.pdf') {
-    if (!hasMagicBytes(file.buffer, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
-      throw new HttpValidationError(400, 'Invalid or corrupted PDF file signature.');
-    }
+  if (ext === '.pdf' || mime === 'application/pdf') {
     return {
       inlineData: {
         mimeType: 'application/pdf',
@@ -500,24 +292,21 @@ async function fileToGeminiPart(file: Express.Multer.File): Promise<Part> {
     };
   }
 
-  if (ext === '.png' || ext === '.jpg' || ext === '.jpeg' || ext === '.webp') {
-    let resolvedMime = '';
-    if (ext === '.png') {
-      if (!hasMagicBytes(file.buffer, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
-        throw new HttpValidationError(400, 'Invalid or corrupted PNG image signature.');
-      }
-      resolvedMime = 'image/png';
-    } else if (ext === '.webp') {
-      if (!isWebpSignature(file.buffer)) {
-        throw new HttpValidationError(400, 'Invalid or corrupted WEBP image signature.');
-      }
-      resolvedMime = 'image/webp';
-    } else {
-      if (!hasMagicBytes(file.buffer, [0xff, 0xd8, 0xff])) {
-        throw new HttpValidationError(400, 'Invalid or corrupted JPEG image signature.');
-      }
-      resolvedMime = 'image/jpeg';
-    }
+  if (
+    ext === '.png' ||
+    ext === '.jpg' ||
+    ext === '.jpeg' ||
+    ext === '.webp' ||
+    mime.startsWith('image/')
+  ) {
+    const resolvedMime =
+      mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/webp'
+        ? mime
+        : ext === '.png'
+          ? 'image/png'
+          : ext === '.webp'
+            ? 'image/webp'
+            : 'image/jpeg';
 
     return {
       inlineData: {
@@ -528,82 +317,56 @@ async function fileToGeminiPart(file: Express.Multer.File): Promise<Part> {
   }
 
   if (ext === '.pptx') {
-    if (!isZipSignature(file.buffer)) {
-      throw new HttpValidationError(400, 'Invalid or corrupted PowerPoint (.pptx) file signature.');
-    }
     const extracted = await extractPptxText(file.buffer);
     return {
-      text: `Attached PowerPoint presentation (${safeName}):\n\n${extracted}`,
+      text: `Attached PowerPoint presentation (${file.originalname}):\n\n${extracted}`,
     };
   }
 
   if (ext === '.docx') {
-    if (!isZipSignature(file.buffer)) {
-      throw new HttpValidationError(400, 'Invalid or corrupted Word (.docx) file signature.');
-    }
     const extracted = await extractDocxText(file.buffer);
     return {
-      text: `Attached Word document (${safeName}):\n\n${extracted}`,
+      text: `Attached Word document (${file.originalname}):\n\n${extracted}`,
     };
   }
 
   if (ext === '.odp' || ext === '.odt') {
-    if (!isZipSignature(file.buffer)) {
-      throw new HttpValidationError(400, `Invalid or corrupted OpenDocument (${ext}) file signature.`);
-    }
     const extracted = await extractOpenDocumentText(file.buffer);
     return {
-      text: `Attached OpenDocument file (${safeName}):\n\n${extracted}`,
+      text: `Attached OpenDocument file (${file.originalname}):\n\n${extracted}`,
     };
   }
 
-  if (ext === '.txt' || ext === '.md' || ext === '.csv' || ext === '.json') {
-    if (file.buffer.length > MAX_TEXT_FILE_BYTES) {
-      throw new HttpValidationError(413, 'Text study files cannot exceed 5 MB.');
-    }
-    if (file.buffer.includes(0x00)) {
-      throw new HttpValidationError(400, 'Malformed text file: binary null bytes are not allowed.');
-    }
-    const decoded = file.buffer.toString('utf8');
-    if (decoded.includes('\uFFFD')) {
-      throw new HttpValidationError(400, 'Text file must be valid UTF-8 encoded text.');
-    }
-    const textContent = stripUnsafeControlChars(decoded, true).replace(/^\uFEFF/, '').trim();
+  if (
+    ext === '.txt' ||
+    ext === '.md' ||
+    ext === '.csv' ||
+    ext === '.json' ||
+    mime.startsWith('text/')
+  ) {
+    const textContent = file.buffer.toString('utf8').replace(/^\uFEFF/, '').trim();
     if (!textContent) {
-      throw new HttpValidationError(400, 'The uploaded text file is empty.');
+      throw new Error('The uploaded text file is empty.');
     }
-    if (ext === '.json') {
-      try {
-        JSON.parse(textContent);
-      } catch {
-        throw new HttpValidationError(400, 'Malformed JSON study file.');
-      }
-    }
-    const clippedText =
-      textContent.length > MAX_EXTRACTED_TEXT_CHARS
-        ? textContent.slice(0, MAX_EXTRACTED_TEXT_CHARS)
-        : textContent;
     return {
-      text: `Attached study file (${safeName}):\n\n${clippedText}`,
+      text: `Attached study file (${file.originalname}):\n\n${textContent}`,
     };
   }
 
-  throw new HttpValidationError(
-    400,
+  throw new Error(
     `Unsupported file type (${ext || mime || 'unknown'}). Upload a PDF, PowerPoint (.pptx), Word (.docx), text/Markdown (.txt, .md), or slide image (.png, .jpg, .webp).`
   );
 }
 
-function cleanCell(value: unknown, maxLen = 1500): string {
-  const cleaned = stripUnsafeControlChars(String(value ?? ''), false)
+function cleanCell(value: unknown): string {
+  return String(value ?? '')
     .replace(/[\r\n]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned;
 }
 
-function csvEscapeCell(value: unknown, maxLen = 1500): string {
-  const cleaned = cleanCell(value, maxLen).replace(/"/g, '""');
+function csvEscapeCell(value: unknown): string {
+  const cleaned = cleanCell(value).replace(/"/g, '""');
   return `"${cleaned}"`;
 }
 
@@ -612,7 +375,7 @@ function sanitizeFilename(raw: string | undefined, csvType: 'quiz' | 'flashcards
   if (!raw) {
     return fallback;
   }
-  const base = stripUnsafeControlChars(raw, false)
+  const base = raw
     .trim()
     .toLowerCase()
     .replace(/\.csv$/i, '')
@@ -633,13 +396,13 @@ function serializeQuizCsv(rawItems: QuizItem[]): {
     if (validItems.length >= MAX_ITEMS) {
       break;
     }
-    const question = cleanCell(item?.question, 1000);
-    const optionA = cleanCell(item?.option_a, 500);
-    const optionB = cleanCell(item?.option_b, 500);
-    const optionC = cleanCell(item?.option_c, 500);
-    const optionD = cleanCell(item?.option_d, 500);
-    const answerRaw = cleanCell(item?.correct_answer, 8).toLowerCase();
-    const explanation = cleanCell(item?.explanation, 1500);
+    const question = cleanCell(item?.question);
+    const optionA = cleanCell(item?.option_a);
+    const optionB = cleanCell(item?.option_b);
+    const optionC = cleanCell(item?.option_c);
+    const optionD = cleanCell(item?.option_d);
+    const answerRaw = cleanCell(item?.correct_answer).toLowerCase();
+    const explanation = cleanCell(item?.explanation);
 
     if (!question || !optionA || !optionB) {
       continue;
@@ -674,13 +437,13 @@ function serializeQuizCsv(rawItems: QuizItem[]): {
   for (const q of validItems) {
     lines.push(
       [
-        csvEscapeCell(q.question, 1000),
-        csvEscapeCell(q.option_a, 500),
-        csvEscapeCell(q.option_b, 500),
-        csvEscapeCell(q.option_c, 500),
-        csvEscapeCell(q.option_d, 500),
-        csvEscapeCell(q.correct_answer, 8),
-        csvEscapeCell(q.explanation, 1500),
+        csvEscapeCell(q.question),
+        csvEscapeCell(q.option_a),
+        csvEscapeCell(q.option_b),
+        csvEscapeCell(q.option_c),
+        csvEscapeCell(q.option_d),
+        csvEscapeCell(q.correct_answer),
+        csvEscapeCell(q.explanation),
       ].join(',')
     );
   }
@@ -703,9 +466,9 @@ function serializeFlashcardsCsv(rawItems: FlashcardItem[]): {
     if (validItems.length >= MAX_ITEMS) {
       break;
     }
-    const front = cleanCell(item?.front, 1000);
-    const back = cleanCell(item?.back, 1500);
-    let hint = cleanCell(item?.hint, 1500);
+    const front = cleanCell(item?.front);
+    const back = cleanCell(item?.back);
+    let hint = cleanCell(item?.hint);
 
     if (!front || !back) {
       continue;
@@ -726,11 +489,7 @@ function serializeFlashcardsCsv(rawItems: FlashcardItem[]): {
   const lines = ['front,back,hint'];
   for (const card of validItems) {
     lines.push(
-      [
-        csvEscapeCell(card.front, 1000),
-        csvEscapeCell(card.back, 1500),
-        csvEscapeCell(card.hint, 1500),
-      ].join(',')
+      [csvEscapeCell(card.front), csvEscapeCell(card.back), csvEscapeCell(card.hint)].join(',')
     );
   }
 
@@ -878,183 +637,30 @@ function buildSystemInstruction(
   ].join('\n');
 }
 
-function parseHistoryStrict(rawHistory: unknown): ChatHistoryEntry[] {
-  if (rawHistory === undefined || rawHistory === null || rawHistory === '') {
+function parseHistory(rawHistory: unknown): ChatHistoryEntry[] {
+  if (typeof rawHistory !== 'string' || !rawHistory.trim()) {
     return [];
   }
-  if (typeof rawHistory !== 'string') {
-    throw new HttpValidationError(400, 'Invalid chat history format.');
-  }
-  const trimmed = rawHistory.trim();
-  if (!trimmed) {
-    return [];
-  }
-  if (trimmed.length > MAX_HISTORY_JSON_CHARS) {
-    throw new HttpValidationError(
-      413,
-      `Chat history payload exceeds maximum size (${MAX_HISTORY_JSON_CHARS} characters).`
-    );
-  }
-  if (hasNullByte(trimmed)) {
-    throw new HttpValidationError(400, 'Chat history contains invalid null bytes.');
-  }
-
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(trimmed);
+    const parsed = JSON.parse(rawHistory);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed
+      .filter(
+        (entry): entry is ChatHistoryEntry =>
+          Boolean(entry) &&
+          (entry.role === 'user' || entry.role === 'model') &&
+          typeof entry.text === 'string' &&
+          entry.text.trim().length > 0
+      )
+      .slice(-16);
   } catch {
-    throw new HttpValidationError(400, 'Malformed JSON in chat history.');
+    return [];
   }
-
-  if (!Array.isArray(parsed)) {
-    throw new HttpValidationError(400, 'Chat history must be a JSON array.');
-  }
-  if (parsed.length > MAX_HISTORY_ITEMS) {
-    throw new HttpValidationError(
-      400,
-      `Chat history exceeds maximum length of ${MAX_HISTORY_ITEMS} messages.`
-    );
-  }
-
-  const validated: ChatHistoryEntry[] = [];
-  for (let i = 0; i < parsed.length; i++) {
-    const entry = parsed[i];
-    if (!isPlainObject(entry)) {
-      throw new HttpValidationError(400, `Chat history item #${i + 1} is malformed.`);
-    }
-    const unexpected = findUnexpectedKeys(entry, ['role', 'text']);
-    if (unexpected.length > 0) {
-      throw new HttpValidationError(400, `Chat history item #${i + 1} has unexpected fields.`);
-    }
-    if (entry.role !== 'user' && entry.role !== 'model') {
-      throw new HttpValidationError(400, `Chat history item #${i + 1} has an invalid role.`);
-    }
-    if (typeof entry.text !== 'string' || hasNullByte(entry.text)) {
-      throw new HttpValidationError(400, `Chat history item #${i + 1} has invalid text.`);
-    }
-    const cleanedText = stripUnsafeControlChars(entry.text, true).trim();
-    if (!cleanedText || cleanedText.length > MAX_HISTORY_ENTRY_CHARS) {
-      throw new HttpValidationError(
-        400,
-        `Chat history item #${i + 1} text must be between 1 and ${MAX_HISTORY_ENTRY_CHARS} characters.`
-      );
-    }
-    validated.push({ role: entry.role, text: cleanedText });
-  }
-  return validated;
-}
-
-function parseConvertRequestFields(body: unknown): {
-  message: string;
-  targetMode: 'quiz' | 'flashcards' | 'auto';
-  targetLang: 'en' | 'sq' | 'auto';
-  targetCount: number;
-  clientPromptTemplate: string;
-  history: ChatHistoryEntry[];
-} {
-  const safeBody = isPlainObject(body) ? body : {};
-  const unexpected = findUnexpectedKeys(safeBody, [
-    'message',
-    'mode',
-    'language',
-    'count',
-    'promptTemplate',
-    'history',
-  ]);
-  if (unexpected.length > 0) {
-    throw new HttpValidationError(400, `Unexpected request field(s): ${unexpected.join(', ')}.`);
-  }
-
-  let message = '';
-  if (safeBody.message !== undefined && safeBody.message !== null) {
-    if (typeof safeBody.message !== 'string') {
-      throw new HttpValidationError(400, 'Message must be a text string.');
-    }
-    if (hasNullByte(safeBody.message)) {
-      throw new HttpValidationError(400, 'Message contains invalid null bytes.');
-    }
-    message = stripUnsafeControlChars(safeBody.message, true).trim();
-    if (message.length > MAX_MESSAGE_CHARS) {
-      throw new HttpValidationError(
-        413,
-        `Message is too long. Maximum allowed is ${MAX_MESSAGE_CHARS} characters.`
-      );
-    }
-  }
-
-  let targetMode: 'quiz' | 'flashcards' | 'auto' = 'quiz';
-  if (safeBody.mode !== undefined && safeBody.mode !== null && safeBody.mode !== '') {
-    if (
-      typeof safeBody.mode !== 'string' ||
-      (safeBody.mode !== 'quiz' && safeBody.mode !== 'flashcards' && safeBody.mode !== 'auto')
-    ) {
-      throw new HttpValidationError(400, 'Invalid conversion mode. Must be "quiz", "flashcards", or "auto".');
-    }
-    targetMode = safeBody.mode;
-  }
-
-  let targetLang: 'en' | 'sq' | 'auto' = 'en';
-  if (safeBody.language !== undefined && safeBody.language !== null && safeBody.language !== '') {
-    if (
-      typeof safeBody.language !== 'string' ||
-      (safeBody.language !== 'en' && safeBody.language !== 'sq' && safeBody.language !== 'auto')
-    ) {
-      throw new HttpValidationError(400, 'Invalid language selection. Must be "en", "sq", or "auto".');
-    }
-    targetLang = safeBody.language;
-  }
-
-  let targetCount = 30;
-  if (safeBody.count !== undefined && safeBody.count !== null && safeBody.count !== '') {
-    const countStr = typeof safeBody.count === 'string' || typeof safeBody.count === 'number'
-      ? String(safeBody.count).trim()
-      : '';
-    if (!/^\d{1,3}$/.test(countStr)) {
-      throw new HttpValidationError(400, 'Question/card count must be a whole number between 5 and 50.');
-    }
-    const countParsed = Number.parseInt(countStr, 10);
-    if (countParsed < 5 || countParsed > MAX_ITEMS) {
-      throw new HttpValidationError(400, 'Question/card count must be between 5 and 50.');
-    }
-    targetCount = countParsed;
-  }
-
-  let clientPromptTemplate = '';
-  if (safeBody.promptTemplate !== undefined && safeBody.promptTemplate !== null) {
-    if (typeof safeBody.promptTemplate !== 'string') {
-      throw new HttpValidationError(400, 'promptTemplate must be a text string.');
-    }
-    if (hasNullByte(safeBody.promptTemplate)) {
-      throw new HttpValidationError(400, 'promptTemplate contains invalid null bytes.');
-    }
-    clientPromptTemplate = stripUnsafeControlChars(safeBody.promptTemplate, true).trim();
-    if (clientPromptTemplate.length > MAX_PROMPT_TEMPLATE_CHARS) {
-      throw new HttpValidationError(
-        413,
-        `promptTemplate is too long. Maximum allowed is ${MAX_PROMPT_TEMPLATE_CHARS} characters.`
-      );
-    }
-  }
-
-  const history = parseHistoryStrict(safeBody.history);
-
-  return {
-    message,
-    targetMode,
-    targetLang,
-    targetCount,
-    clientPromptTemplate,
-    history,
-  };
 }
 
 function extractGeminiError(err: unknown): { status: number; message: string } {
-  if (err instanceof HttpValidationError) {
-    return {
-      status: err.status,
-      message: err.message,
-    };
-  }
   const errObj = err as { status?: number; message?: string } | null;
   const status = typeof errObj?.status === 'number' ? errObj.status : 500;
   const rawMessage = errObj?.message || 'Unexpected error communicating with Gemini.';
@@ -1078,272 +684,29 @@ function extractGeminiError(err: unknown): { status: number; message: string } {
   };
 }
 
-type RateLimitedRequest = Request & { rateLimit?: RateLimitInfo };
-
-function getRetryAfterSeconds(req: RateLimitedRequest, fallbackSeconds = 900): number {
-  const resetTime = req.rateLimit?.resetTime;
-  if (resetTime instanceof Date) {
-    const diffSec = Math.ceil((resetTime.getTime() - Date.now()) / 1000);
-    if (Number.isFinite(diffSec) && diffSec > 0) {
-      return diffSec;
-    }
-  }
-  return fallbackSeconds;
-}
-
-function formatRetryDuration(seconds: number): string {
-  if (seconds < 60) {
-    return `${seconds} second${seconds === 1 ? '' : 's'}`;
-  }
-  const minutes = Math.ceil(seconds / 60);
-  return `${minutes} minute${minutes === 1 ? '' : 's'}`;
-}
-
-function handleLoginAttempt(req: RateLimitedRequest, res: Response): void {
-  if (req.method !== 'POST') {
-    res.status(405).json({ error: 'Method not allowed. Use POST for login attempts.' });
-    return;
-  }
-
-  const body = req.body;
-  if (body !== undefined && !isPlainObject(body)) {
-    res.status(400).json({ error: 'Invalid login payload.' });
-    return;
-  }
-
-  const safeBody = isPlainObject(body) ? body : {};
-  const unexpected = findUnexpectedKeys(safeBody, ['provider', 'context']);
-  if (unexpected.length > 0) {
-    res.status(400).json({ error: `Unexpected field(s) in login request: ${unexpected.join(', ')}.` });
-    return;
-  }
-
-  const rawProvider = safeBody.provider;
-  const rawContext = safeBody.context;
-
-  if (rawProvider !== undefined && rawProvider !== 'google') {
-    res.status(400).json({ error: 'Invalid authentication provider. Only "google" is supported.' });
-    return;
-  }
-  if (rawContext !== undefined && rawContext !== 'user' && rawContext !== 'admin') {
-    res.status(400).json({ error: 'Invalid login context. Must be "user" or "admin".' });
-    return;
-  }
-  if (req.path.includes('admin-login') && rawContext === 'user') {
-    res.status(400).json({ error: 'Invalid context for admin login route.' });
-    return;
-  }
-
-  const provider = 'google';
-  const context =
-    rawContext === 'admin' || req.path.includes('admin-login') ? 'admin' : 'user';
-  const remainingAttempts =
-    typeof req.rateLimit?.remaining === 'number'
-      ? Math.max(0, req.rateLimit.remaining)
-      : LOGIN_MAX_ATTEMPTS - 1;
-
-  res.json({
-    allowed: true,
-    provider,
-    context,
-    maxAttempts: LOGIN_MAX_ATTEMPTS,
-    windowMinutes: 15,
-    remainingAttempts,
-  });
-}
-
 async function startServer() {
   const app = express();
-  app.disable('x-powered-by');
-  app.set('trust proxy', 1);
-
-  const globalEndpointLimiter = rateLimit({
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    limit: GLOBAL_MAX_REQUESTS,
-    standardHeaders: 'draft-7',
-    legacyHeaders: true,
-    handler: (req: Request, res: Response) => {
-      const retryAfterSeconds = getRetryAfterSeconds(req as RateLimitedRequest);
-      if (req.path.startsWith('/api/') || req.path === '/login') {
-        res.status(429).json({
-          error: `Too many requests. Please try again in ${formatRetryDuration(retryAfterSeconds)}.`,
-          code: 'RATE_LIMIT_EXCEEDED',
-          retryAfterSeconds,
-        });
-        return;
-      }
-      res
-        .status(429)
-        .type('text/plain')
-        .send(`Too many requests. Please try again in ${formatRetryDuration(retryAfterSeconds)}.`);
-    },
-  });
-
-  const apiLimiter = rateLimit({
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    limit: API_MAX_REQUESTS,
-    standardHeaders: 'draft-7',
-    legacyHeaders: true,
-    handler: (req: Request, res: Response) => {
-      const retryAfterSeconds = getRetryAfterSeconds(req as RateLimitedRequest);
-      res.status(429).json({
-        error: `Too many API requests. Please try again in ${formatRetryDuration(retryAfterSeconds)}.`,
-        code: 'API_RATE_LIMIT_EXCEEDED',
-        retryAfterSeconds,
-      });
-    },
-  });
-
-  const geminiLimiter = rateLimit({
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    limit: GEMINI_MAX_REQUESTS,
-    standardHeaders: 'draft-7',
-    legacyHeaders: true,
-    handler: (req: Request, res: Response) => {
-      const retryAfterSeconds = getRetryAfterSeconds(req as RateLimitedRequest);
-      res.status(429).json({
-        error: `Too many AI conversion requests. Please try again in ${formatRetryDuration(retryAfterSeconds)}.`,
-        code: 'AI_RATE_LIMIT_EXCEEDED',
-        retryAfterSeconds,
-      });
-    },
-  });
-
-  const loginLimiter = rateLimit({
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    limit: LOGIN_MAX_ATTEMPTS,
-    standardHeaders: 'draft-7',
-    legacyHeaders: true,
-    handler: (req: Request, res: Response) => {
-      const retryAfterSeconds = getRetryAfterSeconds(req as RateLimitedRequest);
-      res.status(429).json({
-        error: `Too many login attempts. Maximum ${LOGIN_MAX_ATTEMPTS} attempts per 15 minutes allowed. Please try again in ${formatRetryDuration(retryAfterSeconds)}.`,
-        code: 'LOGIN_RATE_LIMIT_EXCEEDED',
-        retryAfterSeconds,
-        maxAttempts: LOGIN_MAX_ATTEMPTS,
-        windowMinutes: 15,
-      });
-    },
-  });
-
-  app.use(globalEndpointLimiter);
-  app.use(express.json({ limit: MAX_JSON_BYTES }));
-  app.use('/api', apiLimiter);
+  app.use(express.json({ limit: '2mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       ok: true,
       geminiConfigured: Boolean(getApiKey()),
-      ownersConfigured: getOwnerEmails().length > 0,
       model: GEMINI_MODEL,
     });
   });
 
-  app.all(['/api/auth/login', '/api/auth/admin-login', '/api/login'], loginLimiter, handleLoginAttempt);
-  app.post('/login', loginLimiter, handleLoginAttempt);
-
-  app.post('/api/auth/admin-check', async (req: Request, res: Response) => {
-    const authHeader = req.headers.authorization;
-    if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-    const idToken = authHeader.slice('Bearer '.length).trim();
-    if (
-      !idToken ||
-      idToken.length < 20 ||
-      idToken.length > MAX_ID_TOKEN_CHARS ||
-      /[\s\u0000-\u001F\u007F]/.test(idToken)
-    ) {
-      res.status(401).json({ error: 'Malformed authentication token.' });
-      return;
-    }
-
-    const adminAuth = getFirebaseAdminAuth();
-    if (!adminAuth) {
-      res.status(503).json({
-        error: 'Firebase project configuration is missing on the server.',
-      });
-      return;
-    }
-
-    try {
-      const decoded = await adminAuth.verifyIdToken(idToken);
-      const email = typeof decoded.email === 'string' ? decoded.email.trim().toLowerCase() : '';
-      const emailVerified = Boolean(decoded.email_verified);
-      const ownerEmails = getOwnerEmails();
-      const ownersConfigured = ownerEmails.length > 0;
-      const isOwner = Boolean(emailVerified && email && ownerEmails.includes(email));
-
-      res.json({
-        signedIn: true,
-        emailVerified,
-        isOwner,
-        ownersConfigured,
-        ownerEmails: isOwner ? ownerEmails : [],
-        email,
-        uid: decoded.uid,
-      });
-    } catch {
-      res.status(401).json({ error: 'Invalid or expired authentication token.' });
-    }
-  });
-
-  app.post('/api/gemini/convert', geminiLimiter, (req: Request, res: Response) => {
+  app.post('/api/gemini/convert', (req: Request, res: Response) => {
     upload.single('file')(req, res, async (uploadErr: unknown) => {
       if (uploadErr) {
-        if (uploadErr instanceof multer.MulterError) {
-          if (uploadErr.code === 'LIMIT_FILE_SIZE') {
-            res.status(413).json({ error: 'File is too large. Maximum supported file size is 25 MB.' });
-            return;
-          }
-          if (uploadErr.code === 'LIMIT_FIELD_VALUE' || uploadErr.code === 'LIMIT_FIELD_COUNT' || uploadErr.code === 'LIMIT_PART_COUNT') {
-            res.status(413).json({ error: 'Request form fields exceed allowed size or count limits.' });
-            return;
-          }
-          res.status(400).json({ error: uploadErr.message || 'Malformed multipart file upload.' });
-          return;
-        }
-        const msg = uploadErr instanceof Error ? uploadErr.message : 'File upload failed.';
+        const msg =
+          uploadErr instanceof multer.MulterError && uploadErr.code === 'LIMIT_FILE_SIZE'
+            ? 'File is too large. Maximum supported file size is 25 MB.'
+            : uploadErr instanceof Error
+              ? uploadErr.message
+              : 'File upload failed.';
         res.status(400).json({ error: msg });
         return;
-      }
-
-      let validatedFields: ReturnType<typeof parseConvertRequestFields>;
-      try {
-        validatedFields = parseConvertRequestFields(req.body);
-      } catch (err) {
-        const mapped = extractGeminiError(err);
-        res.status(mapped.status).json({ error: mapped.message });
-        return;
-      }
-
-      const {
-        message,
-        targetMode,
-        targetLang,
-        targetCount,
-        clientPromptTemplate,
-        history,
-      } = validatedFields;
-      const uploadedFile = req.file;
-
-      if (!uploadedFile && !message) {
-        res.status(400).json({
-          error: 'Please upload a study file (PDF, PPTX, DOCX, TXT, or image) or enter a prompt.',
-        });
-        return;
-      }
-
-      const currentParts: Part[] = [];
-      if (uploadedFile) {
-        try {
-          currentParts.push(await fileToGeminiPart(uploadedFile));
-        } catch (err) {
-          const mapped = extractGeminiError(err);
-          res.status(mapped.status).json({ error: mapped.message });
-          return;
-        }
       }
 
       const ai = createGeminiClient();
@@ -1355,7 +718,33 @@ async function startServer() {
         return;
       }
 
+      const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+      const modeRaw = typeof req.body?.mode === 'string' ? req.body.mode : 'quiz';
+      const targetMode = modeRaw === 'flashcards' ? 'flashcards' : modeRaw === 'quiz' ? 'quiz' : 'auto';
+      const langRaw = typeof req.body?.language === 'string' ? req.body.language : 'en';
+      const targetLang = langRaw === 'sq' ? 'sq' : langRaw === 'en' ? 'en' : 'auto';
+      const countParsed = Number.parseInt(String(req.body?.count || '30'), 10);
+      const targetCount = Number.isFinite(countParsed)
+        ? Math.min(MAX_ITEMS, Math.max(5, countParsed))
+        : 30;
+      const clientPromptTemplate =
+        typeof req.body?.promptTemplate === 'string' ? req.body.promptTemplate : '';
+      const history = parseHistory(req.body?.history);
+      const uploadedFile = req.file;
+
+      if (!uploadedFile && !message) {
+        res.status(400).json({
+          error: 'Please upload a study file (PDF, PPTX, DOCX, TXT, or image) or enter a prompt.',
+        });
+        return;
+      }
+
       try {
+        const currentParts: Part[] = [];
+        if (uploadedFile) {
+          currentParts.push(await fileToGeminiPart(uploadedFile));
+        }
+
         const effectivePrompt =
           message ||
           (targetMode === 'flashcards'
@@ -1396,7 +785,7 @@ async function startServer() {
         }
 
         const parsed = JSON.parse(rawJson) as GeminiConversionPayload;
-        const reply = cleanCell(parsed.reply, 1000) || 'Conversion complete.';
+        const reply = cleanCell(parsed.reply) || 'Conversion complete.';
         const csvType =
           parsed.csvType === 'quiz' || parsed.csvType === 'flashcards' ? parsed.csvType : 'none';
 
@@ -1443,27 +832,6 @@ async function startServer() {
     });
   });
 
-  app.use('/api', (_req: Request, res: Response) => {
-    res.status(404).json({ error: 'API endpoint not found.' });
-  });
-
-  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
-    const errObj = err as { type?: string; status?: number; statusCode?: number } | null;
-    if (errObj?.type === 'entity.too.large' || errObj?.status === 413 || errObj?.statusCode === 413) {
-      res.status(413).json({ error: 'Request payload is too large.' });
-      return;
-    }
-    if (errObj?.type === 'entity.parse.failed' || (err instanceof SyntaxError && 'body' in errObj!)) {
-      res.status(400).json({ error: 'Malformed JSON request body.' });
-      return;
-    }
-    if (req.path.startsWith('/api/') || req.path === '/login') {
-      res.status(400).json({ error: 'Invalid or malformed request.' });
-      return;
-    }
-    next(err);
-  });
-
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1481,11 +849,7 @@ async function startServer() {
       }
       const requested = req.path === '/' ? 'index.html' : req.path.replace(/^\/+/, '');
       const candidate = path.resolve(distPath, requested);
-      if (
-        (candidate === distPath || candidate.startsWith(distPath + path.sep)) &&
-        fs.existsSync(candidate) &&
-        fs.statSync(candidate).isFile()
-      ) {
+      if (candidate.startsWith(distPath) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
         res.sendFile(candidate);
         return;
       }

@@ -5,7 +5,7 @@
   - Owned strictly by `request.auth.uid == userId` with verified email (`request.auth.token.email_verified == true`).
   - Contains no PII (PII such as `email` is isolated in `/users/{userId}/private/info` per Pillar 6).
 - **Platform Owners & Delegated Admins**:
-  - **Bootstrap Owners**: Verified platform owner accounts configured in `OWNER_EMAILS` and Firestore security rules (verified via `request.auth.token.email_verified == true && request.auth.token.email.lower() == ...`).
+  - **Bootstrap Owners**: `drilonlatifi9@gmail.com`, `okarina.dev@gmail.com`, and `tcxdrila@gmail.com` (verified via `request.auth.token.email_verified == true && request.auth.token.email.lower() == ...`).
   - **Delegated Admins**: `/admins/{adminId}`, creatable and deletable exclusively by verified Bootstrap Owners.
 - **Subcollections**:
   - `/users/{userId}/private/{infoDocId}` (`infoDocId == 'info'`): Private email/PII belonging to `/users/{userId}`. Readable by owner or verified platform admin.
@@ -42,4 +42,4 @@ Each of the following 13 payloads MUST result in `PERMISSION_DENIED`:
 10. **Orphaned Quiz Attempt**: `alice` creates a `quizAttempt` pointing to `savedCsvId: "nonexistent_csv_999"` without creating the parent `savedCsv` in the same batch.
 11. **Attempt Tampering via Update**: `alice` attempts to `update` an existing `/users/alice/quizAttempts/att1` to raise `percentage` from `40` to `100`.
 12. **Profile Immutable Field Hijack on Update**: `alice` updates `/users/alice` attempting to change `createdAt` or `uid` alongside `displayName`.
-13. **Unverified Owner Email Spoof**: Authenticated user claiming `email: "owner@example.com"` with `email_verified: false` requests `list(/users)`.
+13. **Unverified Owner Email Spoof**: Authenticated user claiming `email: "drilonlatifi9@gmail.com"` with `email_verified: false` requests `list(/users)`.
