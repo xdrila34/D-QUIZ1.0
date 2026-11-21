@@ -439,7 +439,68 @@
       });
     }
 
+    wireHeroDemoCards();
     wireContactForm();
+  }
+
+  function wireHeroDemoCards() {
+    var quizCard = app.UI.byId('hero-demo-quiz-card');
+    var fcCard = app.UI.byId('hero-demo-fc-card');
+    if (!quizCard && !fcCard) {
+      return;
+    }
+
+    var reducedMotion = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
+    function bindTilt(slotSelector, targetEl) {
+      if (!targetEl || reducedMotion) {
+        return;
+      }
+      var slot = targetEl.closest(slotSelector);
+      if (!slot) {
+        return;
+      }
+      slot.addEventListener('mousemove', function (event) {
+        var rect = slot.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+          return;
+        }
+        var xRatio = (event.clientX - rect.left) / rect.width - 0.5;
+        var yRatio = (event.clientY - rect.top) / rect.height - 0.5;
+        targetEl.style.setProperty('--tilt-x', (-yRatio * 9).toFixed(2) + 'deg');
+        targetEl.style.setProperty('--tilt-y', (xRatio * 11).toFixed(2) + 'deg');
+      });
+      slot.addEventListener('mouseleave', function () {
+        targetEl.style.removeProperty('--tilt-x');
+        targetEl.style.removeProperty('--tilt-y');
+      });
+    }
+
+    if (quizCard) {
+      bindTilt('.hero-demo-slot-quiz', quizCard);
+      var optionBtns = quizCard.querySelectorAll('.hero-demo-option');
+      for (var i = 0; i < optionBtns.length; i++) {
+        optionBtns[i].addEventListener('click', function (event) {
+          var clicked = event.currentTarget;
+          for (var j = 0; j < optionBtns.length; j++) {
+            var isMatch = optionBtns[j] === clicked;
+            optionBtns[j].classList.toggle('is-selected', isMatch);
+            optionBtns[j].setAttribute('aria-checked', isMatch ? 'true' : 'false');
+          }
+        });
+      }
+    }
+
+    if (fcCard) {
+      bindTilt('.hero-demo-slot-fc', fcCard);
+      fcCard.addEventListener('click', function () {
+        var nextFlipped = !fcCard.classList.contains('is-flipped');
+        fcCard.classList.toggle('is-flipped', nextFlipped);
+        fcCard.setAttribute('aria-pressed', nextFlipped ? 'true' : 'false');
+      });
+    }
   }
 
   var syncContactCooldownUI = null;
