@@ -2790,8 +2790,13 @@ body[data-page="tutorial"] .main-container {
 }
 
 .hero-demo-slot:hover,
-.hero-demo-slot:focus-within {
+.hero-demo-slot:focus-within,
+.home-hero.is-hero-paused .hero-demo-slot {
   animation-play-state: paused;
+}
+
+.hero-demo-slot:hover,
+.hero-demo-slot:focus-within {
   z-index: 5;
 }
 
