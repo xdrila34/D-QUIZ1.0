@@ -844,30 +844,49 @@
     window.location.href = 'flashcards.html';
   }
 
+  function sanitizeOutputFilename(rawName, fallback) {
+    var base = String(rawName || '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .trim()
+      .toLowerCase()
+      .replace(/\.csv$/i, '')
+      .replace(/[^a-z0-9-_]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48);
+    return base ? base + '.csv' : fallback;
+  }
+
   function validateSelectedAttachment(file) {
     if (!file) {
       return null;
     }
-    var lowerName = (file.name || '').toLowerCase();
+    var rawName = typeof file.name === 'string' ? file.name : '';
+    if (!rawName || rawName.indexOf('\u0000') !== -1 || /[\\/]/.test(rawName)) {
+      return tr('chat_err_invalid_filename', 'Invalid filename.');
+    }
+    if (rawName.trim().length > 255) {
+      return tr('chat_err_filename_long', 'Filename is too long (maximum 255 characters).');
+    }
+    var lowerName = rawName.trim().toLowerCase();
     var dotIdx = lowerName.lastIndexOf('.');
-    var ext = dotIdx !== -1 ? lowerName.slice(dotIdx) : '';
+    var ext = dotIdx > 0 ? lowerName.slice(dotIdx) : '';
     if (ext === '.ppt' || ext === '.doc') {
       return tr(
         'chat_err_legacy_office',
         'Legacy binary .ppt / .doc files are not supported directly. Export as .pptx, .docx, or .pdf and upload again.'
       );
     }
-    if (ext && ALLOWED_EXTS.indexOf(ext) === -1) {
+    if (!ext || ALLOWED_EXTS.indexOf(ext) === -1) {
       return tr(
         'chat_err_unsupported_type',
         'Unsupported file type. Upload PDF, PPTX, DOCX, ODP/ODT, TXT, MD, CSV, or PNG/JPG/WEBP.'
       );
     }
+    if (typeof file.size !== 'number' || !isFinite(file.size) || file.size <= 0) {
+      return tr('chat_err_empty_file', 'The selected file is empty.');
+    }
     if (file.size > MAX_FILE_BYTES) {
       return tr('chat_err_file_size', 'File is too large. Maximum supported size is 25 MB.');
-    }
-    if (file.size === 0) {
-      return tr('chat_err_empty_file', 'The selected file is empty.');
     }
     return null;
   }
@@ -927,6 +946,12 @@
       return;
     }
 
+    var fileErr = validateSelectedAttachment(chatState.attachedFile);
+    if (fileErr) {
+      setError(fileErr);
+      return;
+    }
+
     setError('');
     chatState.result = null;
     chatState.phase = 'converting';
@@ -962,16 +987,27 @@
           });
       })
       .then(function (data) {
-        if (!data.csvContent || (data.csvType !== 'quiz' && data.csvType !== 'flashcards')) {
-          throw new Error(data.reply || tr('chat_err_generic', 'Conversion failed. Please try again.'));
+        var maxCsvBytes = (app.CONSTANTS && app.CONSTANTS.MAX_CSV_BYTES) || 250000;
+        if (
+          !data ||
+          typeof data.csvContent !== 'string' ||
+          data.csvContent.length === 0 ||
+          data.csvContent.length > maxCsvBytes ||
+          (data.csvType !== 'quiz' && data.csvType !== 'flashcards')
+        ) {
+          throw new Error((data && data.reply) || tr('chat_err_generic', 'Conversion failed. Please try again.'));
         }
+        var defaultFile = data.csvType === 'flashcards' ? 'flashcards.csv' : 'quiz.csv';
+        var itemCount = typeof data.itemCount === 'number' && isFinite(data.itemCount)
+          ? Math.max(1, Math.min(50, Math.round(data.itemCount)))
+          : 0;
         chatState.result = {
-          reply: data.reply || '',
+          reply: typeof data.reply === 'string' ? data.reply.replace(/[\u0000-\u001F\u007F]/g, ' ').trim() : '',
           csvType: data.csvType,
-          filename: data.filename || (chatState.mode === 'flashcards' ? 'flashcards.csv' : 'quiz.csv'),
+          filename: sanitizeOutputFilename(data.filename, defaultFile),
           csvContent: data.csvContent,
-          itemCount: data.itemCount || 0,
-          previewItems: Array.isArray(data.previewItems) ? data.previewItems : []
+          itemCount: itemCount,
+          previewItems: Array.isArray(data.previewItems) ? data.previewItems.slice(0, 3) : []
         };
         chatState.phase = 'done';
         syncPhaseView();

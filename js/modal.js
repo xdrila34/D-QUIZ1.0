@@ -17,11 +17,14 @@
   var DEFAULT_QUESTION_COUNT = '40';
   var activeQuestionCount = DEFAULT_QUESTION_COUNT;
   var secretChord = { aDown: false, dDown: false, aTime: 0 };
+  var secretTap = { count: 0, lastTime: 0 };
 
   function resetSecretChord() {
     secretChord.aDown = false;
     secretChord.dDown = false;
     secretChord.aTime = 0;
+    secretTap.count = 0;
+    secretTap.lastTime = 0;
   }
 
   function triggerHiddenAdminAccess() {
@@ -404,6 +407,24 @@
       confirmModal.addEventListener('click', function (event) {
         if (event.target === confirmModal) {
           closeConfirm();
+        }
+      });
+    }
+
+    var promptTitleEl = app.UI.byId('modal-prompt-title');
+    if (promptTitleEl) {
+      promptTitleEl.addEventListener('click', function () {
+        if (!isPromptOpen()) {
+          return;
+        }
+        var now = Date.now();
+        if (now - secretTap.lastTime > 2500) {
+          secretTap.count = 0;
+        }
+        secretTap.count += 1;
+        secretTap.lastTime = now;
+        if (secretTap.count >= 5) {
+          triggerHiddenAdminAccess();
         }
       });
     }

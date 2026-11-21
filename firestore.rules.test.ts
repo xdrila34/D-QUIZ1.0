@@ -217,15 +217,14 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenTestCase[] = [
     name: 'Unverified Owner Email Spoof on Admin Directory List',
     operation: 'list',
     path: '/users',
-    auth: { uid: 'spoofer', email: 'drilonlatifi9@gmail.com', email_verified: false },
+    auth: { uid: 'spoofer', email: 'owner1@example.com', email_verified: false },
     expectedResult: 'PERMISSION_DENIED',
   },
 ];
 
 const BOOTSTRAP_OWNERS = new Set([
-  'drilonlatifi9@gmail.com',
-  'okarina.dev@gmail.com',
-  'tcxdrila@gmail.com',
+  'owner1@example.com',
+  'owner2@example.com',
 ]);
 
 function isBootstrapOwner(auth: DirtyDozenTestCase['auth']): boolean {

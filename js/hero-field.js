@@ -13,16 +13,18 @@
      ======================================================================== */
   var CONFIG = {
     // Pointer interaction radius in CSS pixels (hover / touch)
-    radius: 150,
+    radius: 85,
 
-    // Autonomous idle motion (matches hover radius)
-    autoRadius: 150,
+    // Autonomous idle motion (matches compact hover radius)
+    autoRadius: 80,
     autoSpeed: 0.65,
+    autoReducedMotionSpeedScale: 0.55,
     autoReturnRate: 0.9,
-    autoWeight: 1.0,
-    autoRepelScale: 1.0,
-    autoTrailStepPx: 24,
-    autoTrailStrength: 0.72,
+    autoWeight: 0.95,
+    autoRepelScale: 0.9,
+    autoTrailStepPx: 18,
+    autoTrailStrength: 0.62,
+    pointerIdleMs: 1400,
 
     // Glyph typography & grid spacing in CSS pixels
     fontSize: 16,
@@ -34,19 +36,19 @@
     // Characters & swap threshold
     restChar: '?',
     activeChar: '!',
-    swapThreshold: 0.22,
+    swapThreshold: 0.25,
 
     // Motion & easing
-    maxScale: 1.85,
-    repelStrength: 18,
+    maxScale: 1.45,
+    repelStrength: 10,
     lerpSpeed: 10, // Higher = snappier delta-time-normalized easing
 
     // Fast-sweep trail settings
-    trailStepPx: 26,
+    trailStepPx: 18,
     trailMaxInsertPerMove: 10,
-    trailMaxPoints: 24,
-    trailDecayPerSec: 3.0,
-    trailStrength: 0.78,
+    trailMaxPoints: 20,
+    trailDecayPerSec: 3.2,
+    trailStrength: 0.68,
 
     // Theme luminance detection & palettes (Light: #b45309 ? -> #724d7e effect; Dark: #724d7e ? -> #f59e0b effect)
     darkLuminanceThreshold: 0.45,
@@ -55,8 +57,8 @@
         rest: { r: 114, g: 77, b: 126, a: 0.45 }, // #724d7e
         mid: { r: 245, g: 158, b: 11, a: 0.9 },   // #f59e0b
         peak: { r: 245, g: 158, b: 11, a: 1.0 },  // #f59e0b
-        glowColor: 'rgba(245, 158, 11, 0.9)',     // #f59e0b
-        glowBlurMax: 16
+        glowColor: 'rgba(245, 158, 11, 0.85)',    // #f59e0b
+        glowBlurMax: 11
       },
       light: {
         rest: { r: 180, g: 83, b: 9, a: 0.26 },   // #b45309
@@ -154,6 +156,9 @@
     var isDarkTheme = detectIsDarkTheme();
     var rafId = null;
     var lastFrameTime = 0;
+    var isPageVisible = document.visibilityState !== 'hidden';
+    var isWindowFocused = true;
+    var isHeroInView = true;
 
     var reducedMotionQuery = window.matchMedia
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -162,6 +167,8 @@
 
     var pointer = {
       active: false,
+      isTouch: false,
+      lastMoveTime: 0,
       x: 0,
       y: 0,
       hasPrev: false,
@@ -227,7 +234,7 @@
       }
     }
 
-    function updatePointerFromClient(clientX, clientY, withTrail) {
+    function updatePointerFromClient(clientX, clientY, withTrail, isTouch) {
       var rect = canvas.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0) {
         return;
@@ -269,6 +276,8 @@
       }
 
       pointer.active = true;
+      pointer.isTouch = Boolean(isTouch);
+      pointer.lastMoveTime = window.performance && window.performance.now ? window.performance.now() : Date.now();
       pointer.x = x;
       pointer.y = y;
       pointer.hasPrev = true;
@@ -319,13 +328,15 @@
       }
 
       pointer.active = false;
+      pointer.isTouch = false;
       pointer.hasPrev = false;
       scheduleFrame();
     }
 
     function stepAutonomous(dt) {
       if (dt > 0) {
-        auto.time += dt * CONFIG.autoSpeed;
+        var speedScale = prefersReducedMotion ? CONFIG.autoReducedMotionSpeedScale : 1;
+        auto.time += dt * CONFIG.autoSpeed * speedScale;
         if (auto.blend > 0) {
           auto.blend *= Math.exp(-dt * CONFIG.autoReturnRate);
           if (auto.blend < 0.001) {
@@ -386,9 +397,17 @@
         }
       }
 
+      // If a desktop mouse cursor rests idle inside the hero, hand control smoothly back to autonomous motion
+      if (pointer.active && !pointer.isTouch && pointer.lastMoveTime > 0) {
+        var nowTs = window.performance && window.performance.now ? window.performance.now() : Date.now();
+        if (nowTs - pointer.lastMoveTime >= CONFIG.pointerIdleMs) {
+          clearPointer();
+        }
+      }
+
       var alpha = dt > 0 ? 1 - Math.exp(-CONFIG.lerpSpeed * dt) : 1;
       var palette = isDarkTheme ? CONFIG.palettes.dark : CONFIG.palettes.light;
-      var isAutonomous = !pointer.active && !prefersReducedMotion;
+      var isAutonomous = !pointer.active;
       var hasMotion = pointer.active || isAutonomous || trail.length > 0;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -500,15 +519,37 @@
         ctx.restore();
       }
 
-      if (hasMotion && document.visibilityState !== 'hidden') {
+      if (hasMotion && canAnimate()) {
         scheduleFrame();
       } else {
         lastFrameTime = 0;
       }
     }
 
+    function canAnimate() {
+      return isPageVisible && isWindowFocused && isHeroInView;
+    }
+
+    function pauseAnimation() {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastFrameTime = 0;
+      hero.classList.add('is-hero-paused');
+    }
+
+    function syncAnimationState() {
+      if (canAnimate()) {
+        hero.classList.remove('is-hero-paused');
+        scheduleFrame();
+      } else {
+        pauseAnimation();
+      }
+    }
+
     function scheduleFrame() {
-      if (rafId === null && document.visibilityState !== 'hidden') {
+      if (rafId === null && canAnimate()) {
         rafId = window.requestAnimationFrame(drawFrame);
       }
     }
@@ -520,23 +561,80 @@
 
     // Mouse tracking
     document.addEventListener('mousemove', function (event) {
-      updatePointerFromClient(event.clientX, event.clientY, true);
+      if (!isWindowFocused) {
+        isWindowFocused = true;
+        syncAnimationState();
+      }
+      updatePointerFromClient(event.clientX, event.clientY, true, false);
     });
 
     document.addEventListener('mouseleave', clearPointer);
-    window.addEventListener('blur', clearPointer);
-
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden') {
-        if (rafId !== null) {
-          window.cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        lastFrameTime = 0;
-      } else {
-        scheduleFrame();
+    window.addEventListener('mouseout', function (event) {
+      if (!event.relatedTarget) {
+        clearPointer();
       }
     });
+
+    window.addEventListener('blur', function () {
+      clearPointer();
+      isWindowFocused = false;
+      syncAnimationState();
+    });
+
+    window.addEventListener('focus', function () {
+      isWindowFocused = true;
+      isPageVisible = document.visibilityState !== 'hidden';
+      syncAnimationState();
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      isPageVisible = document.visibilityState !== 'hidden';
+      if (!isPageVisible) {
+        clearPointer();
+      }
+      syncAnimationState();
+    });
+
+    window.addEventListener('pagehide', function () {
+      clearPointer();
+      isPageVisible = false;
+      syncAnimationState();
+    });
+
+    window.addEventListener('pageshow', function () {
+      isPageVisible = document.visibilityState !== 'hidden';
+      isWindowFocused = true;
+      syncAnimationState();
+    });
+
+    document.addEventListener('freeze', function () {
+      clearPointer();
+      isPageVisible = false;
+      syncAnimationState();
+    });
+
+    document.addEventListener('resume', function () {
+      isPageVisible = document.visibilityState !== 'hidden';
+      syncAnimationState();
+    });
+
+    // Pause completely while the hero section is scrolled out of the viewport
+    if (typeof window.IntersectionObserver === 'function') {
+      var viewObserver = new window.IntersectionObserver(
+        function (entries) {
+          if (!entries || !entries.length) {
+            return;
+          }
+          isHeroInView = Boolean(entries[0].isIntersecting);
+          if (!isHeroInView) {
+            clearPointer();
+          }
+          syncAnimationState();
+        },
+        { threshold: 0 }
+      );
+      viewObserver.observe(hero);
+    }
 
     // Passive touch tracking inside the hero
     hero.addEventListener(
@@ -546,7 +644,8 @@
           updatePointerFromClient(
             event.touches[0].clientX,
             event.touches[0].clientY,
-            false
+            false,
+            true
           );
         }
       },
@@ -560,6 +659,7 @@
           updatePointerFromClient(
             event.touches[0].clientX,
             event.touches[0].clientY,
+            true,
             true
           );
         }

@@ -43,6 +43,14 @@
       'tok_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 
     app.UI.showScreen('quiz');
+
+    var initialFill = app.UI.byId('quiz-progress-fill');
+    if (initialFill) {
+      initialFill.classList.remove('is-advancing');
+      initialFill.style.width = '0%';
+      void initialFill.offsetWidth;
+    }
+
     renderQuestion();
 
     var timerDisplay = app.UI.byId('quiz-timer-display');
@@ -87,9 +95,16 @@
       );
     }
 
-    var percent = Math.round(((index + 1) / total) * 100);
+    var exactPercent = ((index + 1) / total) * 100;
+    var percent = Math.round(exactPercent);
     if (progressFill) {
-      progressFill.style.width = percent + '%';
+      var prevPercent = parseFloat(progressFill.style.width) || 0;
+      progressFill.style.width = exactPercent.toFixed(2) + '%';
+      if (exactPercent > prevPercent) {
+        progressFill.classList.remove('is-advancing');
+        void progressFill.offsetWidth;
+        progressFill.classList.add('is-advancing');
+      }
     }
     if (progressBar) {
       progressBar.setAttribute('aria-valuenow', String(percent));

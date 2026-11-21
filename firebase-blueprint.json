@@ -335,7 +335,7 @@
       "schema": {
         "$ref": "#/entities/AdminRecord"
       },
-      "description": "Delegated admins granted access by verified bootstrap owners (drilonlatifi9@gmail.com, okarina.dev@gmail.com)."
+      "description": "Delegated admins granted access by verified bootstrap owners configured in security rules."
     }
   }
 }

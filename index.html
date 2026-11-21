@@ -5,10 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QUIZZARD by D.L</title>
   <meta name="description" content="Use QUIZZARD by D.L right away without an account to turn CSV files into timed quizzes or 3D flashcards, or open a free account anytime to save scores and CSVs." />
+  <link rel="canonical" href="https://quizzard.study/" />
+  <meta property="og:site_name" content="QUIZZARD by D.L" />
+  <meta property="og:url" content="https://quizzard.study/" />
   <meta property="og:title" content="QUIZZARD by D.L — Quizzes &amp; Flashcards from CSV" />
   <meta property="og:description" content="Use QUIZZARD by D.L right away without an account to turn CSV files into timed quizzes or 3D flashcards, or open a free account anytime to save scores and CSVs." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://quizzard.study/assets/aistudio/Hero_social_share_e92ebe0b.png" />
+  <meta property="og:image:secure_url" content="https://quizzard.study/assets/aistudio/Hero_social_share_e92ebe0b.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="3840" />
+  <meta property="og:image:height" content="2160" />
+  <meta property="og:image:alt" content="QUIZZARD by D.L — Turn course material into exam-ready quizzes and flashcards" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="QUIZZARD by D.L — Quizzes &amp; Flashcards from CSV" />
+  <meta name="twitter:description" content="Use QUIZZARD by D.L right away without an account to turn CSV files into timed quizzes or 3D flashcards, or open a free account anytime to save scores and CSVs." />
+  <meta name="twitter:image" content="https://quizzard.study/assets/aistudio/Hero_social_share_e92ebe0b.png" />
+  <meta name="twitter:image:alt" content="QUIZZARD by D.L — Turn course material into exam-ready quizzes and flashcards" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "QUIZZARD by D.L",
+    "url": "https://quizzard.study/",
+    "image": "https://quizzard.study/assets/aistudio/Hero_social_share_e92ebe0b.png",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "All",
+    "description": "Turn course material into exam-ready multiple-choice quizzes and 3D flashcards directly in your browser.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=3" />
   <link rel="icon" type="image/png" sizes="64x64" href="favicon-64x64.png?v=3" />
   <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=3" />
@@ -19,6 +49,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/theme.js"></script>
+  <script src="js/splash.js"></script>
 </head>
 <body data-page="home">
   <!-- Sticky Top Navigation Bar -->
@@ -145,24 +176,42 @@
         </div>
 
         <div class="home-hero-visual">
-          <div class="home-brand-card">
-            <div class="home-wordmark-crop">
-              <img
-                src="assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-                data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_transparent_f2d07bfd.png"
-                alt="Quizzard by D.L"
-                class="home-brand-wordmark logo-for-light"
-                width="1920"
-                height="720"
-              />
-              <img
-                src="assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-                data-file-fallback="public/assets/aistudio/Quizzard_Wordmark_2x_white_text_transparent_2ed8ea64.png"
-                alt="Quizzard by D.L"
-                class="home-brand-wordmark logo-for-dark"
-                width="1920"
-                height="720"
-              />
+          <div class="home-hero-cards-stage">
+            <!-- Card 1: Multiple-Choice Quiz Preview -->
+            <div class="hero-demo-slot hero-demo-slot-quiz">
+              <div id="hero-demo-quiz-card" class="hero-demo-card hero-demo-quiz" aria-label="Multiple-choice quiz preview">
+                <span class="hero-demo-kicker">MULTIPLE-CHOICE QUIZ</span>
+                <p class="hero-demo-question">What is the capital of France?</p>
+                <div class="hero-demo-options" role="radiogroup" aria-label="Sample quiz options">
+                  <button type="button" class="hero-demo-option" role="radio" aria-checked="false">Berlin</button>
+                  <button type="button" class="hero-demo-option is-selected" role="radio" aria-checked="true">Paris</button>
+                  <button type="button" class="hero-demo-option" role="radio" aria-checked="false">Madrid</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: 3D Flashcards Preview (interactive tap-to-flip) -->
+            <div class="hero-demo-slot hero-demo-slot-fc">
+              <button
+                type="button"
+                id="hero-demo-fc-card"
+                class="hero-demo-fc-trigger"
+                aria-pressed="false"
+                aria-label="3D Flashcard preview: Photosynthesis. Activate to flip."
+              >
+                <span class="hero-demo-fc-inner">
+                  <span class="hero-demo-card hero-demo-fc-face hero-demo-fc-front">
+                    <span class="hero-demo-kicker">3D FLASHCARDS</span>
+                    <span class="hero-demo-fc-term">Photosynthesis</span>
+                    <span class="hero-demo-fc-hint">Tap to flip</span>
+                  </span>
+                  <span class="hero-demo-card hero-demo-fc-face hero-demo-fc-back">
+                    <span class="hero-demo-kicker is-amber">ANSWER</span>
+                    <span class="hero-demo-fc-answer">Plants convert sunlight, water, and CO&#8322; into glucose and oxygen.</span>
+                    <span class="hero-demo-fc-hint">Tap to flip back</span>
+                  </span>
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -223,7 +272,7 @@
       </section>
 
       <!-- =========================================================
-           CONTACT / REPORT AN ERROR (Formspree Basic HTML POST)
+           CONTACT / REPORT AN ERROR (Formspree HTML POST)
            ========================================================= -->
       <section id="contact" class="home-section tutorial-section contact-section" aria-labelledby="contact-heading">
         <div class="home-section-header">
@@ -234,6 +283,14 @@
         </div>
 
         <div class="card contact-card">
+          <div id="contact-success" class="contact-banner contact-banner-success is-hidden" role="status" aria-live="polite" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M8.5 12.5L11 15L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="contact-success-text" data-i18n="contact_success">Thank you! Your report has been sent.</span>
+          </div>
+
           <div id="contact-error" class="contact-banner contact-banner-error is-hidden" role="alert" hidden>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
@@ -247,6 +304,7 @@
             class="contact-form"
             action="https://formspree.io/f/mqpqprrn"
             method="POST"
+            target="_blank"
             novalidate
           >
             <input type="hidden" name="_subject" value="QUIZZARD by D.L — Error Report" />
@@ -261,6 +319,7 @@
                   name="email"
                   class="form-control"
                   autocomplete="email"
+                  maxlength="254"
                   required
                   placeholder="you@example.com"
                   data-i18n-placeholder="contact_email_ph"
@@ -288,6 +347,7 @@
                 name="message"
                 class="form-control form-textarea"
                 rows="4"
+                maxlength="2000"
                 required
                 placeholder="Tell me what happened, which file or button you used, and what browser you are on..."
                 data-i18n-placeholder="contact_message_ph"

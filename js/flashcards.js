@@ -186,10 +186,19 @@
     return true;
   }
 
+  function sanitizeLocalFileName(name, fallback) {
+    var cleaned = String(name || '')
+      .replace(/[\u0000-\u001F\u007F\\/]/g, '')
+      .trim()
+      .slice(0, 140);
+    return cleaned || fallback;
+  }
+
   function loadCsvText(fileName, rawText, savedCsvId) {
     var state = fcState();
-    var safeName = fileName || 'flashcards.csv';
-    var byteSize = typeof Blob !== 'undefined' ? new Blob([rawText || '']).size : (rawText || '').length;
+    var safeName = sanitizeLocalFileName(fileName, 'flashcards.csv');
+    var safeText = typeof rawText === 'string' ? rawText : '';
+    var byteSize = typeof Blob !== 'undefined' ? new Blob([safeText]).size : safeText.length;
 
     app.resetFlashcardsState();
     app.state.selectedFile = {
@@ -201,7 +210,7 @@
     state.parsedCards = [];
     state.sourceFormat = null;
     app.UI.showFileMeta(app.state.selectedFile);
-    return processRawCsvText(rawText);
+    return processRawCsvText(safeText);
   }
 
   function handleSelectedFile(file) {
@@ -327,12 +336,19 @@
       );
     }
 
-    var percent = Math.round(((idx + 1) / total) * 100);
+    var exactPercent = ((idx + 1) / total) * 100;
+    var percent = Math.round(exactPercent);
     if (progressBar) {
       progressBar.setAttribute('aria-valuenow', String(percent));
     }
     if (progressFill) {
-      progressFill.style.width = percent + '%';
+      var prevPercent = parseFloat(progressFill.style.width) || 0;
+      progressFill.style.width = exactPercent.toFixed(2) + '%';
+      if (exactPercent > prevPercent) {
+        progressFill.classList.remove('is-advancing');
+        void progressFill.offsetWidth;
+        progressFill.classList.add('is-advancing');
+      }
     }
 
     var frontTextEl = app.UI.byId('fc-card-front-text');
