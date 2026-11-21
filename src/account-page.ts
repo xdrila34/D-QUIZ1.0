@@ -139,6 +139,38 @@ let editingCsvId: string | null = null;
 let uploadMessage: { type: 'success' | 'error'; text: string } | null = null;
 let latestSnap: CloudSnapshot | null = null;
 
+function stripControlChars(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001F\u007F]/g, '');
+}
+
+function sanitizeSafeHttpUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed) || trimmed.length > 500) {
+    return '';
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function sanitizeDownloadName(value: unknown, fallback = 'study.csv'): string {
+  const cleaned = stripControlChars(value)
+    .replace(/[/\\?%*:|"<>]/g, '_')
+    .replace(/\.{2,}/g, '.')
+    .trim()
+    .slice(0, 140);
+  if (!cleaned) return fallback;
+  return /\.csv$/i.test(cleaned) ? cleaned : `${cleaned}.csv`;
+}
+
 function setFeedbackBanner(
   banner: HTMLElement | null,
   msg: { type: 'success' | 'error'; text: string } | null
@@ -162,7 +194,7 @@ function triggerCsvDownload(csv: SavedCsvRecord): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = csv.fileName || 'study.csv';
+  link.download = sanitizeDownloadName(csv.fileName, 'study.csv');
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -313,12 +345,38 @@ function renderCsvLibrary(snap: CloudSnapshot): void {
 
       renameForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const nextTitle = input.value.trim();
-        if (!nextTitle) return;
+        const rawValue = input.value;
+        if (/[\u0000-\u001F\u007F]/.test(rawValue)) {
+          uploadMessage = {
+            type: 'error',
+            text: tr('acc_rename_invalid', 'Title contains invalid control characters.'),
+          };
+          setFeedbackBanner(document.getElementById('account-upload-feedback'), uploadMessage);
+          return;
+        }
+        const nextTitle = rawValue.trim();
+        if (!nextTitle) {
+          uploadMessage = {
+            type: 'error',
+            text: tr('acc_rename_empty', 'Please enter a valid title before saving.'),
+          };
+          setFeedbackBanner(document.getElementById('account-upload-feedback'), uploadMessage);
+          return;
+        }
+        if (nextTitle.length > 140) {
+          uploadMessage = {
+            type: 'error',
+            text: tr('acc_rename_long', 'Title must be 140 characters or less.'),
+          };
+          setFeedbackBanner(document.getElementById('account-upload-feedback'), uploadMessage);
+          return;
+        }
         saveBtn.disabled = true;
         try {
           await renameSavedCsv(csv.id, nextTitle);
           editingCsvId = null;
+          uploadMessage = null;
+          setFeedbackBanner(document.getElementById('account-upload-feedback'), null);
         } catch (err) {
           uploadMessage = {
             type: 'error',
@@ -703,7 +761,7 @@ function renderAccount(snap: CloudSnapshot): void {
 
   if (avatarWrap) {
     avatarWrap.textContent = '';
-    const photo = snap.profile?.photoUrl || snap.user.photoUrl;
+    const photo = sanitizeSafeHttpUrl(snap.profile?.photoUrl || snap.user.photoUrl);
     if (photo) {
       const img = document.createElement('img');
       img.src = photo;
@@ -780,10 +838,17 @@ function initAccountPage(): void {
     syncTabsUI();
   });
 
-  searchInput?.addEventListener('input', () => {
-    csvSearchQuery = searchInput.value || '';
-    if (latestSnap) renderCsvLibrary(latestSnap);
-  });
+  if (searchInput) {
+    searchInput.maxLength = 100;
+    searchInput.addEventListener('input', () => {
+      const cleaned = stripControlChars(searchInput.value || '').slice(0, 100);
+      if (cleaned !== searchInput.value) {
+        searchInput.value = cleaned;
+      }
+      csvSearchQuery = cleaned;
+      if (latestSnap) renderCsvLibrary(latestSnap);
+    });
+  }
 
   filterGroup?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement | null)?.closest('.filter-tab');

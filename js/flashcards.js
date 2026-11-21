@@ -186,10 +186,19 @@
     return true;
   }
 
+  function sanitizeLocalFileName(name, fallback) {
+    var cleaned = String(name || '')
+      .replace(/[\u0000-\u001F\u007F\\/]/g, '')
+      .trim()
+      .slice(0, 140);
+    return cleaned || fallback;
+  }
+
   function loadCsvText(fileName, rawText, savedCsvId) {
     var state = fcState();
-    var safeName = fileName || 'flashcards.csv';
-    var byteSize = typeof Blob !== 'undefined' ? new Blob([rawText || '']).size : (rawText || '').length;
+    var safeName = sanitizeLocalFileName(fileName, 'flashcards.csv');
+    var safeText = typeof rawText === 'string' ? rawText : '';
+    var byteSize = typeof Blob !== 'undefined' ? new Blob([safeText]).size : safeText.length;
 
     app.resetFlashcardsState();
     app.state.selectedFile = {
@@ -201,7 +210,7 @@
     state.parsedCards = [];
     state.sourceFormat = null;
     app.UI.showFileMeta(app.state.selectedFile);
-    return processRawCsvText(rawText);
+    return processRawCsvText(safeText);
   }
 
   function handleSelectedFile(file) {

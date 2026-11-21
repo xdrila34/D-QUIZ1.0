@@ -272,7 +272,7 @@
       </section>
 
       <!-- =========================================================
-           CONTACT / REPORT AN ERROR (Formspree Basic HTML POST)
+           CONTACT / REPORT AN ERROR (Formspree HTML POST)
            ========================================================= -->
       <section id="contact" class="home-section tutorial-section contact-section" aria-labelledby="contact-heading">
         <div class="home-section-header">
@@ -283,6 +283,14 @@
         </div>
 
         <div class="card contact-card">
+          <div id="contact-success" class="contact-banner contact-banner-success is-hidden" role="status" aria-live="polite" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M8.5 12.5L11 15L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="contact-success-text" data-i18n="contact_success">Thank you! Your report has been sent.</span>
+          </div>
+
           <div id="contact-error" class="contact-banner contact-banner-error is-hidden" role="alert" hidden>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
@@ -296,6 +304,7 @@
             class="contact-form"
             action="https://formspree.io/f/mqpqprrn"
             method="POST"
+            target="_blank"
             novalidate
           >
             <input type="hidden" name="_subject" value="QUIZZARD by D.L — Error Report" />
@@ -310,6 +319,7 @@
                   name="email"
                   class="form-control"
                   autocomplete="email"
+                  maxlength="254"
                   required
                   placeholder="you@example.com"
                   data-i18n-placeholder="contact_email_ph"
@@ -337,6 +347,7 @@
                 name="message"
                 class="form-control form-textarea"
                 rows="4"
+                maxlength="2000"
                 required
                 placeholder="Tell me what happened, which file or button you used, and what browser you are on..."
                 data-i18n-placeholder="contact_message_ph"

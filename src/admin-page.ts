@@ -1,5 +1,4 @@
 import {
-  OWNER_EMAILS,
   subscribe,
   signOut,
   openLoginScreen,
@@ -80,12 +79,27 @@ function showAdminBanner(msg: string, isError = false): void {
   setVisible(banner, true);
 }
 
+function stripControlChars(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001F\u007F]/g, '');
+}
+
+function sanitizeDownloadName(value: unknown, fallback = 'export.csv'): string {
+  const cleaned = stripControlChars(value)
+    .replace(/[/\\?%*:|"<>]/g, '_')
+    .replace(/\.{2,}/g, '.')
+    .trim()
+    .slice(0, 140);
+  if (!cleaned) return fallback;
+  return /\.csv$/i.test(cleaned) ? cleaned : `${cleaned}.csv`;
+}
+
 function triggerCsvDownload(fileName: string, content: string): void {
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = fileName.endsWith('.csv') ? fileName : `${fileName}.csv`;
+  a.download = sanitizeDownloadName(fileName, 'export.csv');
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -110,7 +124,7 @@ function renderOwnersAndAdmins(): void {
   if (!ownersList || !delegatedList || !directory) return;
 
   ownersList.textContent = '';
-  OWNER_EMAILS.forEach((email) => {
+  directory.ownerEmails.forEach((email) => {
     const chip = document.createElement('span');
     chip.className = 'admin-owner-chip';
     const badge = document.createElement('span');
@@ -344,11 +358,16 @@ async function evaluateGate(): Promise<void> {
       directory = null;
       const deniedMsg = document.getElementById('admin-denied-message');
       if (deniedMsg) {
-        deniedMsg.textContent = tr(
-          'adm_denied_desc',
-          'The signed-in account ({email}) does not have owner privileges for this console.',
-          { email: access.email || 'Unknown' }
-        );
+        deniedMsg.textContent = !access.ownersConfigured
+          ? tr(
+              'adm_owners_unconfigured',
+              'Primary owner access is not configured yet on the server. Add OWNER_EMAILS in Settings > Secrets, then reload.'
+            )
+          : tr(
+              'adm_denied_desc',
+              'The signed-in account ({email}) does not have owner privileges for this console.',
+              { email: access.email || 'Unknown' }
+            );
       }
       setVisible(loadingEl, false);
       setVisible(signedOutEl, false);
@@ -413,6 +432,7 @@ function initAdminPage(): void {
 
   document.getElementById('admin-signin-btn')?.addEventListener('click', () => {
     openLoginScreen({
+      context: 'admin',
       onSuccess: () => {
         void evaluateGate();
       },
@@ -422,6 +442,7 @@ function initAdminPage(): void {
   document.getElementById('admin-switch-btn')?.addEventListener('click', () => {
     void signOut().then(() => {
       openLoginScreen({
+        context: 'admin',
         onSuccess: () => {
           void evaluateGate();
         },
@@ -435,10 +456,18 @@ function initAdminPage(): void {
 
   document.getElementById('admin-export-btn')?.addEventListener('click', exportDirectoryCsv);
 
-  document.getElementById('admin-user-search')?.addEventListener('input', (event) => {
-    searchText = (event.target as HTMLInputElement).value;
-    renderUsersTable();
-  });
+  const adminSearchInput = document.getElementById('admin-user-search') as HTMLInputElement | null;
+  if (adminSearchInput) {
+    adminSearchInput.maxLength = 100;
+    adminSearchInput.addEventListener('input', () => {
+      const cleaned = stripControlChars(adminSearchInput.value || '').slice(0, 100);
+      if (cleaned !== adminSearchInput.value) {
+        adminSearchInput.value = cleaned;
+      }
+      searchText = cleaned;
+      renderUsersTable();
+    });
+  }
 
   document.getElementById('admin-user-sort')?.addEventListener('change', (event) => {
     const val = (event.target as HTMLSelectElement).value;

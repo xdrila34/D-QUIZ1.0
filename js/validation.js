@@ -10,6 +10,17 @@
 
   var CONSTANTS = app.CONSTANTS;
 
+  function sanitizeText(value) {
+    return String(value || '')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+      .replace(/[\r\n\t]+/g, ' ')
+      .trim();
+  }
+
+  function sanitizeFileName(name) {
+    return sanitizeText(name).replace(/[\\/]/g, '');
+  }
+
   /**
    * Validates basic File object properties before reading file text.
    *
@@ -20,12 +31,24 @@
     if (!file) {
       return 'No file was selected.';
     }
-    var fileName = (file.name || '').toLowerCase();
+    var rawName = typeof file.name === 'string' ? file.name : '';
+    if (!rawName || rawName.indexOf('\u0000') !== -1 || /[\\/]/.test(rawName)) {
+      return 'Invalid CSV filename.';
+    }
+    var maxNameLen = CONSTANTS.MAX_FILENAME_LENGTH || 140;
+    if (rawName.trim().length > maxNameLen) {
+      return 'Filename is too long (maximum ' + maxNameLen + ' characters).';
+    }
+    var fileName = rawName.trim().toLowerCase();
     if (!fileName.endsWith('.csv')) {
       return 'Invalid file type: please select a .csv file.';
     }
-    if (file.size === 0) {
+    if (typeof file.size !== 'number' || !isFinite(file.size) || file.size <= 0) {
       return 'The selected CSV file is empty.';
+    }
+    var maxBytes = CONSTANTS.MAX_CSV_BYTES || 250000;
+    if (file.size > maxBytes) {
+      return 'The selected CSV file is too large (maximum supported size is 250 KB).';
     }
     return null;
   }
@@ -111,20 +134,48 @@
       var correctRaw = getField(fields, colMap.correct_answer);
       var explanation = getField(fields, colMap.explanation);
 
+      var maxQuestionLen = CONSTANTS.MAX_QUESTION_LEN || 1000;
+      var maxOptionLen = CONSTANTS.MAX_OPTION_LEN || 500;
+      var maxExplanationLen = CONSTANTS.MAX_EXPLANATION_LEN || 1500;
+
       var rowHasError = false;
 
       if (!questionText) {
         errors.push('Row ' + rowNum + ': question cannot be empty.');
+        rowHasError = true;
+      } else if (questionText.length > maxQuestionLen) {
+        errors.push('Row ' + rowNum + ': question exceeds ' + maxQuestionLen + ' characters.');
         rowHasError = true;
       }
 
       if (!optionA) {
         errors.push('Row ' + rowNum + ': option_a is required.');
         rowHasError = true;
+      } else if (optionA.length > maxOptionLen) {
+        errors.push('Row ' + rowNum + ': option_a exceeds ' + maxOptionLen + ' characters.');
+        rowHasError = true;
       }
 
       if (!optionB) {
         errors.push('Row ' + rowNum + ': option_b is required.');
+        rowHasError = true;
+      } else if (optionB.length > maxOptionLen) {
+        errors.push('Row ' + rowNum + ': option_b exceeds ' + maxOptionLen + ' characters.');
+        rowHasError = true;
+      }
+
+      if (optionC && optionC.length > maxOptionLen) {
+        errors.push('Row ' + rowNum + ': option_c exceeds ' + maxOptionLen + ' characters.');
+        rowHasError = true;
+      }
+
+      if (optionD && optionD.length > maxOptionLen) {
+        errors.push('Row ' + rowNum + ': option_d exceeds ' + maxOptionLen + ' characters.');
+        rowHasError = true;
+      }
+
+      if (explanation && explanation.length > maxExplanationLen) {
+        errors.push('Row ' + rowNum + ': explanation exceeds ' + maxExplanationLen + ' characters.');
         rowHasError = true;
       }
 
@@ -206,11 +257,22 @@
     var errors = [];
     var columnMap = {};
     var seen = {};
+    var maxCols = CONSTANTS.MAX_COLUMNS || 16;
+    var maxHeaderLen = CONSTANTS.MAX_HEADER_LENGTH || 64;
+
+    if (rawHeaders.length > maxCols) {
+      errors.push('Too many columns in CSV header (maximum ' + maxCols + ').');
+      return { columnMap: columnMap, errors: errors };
+    }
 
     for (var i = 0; i < rawHeaders.length; i++) {
-      var normalized = (rawHeaders[i] || '').trim().toLowerCase();
+      var normalized = sanitizeText(rawHeaders[i]).toLowerCase();
       if (!normalized) {
         errors.push('Header column ' + (i + 1) + ' is empty.');
+        continue;
+      }
+      if (normalized.length > maxHeaderLen) {
+        errors.push('Header column ' + (i + 1) + ' exceeds ' + maxHeaderLen + ' characters.');
         continue;
       }
       if (Object.prototype.hasOwnProperty.call(seen, normalized)) {
@@ -387,13 +449,29 @@
         ? getField(fields, colMap.hint)
         : '';
 
+      var maxFrontLen = CONSTANTS.MAX_FRONT_LEN || 1000;
+      var maxBackLen = CONSTANTS.MAX_BACK_LEN || 1500;
+      var maxHintLen = CONSTANTS.MAX_HINT_LEN || 1500;
+
       var rowHasError = false;
       if (!frontText) {
         errors.push('Row ' + rowNum + ': front cannot be empty.');
         rowHasError = true;
+      } else if (frontText.length > maxFrontLen) {
+        errors.push('Row ' + rowNum + ': front exceeds ' + maxFrontLen + ' characters.');
+        rowHasError = true;
       }
+
       if (!backText) {
         errors.push('Row ' + rowNum + ': back cannot be empty.');
+        rowHasError = true;
+      } else if (backText.length > maxBackLen) {
+        errors.push('Row ' + rowNum + ': back exceeds ' + maxBackLen + ' characters.');
+        rowHasError = true;
+      }
+
+      if (hintText && hintText.length > maxHintLen) {
+        errors.push('Row ' + rowNum + ': hint exceeds ' + maxHintLen + ' characters.');
         rowHasError = true;
       }
 
@@ -434,11 +512,22 @@
     var errors = [];
     var columnMap = {};
     var seen = {};
+    var maxCols = CONSTANTS.MAX_COLUMNS || 16;
+    var maxHeaderLen = CONSTANTS.MAX_HEADER_LENGTH || 64;
+
+    if (rawHeaders.length > maxCols) {
+      errors.push('Too many columns in CSV header (maximum ' + maxCols + ').');
+      return { columnMap: columnMap, errors: errors };
+    }
 
     for (var i = 0; i < rawHeaders.length; i++) {
-      var normalized = (rawHeaders[i] || '').trim().toLowerCase();
+      var normalized = sanitizeText(rawHeaders[i]).toLowerCase();
       if (!normalized) {
         errors.push('Header column ' + (i + 1) + ' is empty.');
+        continue;
+      }
+      if (normalized.length > maxHeaderLen) {
+        errors.push('Header column ' + (i + 1) + ' exceeds ' + maxHeaderLen + ' characters.');
         continue;
       }
       if (Object.prototype.hasOwnProperty.call(seen, normalized)) {
@@ -459,10 +548,12 @@
     if (typeof index !== 'number' || index < 0 || index >= fields.length) {
       return '';
     }
-    return (fields[index] || '').trim();
+    return sanitizeText(fields[index]);
   }
 
   app.Validation = {
+    sanitizeText: sanitizeText,
+    sanitizeFileName: sanitizeFileName,
     validateFileMeta: validateFileMeta,
     validateParsedRows: validateParsedRows,
     validateFlashcardRows: validateFlashcardRows

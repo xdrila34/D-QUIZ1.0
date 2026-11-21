@@ -129,7 +129,10 @@
       contact_success: 'Thank you! Your report has been sent.',
       contact_error_generic: 'Something went wrong while sending your message. Please try again.',
       contact_error_email: 'Please enter a valid email address.',
+      contact_error_email_long: 'Email address must be 254 characters or fewer.',
+      contact_error_area: 'Please choose a valid option from the dropdown.',
       contact_error_message: 'Please describe the error before sending.',
+      contact_error_message_long: 'Message is too long (maximum 2,000 characters).',
       priv_title: 'Privacy Policy',
       priv_subtitle:
         'QUIZZARD by D.L lets you study immediately in your browser without an account, while keeping optional saved scores and CSVs private to your account.',
@@ -394,6 +397,9 @@
       acc_csv_saved_success: 'CSV file saved to your account library.',
       acc_save_error: 'Could not save CSV file.',
       acc_rename_label: 'CSV Title',
+      acc_rename_empty: 'Please enter a valid CSV title.',
+      acc_rename_long: 'CSV title must be 140 characters or fewer.',
+      acc_rename_invalid: 'CSV title contains invalid control characters.',
       acc_save: 'Save',
       acc_best_short: 'Best: {pct}%',
       acc_attempts_short: '{count} attempts \u00b7 Last {last}%',
@@ -417,6 +423,8 @@
       login_privacy_note: 'Your CSV files remain private to your account.',
       login_close_aria: 'Close Sign In dialog',
       login_popup_blocked: 'Pop-up was blocked by your browser. Please allow pop-ups and try again.',
+      login_rate_limited:
+        'Too many login attempts (max 5 per 15 minutes). Please wait {time} before trying again.',
 
       // Owner Console (accessed via shortcut only)
       adm_kicker: 'Owner Console',
@@ -428,6 +436,7 @@
       adm_signin_btn: 'Sign In as Owner',
       adm_denied_title: 'Access Restricted',
       adm_denied_desc: 'The signed-in account ({email}) does not have owner privileges for this console.',
+      adm_owners_unconfigured: 'Primary owner access is not configured yet on the server. Add OWNER_EMAILS in Settings > Secrets, then reload.',
       adm_switch_account: 'Switch Google Account',
       adm_return_home: 'Return to Home',
       adm_refresh: 'Refresh Data',
@@ -578,7 +587,10 @@
       contact_success: 'Faleminderit! Mesazhi juaj u d\u00ebrgua me sukses.',
       contact_error_generic: 'Di\u00e7ka shkoi keq gjat\u00eb d\u00ebrgimit. Ju lutem provoni p\u00ebrs\u00ebri.',
       contact_error_email: 'Ju lutem shkruani nj\u00eb adres\u00eb email t\u00eb vlefshme.',
+      contact_error_email_long: 'Adresa e email-it duhet t\u00eb jet\u00eb maksimumi 254 karaktere.',
+      contact_error_area: 'Ju lutem zgjidhni nj\u00eb opsion t\u00eb vlefsh\u00ebm nga lista.',
       contact_error_message: 'Ju lutem p\u00ebrshkruani gabimin p\u00ebrpara se ta d\u00ebrgoni.',
+      contact_error_message_long: 'Mesazhi \u00ebsht\u00eb shum\u00eb i gjat\u00eb (maksimumi 2,000 karaktere).',
       priv_title: 'Privat\u00ebsia & Politika',
       priv_subtitle:
         'QUIZZARD by D.L ju lejon t\u00eb studioni menj\u00ebher\u00eb pa llogari, nd\u00ebrsa skedar\u00ebt CSV dhe rezultatet e ruajtura mbeten private n\u00eb llogarin\u00eb tuaj.',
@@ -843,6 +855,9 @@
       acc_csv_saved_success: 'Skedari CSV u ruajt n\u00eb bibliotek\u00ebn e llogaris\u00eb suaj.',
       acc_save_error: 'Skedari CSV nuk mund t\u00eb ruhej.',
       acc_rename_label: 'Titulli i CSV-s\u00eb',
+      acc_rename_empty: 'Ju lutem shkruani nj\u00eb titull t\u00eb vlefsh\u00ebm p\u00ebr CSV-n\u00eb.',
+      acc_rename_long: 'Titulli i CSV-s\u00eb duhet t\u00eb jet\u00eb maksimumi 140 karaktere.',
+      acc_rename_invalid: 'Titulli i CSV-s\u00eb p\u00ebrmban karaktere kontrolli t\u00eb pavlefshme.',
       acc_save: 'Ruaj',
       acc_best_short: 'M\u00eb i miri: {pct}%',
       acc_attempts_short: '{count} prova \u00b7 E fundit {last}%',
@@ -866,6 +881,8 @@
       login_privacy_note: 'Skedar\u00ebt tuaj CSV mbeten privat\u00eb p\u00ebr llogarin\u00eb tuaj.',
       login_close_aria: 'Mbyll dritaren e hyrjes',
       login_popup_blocked: 'Dritarja pop-up u bllokua nga shfletuesi. Lejoni pop-up dhe provoni s\u00ebrish.',
+      login_rate_limited:
+        'Shum\u00eb tentativa hyrjeje (maksimumi 5 n\u00eb 15 minuta). Ju lutem prisni {time} p\u00ebrpara se t\u00eb provoni s\u00ebrish.',
 
       // Owner Console (accessed via shortcut only)
       adm_kicker: 'Konsola e Pronarit',
@@ -877,6 +894,7 @@
       adm_signin_btn: 'Hyr si Pronar',
       adm_denied_title: 'Qasje e Kufizuar',
       adm_denied_desc: 'Llogaria e ky\u00e7ur ({email}) nuk ka privilegje pronari p\u00ebr k\u00ebt\u00eb konsol\u00eb.',
+      adm_owners_unconfigured: 'Qasja e pronarit nuk \u00ebsht\u00eb konfiguruar ende n\u00eb server. Shtoni OWNER_EMAILS te Settings > Secrets dhe ringarkoni.',
       adm_switch_account: 'Nd\u00ebrro Llogarin\u00eb Google',
       adm_return_home: 'Kthehu n\u00eb Ballin\u00eb',
       adm_refresh: 'Rifresko T\u00eb Dh\u00ebnat',
