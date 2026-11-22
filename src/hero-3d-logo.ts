@@ -1,11 +1,10 @@
 /**
  * src/hero-3d-logo.ts
- * Interactive 3D sculptural Quizzard Q-Hat emblem mounted in the center of the
- * homepage hero section between the copy and floating study cards.
- * Supports 360-degree pointer drag with inertial momentum, magnetic hover tilt,
- * click/tap wizard-hat tip + 360 pop spin + sparkle burst, keyboard interaction,
- * theme-aware studio lighting, software-WebGL pacing, and automatic pause when
- * off-screen or unfocused.
+ * Interactive 3D sculptural Quizzard Q-Hat emblem mounted in the homepage hero.
+ * Supports front-locked 3D pointer tilt with rubber-band spring return,
+ * magnetic cursor look-at, click/tap elastic bounce + wizard-hat tip + sparkle
+ * burst, keyboard interaction, theme-aware studio lighting, software-WebGL
+ * pacing, and automatic pause when off-screen or unfocused.
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -842,13 +841,19 @@ function initHero3DLogo(): void {
   let isHovered = false;
   let hasInteracted = false;
 
-  // Rotational physics
-  const REST_ROT_X = 0.08;
-  const REST_ROT_Y = -0.18;
+  // Front-facing rotational physics (strictly constrained so the emblem never turns around)
+  const REST_ROT_X = 0.06;
+  const REST_ROT_Y = -0.14;
+  const MAX_PITCH = 0.42; // ~24 deg up/down
+  const MAX_YAW = 0.56;   // ~32 deg left/right
   let rotX = REST_ROT_X;
   let rotY = REST_ROT_Y;
+  let rotZ = 0;
   let velX = 0;
   let velY = 0;
+  let velZ = 0;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
   let targetHoverX = 0;
   let targetHoverY = 0;
   let hoverX = 0;
@@ -860,6 +865,7 @@ function initHero3DLogo(): void {
   let hatTipCurrent = 0;
   let hatTipVel = 0;
   let burstEnergy = 0;
+  let popParity = 1;
   let elapsed = 0;
 
   // Pause & lifecycle tracking (saves CPU/GPU when off-screen or unfocused)
@@ -870,6 +876,11 @@ function initHero3DLogo(): void {
   let frameId = 0;
   let lastTimeMs = 0;
 
+  function softClamp(value: number, limit: number): number {
+    // Smooth tanh rubber-band curve so dragging feels tactile and never flips past limit
+    return Math.tanh(value / limit) * limit;
+  }
+
   function markInteracted(): void {
     if (!hasInteracted) {
       hasInteracted = true;
@@ -877,18 +888,22 @@ function initHero3DLogo(): void {
     }
   }
 
-  function triggerWizardPop(spinDir = 1): void {
+  function triggerWizardPop(dir?: number): void {
     markInteracted();
-    // Celebratory 360-degree spin impulse + elastic scale pop + hat nod
-    velY += spinDir * 11.2;
-    velX -= 1.8;
-    scaleVel += 4.2;
-    hatTipVel += 6.4;
+    const tiltDir = dir ?? popParity;
+    popParity *= -1;
+
+    // Front-facing celebratory bounce, playful wobble, wizard-hat tip & sparkle burst (no turnaround)
+    velY += tiltDir * 3.4;
+    velX -= 2.2;
+    velZ += tiltDir * 2.1;
+    scaleVel += 5.2;
+    hatTipVel += 7.8;
     burstEnergy = 1.0;
 
     for (let i = 0; i < SPARKLE_COUNT; i++) {
       const sp = sparkles[i];
-      sp.burstVel.copy(sp.burstDir).multiplyScalar(2.4 + (i % 3) * 0.9);
+      sp.burstVel.copy(sp.burstDir).multiplyScalar(2.6 + (i % 3) * 0.95);
     }
   }
 
@@ -900,8 +915,8 @@ function initHero3DLogo(): void {
     const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
 
     // Gentle magnetic tilt when pointer moves across the stage
-    targetHoverY = THREE.MathUtils.clamp(nx, -1, 1) * 0.34;
-    targetHoverX = THREE.MathUtils.clamp(-ny, -1, 1) * 0.24;
+    targetHoverY = THREE.MathUtils.clamp(nx, -1, 1) * 0.30;
+    targetHoverX = THREE.MathUtils.clamp(-ny, -1, 1) * 0.22;
 
     pointerNdc.set(nx, ny);
     raycaster.setFromCamera(pointerNdc, camera);
@@ -921,9 +936,12 @@ function initHero3DLogo(): void {
     dragStartY = event.clientY;
     lastPointerX = event.clientX;
     lastPointerY = event.clientY;
+    dragOffsetX = rotX - REST_ROT_X;
+    dragOffsetY = rotY - REST_ROT_Y;
     totalDragDist = 0;
     velX = 0;
     velY = 0;
+    velZ = 0;
     stage.classList.add('is-dragging');
     markInteracted();
     try {
@@ -941,13 +959,17 @@ function initHero3DLogo(): void {
       lastPointerY = event.clientY;
       totalDragDist += Math.hypot(dx, dy);
 
-      const sensitivity = 0.0115;
-      rotY += dx * sensitivity;
-      rotX = THREE.MathUtils.clamp(rotX + dy * sensitivity, -1.15, 1.15);
+      const sensitivity = 0.0085;
+      dragOffsetY = THREE.MathUtils.clamp(dragOffsetY + dx * sensitivity, -MAX_YAW * 1.9, MAX_YAW * 1.9);
+      dragOffsetX = THREE.MathUtils.clamp(dragOffsetX + dy * sensitivity, -MAX_PITCH * 1.9, MAX_PITCH * 1.9);
 
-      // Capture flick momentum for inertial coast on release
-      velY = THREE.MathUtils.clamp(dx * 0.42, -16, 16);
-      velX = THREE.MathUtils.clamp(dy * 0.34, -10, 10);
+      rotY = REST_ROT_Y + softClamp(dragOffsetY, MAX_YAW);
+      rotX = REST_ROT_X + softClamp(dragOffsetX, MAX_PITCH);
+      rotZ = THREE.MathUtils.clamp(-dragOffsetY * 0.08, -0.1, 0.1);
+
+      // Modest front-facing spring release velocity (cannot flip around)
+      velY = THREE.MathUtils.clamp(dx * 0.14, -3.2, 3.2);
+      velX = THREE.MathUtils.clamp(dy * 0.12, -2.4, 2.4);
       return;
     }
 
@@ -972,7 +994,10 @@ function initHero3DLogo(): void {
 
     const distFromStart = Math.hypot(event.clientX - dragStartX, event.clientY - dragStartY);
     if (totalDragDist < 8 && distFromStart < 8) {
-      triggerWizardPop(1);
+      triggerWizardPop();
+    } else {
+      // Small tactile hat nod when releasing a drag tilt
+      hatTipVel += 2.6;
     }
   }
 
@@ -989,34 +1014,30 @@ function initHero3DLogo(): void {
   });
 
   stage.addEventListener('dblclick', () => {
-    // Double-click smoothly centers orientation with a gentle pop
-    velX = 0;
-    velY = 0;
-    rotX = REST_ROT_X;
-    rotY = REST_ROT_Y;
-    triggerWizardPop(-1);
+    // Double-click fires an extra-lively front-facing pop & sparkle burst
+    triggerWizardPop();
   });
 
   stage.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      triggerWizardPop(1);
+      triggerWizardPop();
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
       markInteracted();
-      velY += 5.5;
+      velY += 3.0;
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       markInteracted();
-      velY -= 5.5;
+      velY -= 3.0;
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       markInteracted();
-      velX -= 3.2;
+      velX -= 2.2;
     } else if (event.key === 'ArrowDown') {
       event.preventDefault();
       markInteracted();
-      velX += 3.2;
+      velX += 2.2;
     }
   });
 
@@ -1097,26 +1118,18 @@ function initHero3DLogo(): void {
   function stepScene(dt: number): void {
     elapsed += dt;
 
-    // 1. Inertial velocity damping & gentle return toward showcase pose when idle
+    // 1. Elastic spring return toward front-facing showcase pose (strictly clamped, never turns around)
     if (!isDragging) {
-      rotY += velY * dt;
-      rotX += velX * dt;
+      const springK = 52;
+      const springDamp = 9.2;
 
-      const dragDamp = Math.exp(-3.4 * dt);
-      velY *= dragDamp;
-      velX *= dragDamp;
+      velY += ((REST_ROT_Y - rotY) * springK - velY * springDamp) * dt;
+      velX += ((REST_ROT_X - rotX) * springK - velX * springDamp) * dt;
+      velZ += ((0 - rotZ) * 64 - velZ * 10.5) * dt;
 
-      // Once spin momentum settles, gently guide back toward charismatic hero angle
-      if (Math.abs(velY) < 0.25 && Math.abs(velX) < 0.25) {
-        // Wrap rotY to nearest full turn around REST_ROT_Y so it takes the shortest path
-        const twoPi = Math.PI * 2;
-        const deltaY = ((((rotY - REST_ROT_Y) % twoPi) + twoPi + Math.PI) % twoPi) - Math.PI;
-        rotY = REST_ROT_Y + deltaY;
-        rotY = THREE.MathUtils.damp(rotY, REST_ROT_Y, 1.35, dt);
-        rotX = THREE.MathUtils.damp(rotX, REST_ROT_X, 1.8, dt);
-      } else {
-        rotX = THREE.MathUtils.clamp(rotX, -1.25, 1.25);
-      }
+      rotY = THREE.MathUtils.clamp(rotY + velY * dt, REST_ROT_Y - MAX_YAW, REST_ROT_Y + MAX_YAW);
+      rotX = THREE.MathUtils.clamp(rotX + velX * dt, REST_ROT_X - MAX_PITCH, REST_ROT_X + MAX_PITCH);
+      rotZ = THREE.MathUtils.clamp(rotZ + velZ * dt, -0.18, 0.18);
     }
 
     // 2. Smooth magnetic hover look-at
@@ -1135,13 +1148,18 @@ function initHero3DLogo(): void {
     hatTipVel += hatForce * dt;
     hatTipCurrent += hatTipVel * dt;
 
-    // Subtle organic idle levitation & breathing sway
+    // Subtle organic idle levitation & front-facing breathing sway
     const floatY = Math.sin(elapsed * 1.85) * 0.11;
     const swayZ = Math.sin(elapsed * 1.15) * 0.032;
-    const swayY = Math.sin(elapsed * 0.85) * 0.14;
+    const swayY = Math.sin(elapsed * 0.85) * 0.11;
+
+    // Final hard clamp on combined rotation so hover + drag + sway can never expose the back
+    const finalRotX = THREE.MathUtils.clamp(rotX + hoverX, -0.52, 0.56);
+    const finalRotY = THREE.MathUtils.clamp(rotY + hoverY + (isDragging ? 0 : swayY), -0.68, 0.52);
+    const finalRotZ = rotZ + swayZ;
 
     pivotGroup.position.set(0, floatY, 0);
-    pivotGroup.rotation.set(rotX + hoverX, rotY + hoverY + (isDragging ? 0 : swayY), swayZ);
+    pivotGroup.rotation.set(finalRotX, finalRotY, finalRotZ);
     pivotGroup.scale.setScalar(scaleCurrent);
 
     // Expressive wizard hat micro-motion (nods on hover/click)
