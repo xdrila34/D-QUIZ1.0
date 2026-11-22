@@ -459,12 +459,8 @@
       return;
     }
 
-    var reducedMotion = Boolean(
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-
     function bindTilt(slotSelector, targetEl) {
-      if (!targetEl || reducedMotion) {
+      if (!targetEl) {
         return;
       }
       var slot = targetEl.closest(slotSelector);

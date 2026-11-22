@@ -2,7 +2,7 @@
  * js/splash.js
  * Responsibility: Displays a theme-aware animated brand splash screen when
  * the website starts or refreshes, with zero flash of unstyled content,
- * instant click/keyboard skip, prefers-reduced-motion support, and smart
+ * instant click/keyboard skip, and smart
  * internal-link detection so navigating between pages stays instantaneous.
  * Dependencies: Loaded synchronously in <head> right after js/theme.js.
  */
@@ -12,7 +12,6 @@
   var INTERNAL_NAV_KEY = 'quizzard_internal_nav_ts';
   var INTERNAL_NAV_WINDOW_MS = 5000;
   var HOLD_DURATION_MS = 2950;
-  var REDUCED_DURATION_MS = 820;
   var EXIT_DURATION_MS = 520;
   var IMAGE_WAIT_CAP_MS = 320;
   var PLAY_FAILSAFE_MS = 4600;
@@ -87,16 +86,6 @@
     try {
       var search = (global.location && global.location.search) || '';
       return /(?:^\?|&)splash=1(?:&|$)/.test(search);
-    } catch (err) {
-      return false;
-    }
-  }
-
-  function prefersReducedMotion() {
-    try {
-      return Boolean(
-        global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches
-      );
     } catch (err) {
       return false;
     }
@@ -373,9 +362,8 @@
       activeCleanup(true);
     }
 
-    var reduced = prefersReducedMotion();
-    var holdMs = reduced ? REDUCED_DURATION_MS : HOLD_DURATION_MS;
-    var exitMs = reduced ? 240 : EXIT_DURATION_MS;
+    var holdMs = HOLD_DURATION_MS;
+    var exitMs = EXIT_DURATION_MS;
     var dismissed = false;
     var started = false;
     var holdTimer = null;

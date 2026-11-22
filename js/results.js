@@ -96,21 +96,12 @@
     confettiCanvasEl = null;
   }
 
-  function prefersReducedMotion() {
-    return Boolean(
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-  }
-
   /**
    * Launches a subtle, brand-matched confetti burst on high quiz scores.
    * Automatically cleans up its canvas overlay once all particles settle.
    */
   function launchCelebrationConfetti(percentage) {
     stopCelebrationConfetti();
-    if (prefersReducedMotion()) {
-      return;
-    }
 
     var canvas = document.createElement('canvas');
     canvas.className = 'results-confetti-canvas';

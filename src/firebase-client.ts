@@ -21,6 +21,7 @@ import {
   writeBatch,
   query,
   where,
+  limit,
   onSnapshot,
   serverTimestamp,
   type DocumentReference,
@@ -725,12 +726,19 @@ function formatRateLimitWait(seconds: number): string {
   return `${mins} min`;
 }
 
+let staticHostingNoAuthApi = false;
+
 async function verifyLoginAttemptGate(context: 'user' | 'admin' = 'user'): Promise<void> {
   if (context !== 'user' && context !== 'admin') {
     throw new Error('Invalid login context.');
   }
+  if (staticHostingNoAuthApi) {
+    return;
+  }
   const endpoint = context === 'admin' ? '/api/auth/admin-login' : '/api/auth/login';
   let res: Response;
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timeoutId = controller ? window.setTimeout(() => controller.abort(), 1500) : null;
   try {
     res = await fetch(endpoint, {
       method: 'POST',
@@ -741,15 +749,21 @@ async function verifyLoginAttemptGate(context: 'user' | 'admin' = 'user'): Promi
         provider: 'google',
         context,
       }),
+      signal: controller ? controller.signal : undefined,
     });
   } catch {
-    // If offline/network failed, let Firebase Auth surface its standard network error
+    // If offline/network failed or timed out, let Firebase Auth handle sign-in directly
     return;
+  } finally {
+    if (timeoutId !== null) {
+      window.clearTimeout(timeoutId);
+    }
   }
 
   let data: { error?: string; retryAfterSeconds?: number } = {};
-  const contentType = res.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  const isJson = contentType.includes('application/json');
+  if (isJson) {
     try {
       data = (await res.json()) as { error?: string; retryAfterSeconds?: number };
     } catch {
@@ -771,6 +785,13 @@ async function verifyLoginAttemptGate(context: 'user' | 'admin' = 'user'): Promi
       'Too many login attempts (max 5 per 15 minutes). Please wait {time} before trying again.'
     );
     throw new Error(template.replace(/\{time\}/g, waitLabel));
+  }
+
+  // On static hosting (e.g., Cloudflare Workers Assets), /api/auth/* is not mounted
+  // and returns 404/405/501 or an HTML fallback. Proceed directly to Firebase Auth.
+  if (res.status === 404 || res.status === 405 || res.status === 501 || !isJson) {
+    staticHostingNoAuthApi = true;
+    return;
   }
 
   if (!res.ok) {
@@ -1308,32 +1329,59 @@ export async function checkAdminAccess(): Promise<AdminAccessResult> {
   let ownerEmails: string[] = [];
 
   if (emailVerified) {
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/auth/admin-check', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          isOwner?: unknown;
-          ownersConfigured?: unknown;
-          ownerEmails?: unknown;
-        };
-        ownerFlag = Boolean(data?.isOwner);
-        ownersConfigured = Boolean(data?.ownersConfigured);
-        if (ownerFlag && Array.isArray(data?.ownerEmails)) {
-          ownerEmails = data.ownerEmails
-            .filter((entry): entry is string => typeof entry === 'string' && entry.includes('@'))
-            .map((entry) => entry.trim().toLowerCase());
+    let shouldCheckFirestoreOwner = staticHostingNoAuthApi;
+
+    if (!staticHostingNoAuthApi) {
+      try {
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/auth/admin-check', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+        });
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        const isJson = contentType.includes('application/json');
+        if (res.status === 404 || res.status === 405 || res.status === 501 || !isJson) {
+          staticHostingNoAuthApi = true;
+          shouldCheckFirestoreOwner = true;
+        } else if (res.ok) {
+          const data = (await res.json()) as {
+            isOwner?: unknown;
+            ownersConfigured?: unknown;
+            ownerEmails?: unknown;
+          };
+          ownerFlag = Boolean(data?.isOwner);
+          ownersConfigured = Boolean(data?.ownersConfigured);
+          if (ownerFlag && Array.isArray(data?.ownerEmails)) {
+            ownerEmails = data.ownerEmails
+              .filter((entry): entry is string => typeof entry === 'string' && entry.includes('@'))
+              .map((entry) => entry.trim().toLowerCase());
+          }
+          if (!ownerFlag && !ownersConfigured) {
+            shouldCheckFirestoreOwner = true;
+          }
+        } else {
+          shouldCheckFirestoreOwner = true;
         }
+      } catch {
+        shouldCheckFirestoreOwner = true;
       }
-    } catch {
-      ownerFlag = false;
-      ownersConfigured = false;
-      ownerEmails = [];
+    }
+
+    if (shouldCheckFirestoreOwner) {
+      // Authoritative server-side fallback enforced by Firestore Security Rules:
+      // only verified bootstrap owners (isBootstrapOwner()) can list /admins.
+      try {
+        await getDocs(query(collection(db, 'admins'), limit(1)));
+        ownerFlag = true;
+        ownersConfigured = true;
+        ownerEmails = email ? [email] : [];
+      } catch {
+        ownerFlag = false;
+        ownersConfigured = true;
+        ownerEmails = [];
+      }
     }
   }
 

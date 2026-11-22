@@ -2,8 +2,8 @@
  * js/hero-field.js
  * Responsibility: Interactive HTML5 <canvas> ?/! glyph field scoped strictly to
  * <section class="home-hero"> on index.html. Adapts to Light/Dark theme via
- * body background luminance, supports mouse & passive touch trails, respects
- * prefers-reduced-motion, and runs with zero external dependencies.
+ * body background luminance, supports mouse & passive touch trails, pauses when
+ * inactive/off-screen to save resources, and runs with zero external dependencies.
  */
 (function () {
   'use strict';
@@ -18,7 +18,6 @@
     // Autonomous idle motion (matches compact hover radius)
     autoRadius: 80,
     autoSpeed: 0.65,
-    autoReducedMotionSpeedScale: 0.55,
     autoReturnRate: 0.9,
     autoWeight: 0.95,
     autoRepelScale: 0.9,
@@ -159,11 +158,6 @@
     var isPageVisible = document.visibilityState !== 'hidden';
     var isWindowFocused = true;
     var isHeroInView = true;
-
-    var reducedMotionQuery = window.matchMedia
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
-    var prefersReducedMotion = reducedMotionQuery ? reducedMotionQuery.matches : false;
 
     var pointer = {
       active: false,
@@ -335,8 +329,7 @@
 
     function stepAutonomous(dt) {
       if (dt > 0) {
-        var speedScale = prefersReducedMotion ? CONFIG.autoReducedMotionSpeedScale : 1;
-        auto.time += dt * CONFIG.autoSpeed * speedScale;
+        auto.time += dt * CONFIG.autoSpeed;
         if (auto.blend > 0) {
           auto.blend *= Math.exp(-dt * CONFIG.autoReturnRate);
           if (auto.blend < 0.001) {
@@ -462,7 +455,7 @@
             var falloff = Math.pow(clamp(1 - dist / srcRadius, 0, 1), 1.45) * src.weight;
             if (falloff > targetIntensity) {
               targetIntensity = falloff;
-              if (!prefersReducedMotion && dist > 0.5) {
+              if (dist > 0.5) {
                 var push = CONFIG.repelStrength * src.repelScale * falloff;
                 targetDx = (diffX / dist) * push;
                 targetDy = (diffY / dist) * push;
@@ -493,7 +486,7 @@
 
         var intensity = cell.intensity;
         var glyph = intensity >= CONFIG.swapThreshold ? CONFIG.activeChar : CONFIG.restChar;
-        var scale = prefersReducedMotion ? 1 : 1 + (CONFIG.maxScale - 1) * intensity;
+        var scale = 1 + (CONFIG.maxScale - 1) * intensity;
 
         ctx.save();
         ctx.translate(cell.x + cell.dx, cell.y + cell.dy);
@@ -701,13 +694,6 @@
         if (event.target === document.body && event.propertyName === 'background-color') {
           refreshThemeAndDraw();
         }
-      });
-    }
-
-    if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
-      reducedMotionQuery.addEventListener('change', function (event) {
-        prefersReducedMotion = event.matches;
-        scheduleFrame();
       });
     }
 
