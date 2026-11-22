@@ -2719,15 +2719,15 @@ body[data-page="tutorial"] .main-container {
   margin-left: calc(50% - 50vw);
   min-height: calc(100vh - 72px);
   min-height: calc(100dvh - 72px);
-  padding: 2rem max(1.5rem, calc((100vw - 1032px) / 2)) 2.25rem;
+  padding: 2rem max(1.5rem, calc((100vw - 1160px) / 2)) 2.5rem;
   border-top: none;
   border-bottom: 2px solid var(--divider-color);
   box-shadow: var(--divider-glow-band);
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 1.05fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.88fr);
   align-items: center;
   align-content: center;
-  gap: 2.5rem;
+  gap: clamp(2rem, 4.5vw, 4rem);
 }
 
 .hero-field-canvas {
@@ -2749,49 +2749,173 @@ body[data-page="tutorial"] .main-container {
   min-width: 0;
 }
 
-.home-hero-visual {
+/* Interactive 3D Quizzard Emblem (Primary Hero Right-Column Focal Anchor) */
+.home-hero-centerpiece {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  width: 100%;
   display: flex;
-  justify-content: flex-end;
   align-items: center;
+  justify-content: center;
+  min-width: 0;
 }
 
-/* Floating Transparent-Background Hero Preview Cards */
+.hero-3d-stage {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1 / 1.02;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  border-radius: 24px;
+}
+
+.hero-3d-stage:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-primary), 0 0 24px rgba(184, 140, 199, 0.35);
+}
+
+.hero-3d-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.hero-3d-aura {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(138, 92, 184, 0.28) 0%,
+    rgba(245, 158, 11, 0.12) 44%,
+    transparent 74%
+  );
+  filter: blur(22px);
+  pointer-events: none;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+  opacity: 0.85;
+  z-index: 0;
+}
+
+[data-theme="light"] .hero-3d-aura {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(114, 77, 126, 0.22) 0%,
+    rgba(217, 119, 6, 0.14) 46%,
+    transparent 74%
+  );
+}
+
+.hero-3d-stage.is-hovering .hero-3d-aura,
+.hero-3d-stage.is-dragging .hero-3d-aura {
+  transform: scale(1.12);
+  opacity: 1;
+}
+
+.hero-3d-mount {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-3d-fallback-img {
+  width: min(76%, 220px);
+  height: auto;
+  border-radius: 24%;
+  filter: drop-shadow(0 20px 30px rgba(10, 8, 20, 0.45));
+  pointer-events: none;
+}
+
+.hero-3d-hint {
+  position: absolute;
+  bottom: 0.15rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: var(--text-muted);
+  opacity: 0.82;
+  pointer-events: none;
+  transition: opacity 380ms ease, transform 380ms ease;
+}
+
+.hero-3d-stage.is-hovering .hero-3d-hint {
+  opacity: 1;
+  color: var(--text-secondary);
+}
+
+.hero-3d-stage.has-interacted .hero-3d-hint {
+  opacity: 0;
+  transform: translate(-50%, 4px);
+}
+
+/* Dedicated Interactive Preview Section (Quiz & 3D Flashcards) */
+.home-preview-section {
+  padding: 0.75rem 0 0.5rem;
+}
+
+.home-preview-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(1.25rem, 2.5vw, 2rem) 0.25rem;
+}
+
+/* Floating Transparent-Background Interactive Preview Cards */
 .home-hero-cards-stage {
   position: relative;
   width: 100%;
-  max-width: 470px;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 0.75rem 0.5rem;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  padding: 0.25rem;
   background: transparent;
 }
 
 .hero-demo-slot {
   position: relative;
   perspective: 1100px;
+  min-width: 0;
 }
 
 .hero-demo-slot-quiz {
-  align-self: flex-end;
-  width: min(100%, 416px);
+  width: 100%;
   z-index: 2;
   animation: heroCardFloatA 6.4s ease-in-out infinite;
 }
 
 .hero-demo-slot-fc {
-  align-self: flex-start;
-  width: min(86%, 326px);
-  margin-top: -0.25rem;
+  width: 100%;
   z-index: 3;
   animation: heroCardFloatB 7.2s ease-in-out infinite;
 }
 
 .hero-demo-slot:hover,
 .hero-demo-slot:focus-within,
-.home-hero.is-hero-paused .hero-demo-slot {
+.home-hero.is-hero-paused .hero-demo-slot,
+.home-preview-section.is-preview-paused .hero-demo-slot {
   animation-play-state: paused;
 }
 
@@ -2836,8 +2960,8 @@ body[data-page="tutorial"] .main-container {
 }
 
 .hero-demo-quiz {
-  padding: 1.45rem 1.55rem 1.55rem;
-  transform: rotate(2.2deg) translate3d(0, 0, 0);
+  padding: 1.35rem 1.5rem 1.45rem;
+  transform: rotate(-1.2deg) translate3d(0, 0, 0);
 }
 
 .hero-demo-slot-quiz:hover .hero-demo-quiz {
@@ -2845,7 +2969,7 @@ body[data-page="tutorial"] .main-container {
     perspective(1000px)
     rotateX(var(--tilt-x, 0deg))
     rotateY(var(--tilt-y, 0deg))
-    rotate(0.4deg)
+    rotate(-0.2deg)
     translate3d(0, -10px, 0)
     scale(1.022);
   border-color: rgba(245, 158, 11, 0.52);
@@ -2946,7 +3070,7 @@ body[data-page="tutorial"] .main-container {
   text-align: left;
   cursor: pointer;
   perspective: 1100px;
-  transform: rotate(-3.6deg) translate3d(0, 0, 0);
+  transform: rotate(1.4deg) translate3d(0, 0, 0);
   transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
@@ -2956,9 +3080,9 @@ body[data-page="tutorial"] .main-container {
     perspective(1000px)
     rotateX(var(--tilt-x, 0deg))
     rotateY(var(--tilt-y, 0deg))
-    rotate(-0.8deg)
+    rotate(0.2deg)
     translate3d(0, -10px, 0)
-    scale(1.03);
+    scale(1.025);
 }
 
 .hero-demo-fc-inner {
@@ -2978,8 +3102,8 @@ body[data-page="tutorial"] .main-container {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 156px;
-  padding: 1.4rem 1.55rem;
+  min-height: 204px;
+  padding: 1.55rem 1.65rem;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: linear-gradient(145deg, #221a2f 0%, #161420 100%);
@@ -3006,9 +3130,9 @@ body[data-page="tutorial"] .main-container {
 
 .hero-demo-fc-term {
   display: block;
-  margin: 0.1rem 0 0.55rem;
+  margin: 0.15rem 0 0.65rem;
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: clamp(1.45rem, 2.2vw, 1.8rem);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -3098,7 +3222,7 @@ body[data-page="tutorial"] .main-container {
 .home-hero-title {
   margin: 0 0 0.875rem;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  font-size: clamp(1.75rem, 2.85vw, 2.55rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.12;
@@ -3979,22 +4103,15 @@ select.form-control {
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
-@media (max-width: 900px) {
+@media (max-width: 920px) {
   .home-hero,
   .tutorial-hero-split {
     grid-template-columns: 1fr;
     gap: 1.5rem;
   }
 
-  .home-hero-visual {
-    order: -1;
-    justify-content: center;
-  }
-
-  .home-hero-cards-stage {
-    max-width: 440px;
-    margin: 0 auto;
-    gap: 1.125rem;
+  .hero-3d-stage {
+    width: min(100%, 310px);
   }
 
   .home-brand-card {
@@ -4049,7 +4166,7 @@ select.form-control {
     min-height: calc(100vh - 112px);
     min-height: calc(100dvh - 112px);
     padding: 1.25rem 1rem 1.75rem;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .tutorial-hero-split {
@@ -4058,19 +4175,12 @@ select.form-control {
 
   .home-hero-cards-stage {
     max-width: 100%;
+    gap: 0.9rem;
     padding: 0.25rem 0.125rem;
   }
 
-  .hero-demo-slot-quiz {
-    width: 100%;
-  }
-
-  .hero-demo-slot-fc {
-    width: min(92%, 310px);
-  }
-
   .hero-demo-quiz {
-    padding: 1.2rem 1.25rem 1.3rem;
+    padding: 1.15rem 1.2rem 1.25rem;
   }
 
   .hero-demo-question {
@@ -4079,11 +4189,11 @@ select.form-control {
 
   .hero-demo-fc-face {
     min-height: 136px;
-    padding: 1.2rem 1.25rem;
+    padding: 1.15rem 1.2rem;
   }
 
   .hero-demo-fc-term {
-    font-size: 1.375rem;
+    font-size: 1.325rem;
   }
 
   .home-brand-card {
@@ -4135,6 +4245,27 @@ select.form-control {
   .prompt-textarea-wrap,
   .prompt-side-actions {
     width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-3d-stage {
+    width: min(100%, 245px);
+  }
+
+  .home-hero-cards-stage {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+    gap: 1.1rem;
+  }
+
+  .hero-demo-quiz,
+  .hero-demo-fc-trigger {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+
+  .hero-demo-fc-face {
+    min-height: 156px;
   }
 }
 

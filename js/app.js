@@ -506,6 +506,41 @@
         fcCard.setAttribute('aria-pressed', nextFlipped ? 'true' : 'false');
       });
     }
+
+    var previewSection = app.UI.byId('home-preview-section');
+    if (previewSection) {
+      var previewVisible = true;
+      var windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+
+      function syncPreviewAnimationState() {
+        var shouldPause = document.hidden || !windowFocused || !previewVisible;
+        previewSection.classList.toggle('is-preview-paused', shouldPause);
+      }
+
+      if (typeof IntersectionObserver !== 'undefined') {
+        var previewObserver = new IntersectionObserver(
+          function (entries) {
+            for (var k = 0; k < entries.length; k++) {
+              previewVisible = entries[k].isIntersecting;
+            }
+            syncPreviewAnimationState();
+          },
+          { threshold: 0.02 }
+        );
+        previewObserver.observe(previewSection);
+      }
+
+      document.addEventListener('visibilitychange', syncPreviewAnimationState);
+      window.addEventListener('blur', function () {
+        windowFocused = false;
+        syncPreviewAnimationState();
+      });
+      window.addEventListener('focus', function () {
+        windowFocused = true;
+        syncPreviewAnimationState();
+      });
+      syncPreviewAnimationState();
+    }
   }
 
   var syncContactCooldownUI = null;

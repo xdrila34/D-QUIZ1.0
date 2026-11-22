@@ -47,6 +47,9 @@
       home_start_quiz: 'Start a Quiz',
       home_study_fc: 'Study Flashcards',
       home_how_to_use: 'How to use (Tutorial)',
+      home_preview_title: 'Try both study modes live',
+      home_preview_desc:
+        'Select an answer on the sample quiz or tap the 3D flashcard to flip it\u2014no file upload required.',
       home_modes_title: 'Two ways to study from one CSV workflow',
       home_modes_desc:
         'Every file is parsed and validated directly in your browser with support for up to 50 items, UTF-8 characters, and instant feedback.',
@@ -505,6 +508,9 @@
       home_start_quiz: 'Fillo Kuizin',
       home_study_fc: 'Studio Kartelat',
       home_how_to_use: 'Si p\u00ebrdoret (Udh\u00ebzuesi)',
+      home_preview_title: 'Provo t\u00eb dy m\u00ebnyrat e studimit live',
+      home_preview_desc:
+        'Zgjidh nj\u00eb p\u00ebrgjigje n\u00eb kuizin shembull ose prek kartel\u00ebn 3D p\u00ebr ta rrotulluar\u2014pa ngarkuar asnj\u00eb skedar.',
       home_modes_title: 'Dy m\u00ebnyra studimi nga i nj\u00ebjti skedar CSV',
       home_modes_desc:
         ' \u00c7do skedar analizohet dhe validohet direkt n\u00eb shfletues, me mb\u00ebshtetje deri n\u00eb 50 pyetje/kartela, karaktere UTF-8 (p\u00ebrfshir\u00eb \u00eb dhe \u00e7) dhe reagim t\u00eb menj\u00ebhersh\u00ebm.',

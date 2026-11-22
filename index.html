@@ -175,9 +175,45 @@
           </div>
         </div>
 
-        <div class="home-hero-visual">
+        <div class="home-hero-centerpiece">
+          <div
+            id="hero-3d-stage"
+            class="hero-3d-stage"
+            role="button"
+            tabindex="0"
+            aria-label="Interactive 3D Quizzard emblem. Drag to rotate or press Enter to spin."
+          >
+            <div class="hero-3d-aura" aria-hidden="true"></div>
+            <div id="hero-3d-mount" class="hero-3d-mount">
+              <img
+                src="assets/aistudio/quizzard_icon_ef4b3154.png"
+                data-file-fallback="public/assets/aistudio/quizzard_icon_ef4b3154.png"
+                alt="QUIZZARD emblem"
+                class="hero-3d-fallback-img"
+                width="280"
+                height="280"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+            <span class="hero-3d-hint" aria-hidden="true">Drag to spin &middot; Tap to pop</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           INTERACTIVE PREVIEW SECTION: QUIZ & 3D FLASHCARDS
+           ========================================================= -->
+      <section id="home-preview-section" class="home-section home-preview-section" aria-labelledby="preview-heading">
+        <div class="home-section-header">
+          <h2 id="preview-heading" class="home-section-title" data-i18n="home_preview_title">Try both study modes live</h2>
+          <p class="home-section-desc" data-i18n="home_preview_desc">
+            Select an answer on the sample quiz or tap the 3D flashcard to flip it&mdash;no file upload required.
+          </p>
+        </div>
+
+        <div class="home-preview-stage">
           <div class="home-hero-cards-stage">
-            <!-- Card 1: Multiple-Choice Quiz Preview -->
+            <!-- Preview 1 (Left): Multiple-Choice Quiz -->
             <div class="hero-demo-slot hero-demo-slot-quiz">
               <div id="hero-demo-quiz-card" class="hero-demo-card hero-demo-quiz" aria-label="Multiple-choice quiz preview">
                 <span class="hero-demo-kicker">MULTIPLE-CHOICE QUIZ</span>
@@ -190,7 +226,7 @@
               </div>
             </div>
 
-            <!-- Card 2: 3D Flashcards Preview (interactive tap-to-flip) -->
+            <!-- Preview 2 (Right): 3D Flashcards (interactive tap-to-flip) -->
             <div class="hero-demo-slot hero-demo-slot-fc">
               <button
                 type="button"
@@ -611,6 +647,7 @@
   <script src="js/csv-vault.js"></script>
   <script src="js/app.js"></script>
   <script src="js/hero-field.js"></script>
+  <script type="module" src="/src/hero-3d-logo.ts"></script>
   <script type="module" src="/src/firebase-client.ts"></script>
 </body>
 </html>
