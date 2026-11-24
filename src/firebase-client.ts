@@ -167,6 +167,23 @@ export interface AdminDirectoryData {
   globalAvgScore: number;
 }
 
+export interface CsvLibraryRecord {
+  id: string;
+  title: string;
+  fileName: string;
+  description: string;
+  csvType: 'quiz' | 'flashcards';
+  itemCount: number;
+  fileSizeBytes: number;
+  csvContent: string;
+  isPublic: boolean;
+  uploadedByUid: string;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
 const app = initializeApp(firebaseConfig);
 export const db = (() => {
   try {
@@ -191,6 +208,7 @@ const LIMITS = {
   EMAIL_MAX: 254,
   TITLE_MAX: 140,
   FILENAME_MAX: 140,
+  DESCRIPTION_MAX: 300,
   CSV_CONTENT_MIN: 5,
   CSV_CONTENT_MAX: 250000,
   FILE_SIZE_MAX: 250000,
@@ -1735,6 +1753,363 @@ export async function revokeDelegatedAdmin(targetUid: string): Promise<void> {
   }
 }
 
+export interface DeleteUserResult {
+  deletedCsvs: number;
+  deletedAttempts: number;
+  revokedAdmin: boolean;
+}
+
+export async function deleteUserAsAdmin(targetUid: string): Promise<DeleteUserResult> {
+  const { user: actor, ownerEmails } = await requireVerifiedOwnerAuth();
+  const safeTargetUid = assertValidId(targetUid, 'User ID');
+
+  if (safeTargetUid === actor.uid) {
+    throw new Error('You cannot delete your own owner account.');
+  }
+
+  const ownerEmailSet = new Set(ownerEmails.map((entry) => entry.trim().toLowerCase()));
+  if (actor.email) {
+    ownerEmailSet.add(actor.email.trim().toLowerCase());
+  }
+
+  const userRef = doc(db, 'users', safeTargetUid);
+  const privRef = doc(db, 'users', safeTargetUid, 'private', 'info');
+  const adminRef = doc(db, 'admins', safeTargetUid);
+
+  const userPath = `users/${safeTargetUid}`;
+  const privPath = `users/${safeTargetUid}/private/info`;
+  const csvsPath = `users/${safeTargetUid}/savedCsvs`;
+  const attemptsPath = `users/${safeTargetUid}/quizAttempts`;
+  const adminPath = `admins/${safeTargetUid}`;
+
+  let privSnap;
+  try {
+    privSnap = await getDoc(privRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, privPath);
+  }
+
+  if (privSnap.exists()) {
+    const targetEmail =
+      typeof privSnap.data()?.email === 'string'
+        ? (privSnap.data().email as string).trim().toLowerCase()
+        : '';
+    if (targetEmail && ownerEmailSet.has(targetEmail)) {
+      throw new Error('Primary owner accounts cannot be deleted.');
+    }
+  }
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  let adminSnap;
+  try {
+    adminSnap = await getDoc(adminRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, adminPath);
+  }
+
+  let attemptsSnap;
+  try {
+    attemptsSnap = await getDocs(collection(db, 'users', safeTargetUid, 'quizAttempts'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, attemptsPath);
+  }
+
+  let csvsSnap;
+  try {
+    csvsSnap = await getDocs(collection(db, 'users', safeTargetUid, 'savedCsvs'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, csvsPath);
+  }
+
+  // Delete all subcollections, private info, and delegated admin record BEFORE deleting /users/{uid}
+  // so Master Gate (userDocExists(userId)) holds for every subcollection delete.
+  const preParentRefs: DocumentReference[] = [];
+  attemptsSnap.forEach((docSnap) => {
+    preParentRefs.push(docSnap.ref);
+  });
+  csvsSnap.forEach((docSnap) => {
+    preParentRefs.push(docSnap.ref);
+  });
+  if (privSnap.exists()) {
+    preParentRefs.push(privRef);
+  }
+  if (adminSnap.exists()) {
+    preParentRefs.push(adminRef);
+  }
+
+  const BATCH_LIMIT = 400;
+  for (let i = 0; i < preParentRefs.length; i += BATCH_LIMIT) {
+    const chunk = preParentRefs.slice(i, i + BATCH_LIMIT);
+    try {
+      const batch = writeBatch(db);
+      chunk.forEach((ref) => batch.delete(ref));
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, userPath);
+    }
+  }
+
+  if (userSnap.exists()) {
+    try {
+      await deleteDoc(userRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, userPath);
+    }
+  }
+
+  return {
+    deletedCsvs: csvsSnap.size,
+    deletedAttempts: attemptsSnap.size,
+    revokedAdmin: adminSnap.exists(),
+  };
+}
+
+// --- Shared CSV Library (/csvLibrary) ---
+function createLibraryEntryId(baseName: string): string {
+  const slug = baseName
+    .replace(/\.csv$/i, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 36);
+  const randBytes = new Uint8Array(6);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(randBytes);
+  } else {
+    for (let i = 0; i < randBytes.length; i += 1) {
+      randBytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  const suffix = Array.from(randBytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `${slug || 'library-csv'}-${suffix}`.slice(0, 64);
+}
+
+export async function listCsvLibrary(): Promise<CsvLibraryRecord[]> {
+  const libPath = 'csvLibrary';
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, 'csvLibrary'), where('isPublic', '==', true)));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, libPath);
+  }
+
+  const entries: CsvLibraryRecord[] = [];
+  snap.forEach((docSnap) => {
+    const d = docSnap.data() as Omit<CsvLibraryRecord, 'createdAtMs' | 'updatedAtMs'>;
+    entries.push({
+      ...d,
+      id: docSnap.id,
+      description: typeof d.description === 'string' ? d.description : '',
+      isPublic: Boolean(d.isPublic),
+      createdAtMs: timestampToMs(d.createdAt),
+      updatedAtMs: timestampToMs(d.updatedAt),
+    });
+  });
+  entries.sort((a, b) => b.createdAtMs - a.createdAtMs);
+  return entries;
+}
+
+export async function getCsvLibraryEntry(fileId: string): Promise<CsvLibraryRecord | null> {
+  const safeId = assertValidId(fileId, 'Library CSV ID');
+  const docPath = `csvLibrary/${safeId}`;
+  try {
+    const snap = await getDoc(doc(db, 'csvLibrary', safeId));
+    if (!snap.exists()) return null;
+    const d = snap.data() as Omit<CsvLibraryRecord, 'createdAtMs' | 'updatedAtMs'>;
+    return {
+      ...d,
+      id: snap.id,
+      description: typeof d.description === 'string' ? d.description : '',
+      isPublic: Boolean(d.isPublic),
+      createdAtMs: timestampToMs(d.createdAt),
+      updatedAtMs: timestampToMs(d.updatedAt),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, docPath);
+  }
+}
+
+export async function uploadCsvLibraryEntry(input: {
+  title: string;
+  fileName: string;
+  description?: string;
+  csvType: 'quiz' | 'flashcards';
+  itemCount: number;
+  csvContent: string;
+}): Promise<CsvLibraryRecord> {
+  const { user: actor } = await requireVerifiedOwnerAuth();
+  const safeFileName = assertValidFileName(input.fileName);
+  const safeTitle = assertValidTitle(input.title || safeFileName.replace(/\.csv$/i, ''));
+  const rawDesc = typeof input.description === 'string' ? input.description : '';
+  const safeDescription = rawDesc
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim()
+    .slice(0, LIMITS.DESCRIPTION_MAX);
+
+  if (input.csvType !== 'quiz' && input.csvType !== 'flashcards') {
+    throw new Error('Invalid CSV format type.');
+  }
+
+  const safeItemCount = Math.round(finiteOrZero(input.itemCount));
+  if (safeItemCount < 1 || safeItemCount > LIMITS.MAX_ITEMS) {
+    throw new Error(`CSV item count must be between 1 and ${LIMITS.MAX_ITEMS}.`);
+  }
+
+  if (
+    typeof input.csvContent !== 'string' ||
+    input.csvContent.length < LIMITS.CSV_CONTENT_MIN ||
+    input.csvContent.length > LIMITS.CSV_CONTENT_MAX ||
+    UNSAFE_MULTILINE_CONTROL_RE.test(input.csvContent)
+  ) {
+    throw new Error('CSV content is invalid or exceeds the 250 KB limit.');
+  }
+
+  const byteSize = new TextEncoder().encode(input.csvContent).length;
+  if (byteSize < 1 || byteSize > LIMITS.FILE_SIZE_MAX) {
+    throw new Error('CSV file size must be between 1 byte and 250 KB.');
+  }
+
+  const fileId = assertValidId(createLibraryEntryId(safeTitle || safeFileName), 'Library CSV ID');
+  const docPath = `csvLibrary/${fileId}`;
+  const docRef = doc(db, 'csvLibrary', fileId);
+
+  const payload = {
+    id: fileId,
+    title: safeTitle,
+    fileName: safeFileName,
+    description: safeDescription,
+    csvType: input.csvType,
+    itemCount: safeItemCount,
+    fileSizeBytes: byteSize,
+    csvContent: input.csvContent,
+    isPublic: true,
+    uploadedByUid: actor.uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(docRef, payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, docPath);
+  }
+
+  const nowMs = Date.now();
+  return {
+    id: fileId,
+    title: safeTitle,
+    fileName: safeFileName,
+    description: safeDescription,
+    csvType: input.csvType,
+    itemCount: safeItemCount,
+    fileSizeBytes: byteSize,
+    csvContent: input.csvContent,
+    isPublic: true,
+    uploadedByUid: actor.uid,
+    createdAt: null,
+    updatedAt: null,
+    createdAtMs: nowMs,
+    updatedAtMs: nowMs,
+  };
+}
+
+export async function deleteCsvLibraryEntry(fileId: string): Promise<void> {
+  await requireVerifiedOwnerAuth();
+  const safeId = assertValidId(fileId, 'Library CSV ID');
+  const docPath = `csvLibrary/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'csvLibrary', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
+  }
+}
+
+export async function listHiddenBuiltInCsvIds(): Promise<string[]> {
+  const hiddenPath = 'csvLibraryHidden';
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, 'csvLibraryHidden'), where('isHidden', '==', true)));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, hiddenPath);
+  }
+  const ids: string[] = [];
+  snap.forEach((docSnap) => {
+    ids.push(docSnap.id);
+  });
+  return ids;
+}
+
+export async function hideBuiltInCsvLibraryEntry(fileId: string): Promise<void> {
+  const { user: actor } = await requireVerifiedOwnerAuth();
+  const safeId = assertValidId(fileId, 'Library CSV ID');
+  const docPath = `csvLibraryHidden/${safeId}`;
+  try {
+    await setDoc(doc(db, 'csvLibraryHidden', safeId), {
+      id: safeId,
+      isHidden: true,
+      hiddenByUid: actor.uid,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, docPath);
+  }
+}
+
+export async function restoreBuiltInCsvLibraryEntry(fileId: string): Promise<void> {
+  await requireVerifiedOwnerAuth();
+  const safeId = assertValidId(fileId, 'Library CSV ID');
+  const docPath = `csvLibraryHidden/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'csvLibraryHidden', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
+  }
+}
+
+export function launchLibraryCsv(
+  entry: { fileName: string; csvContent: string },
+  mode: 'quiz' | 'flashcards',
+  autoStart = false
+): void {
+  if (mode !== 'quiz' && mode !== 'flashcards') {
+    throw new Error('Invalid launch mode.');
+  }
+  const safeFileName = assertValidFileName(entry?.fileName || 'study.csv');
+  if (
+    typeof entry?.csvContent !== 'string' ||
+    entry.csvContent.length < LIMITS.CSV_CONTENT_MIN ||
+    entry.csvContent.length > LIMITS.CSV_CONTENT_MAX ||
+    UNSAFE_MULTILINE_CONTROL_RE.test(entry.csvContent)
+  ) {
+    throw new Error('Library CSV content is invalid or exceeds storage limits.');
+  }
+  const PENDING_CSV_KEY = 'quizzard_pending_csv';
+  try {
+    window.sessionStorage.setItem(
+      PENDING_CSV_KEY,
+      JSON.stringify({
+        targetMode: mode,
+        savedCsvId: null,
+        fileName: safeFileName,
+        csvText: entry.csvContent,
+        autoStart: Boolean(autoStart),
+      })
+    );
+  } catch {
+    // Ignore storage restrictions
+  }
+  window.location.href = mode === 'flashcards' ? 'flashcards.html' : 'quiz.html';
+}
+
 // --- Dedicated Login Screen Modal ---
 export interface LoginScreenOptions {
   subtitle?: string;
@@ -2351,7 +2726,17 @@ globalWin.QuizApp.Cloud = {
   recordQuizAttempt,
   deleteQuizAttempt,
   launchSavedCsv,
+  listCsvLibrary,
+  getCsvLibraryEntry,
+  listHiddenBuiltInCsvIds,
+  launchLibraryCsv,
 };
+
+try {
+  window.dispatchEvent(new CustomEvent('quizzard:cloud-ready'));
+} catch {
+  // Ignore CustomEvent issues on legacy browsers
+}
 
 function bindGlobalUiHooks(): void {
   wireNavbarAuthButton();

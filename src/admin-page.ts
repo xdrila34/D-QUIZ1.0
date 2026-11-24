@@ -6,6 +6,7 @@ import {
   fetchAdminDirectory,
   grantDelegatedAdmin,
   revokeDelegatedAdmin,
+  deleteUserAsAdmin,
   type AdminAccessResult,
   type AdminDirectoryData,
   type AdminUserSummary,
@@ -20,6 +21,10 @@ interface QuizAppGlobals {
   };
   Theme?: {
     init?: () => void;
+  };
+  CsvVault?: {
+    init?: () => void;
+    open?: () => void;
   };
   Modal?: {
     init?: () => void;
@@ -69,13 +74,15 @@ function showAdminBanner(msg: string, isError = false): void {
   if (!banner) return;
   if (!msg) {
     banner.textContent = '';
-    banner.classList.remove('is-error', 'is-success');
+    banner.classList.remove('is-error', 'is-success', 'account-banner--error', 'account-banner--success');
     setVisible(banner, false);
     return;
   }
   banner.textContent = msg;
   banner.classList.toggle('is-error', isError);
   banner.classList.toggle('is-success', !isError);
+  banner.classList.toggle('account-banner--error', isError);
+  banner.classList.toggle('account-banner--success', !isError);
   setVisible(banner, true);
 }
 
@@ -218,7 +225,7 @@ function renderUsersTable(): void {
   const labelAvg = tr('adm_col_avg', 'Avg Score');
   const labelBest = tr('adm_col_best', 'Best Score');
   const labelCsvs = tr('adm_col_csvs', 'CSVs');
-  const labelRole = tr('adm_col_actions', 'Access');
+  const labelActions = tr('adm_col_actions', 'Actions');
 
   rows.forEach((u) => {
     const trEl = document.createElement('tr');
@@ -276,38 +283,94 @@ function renderUsersTable(): void {
 
     const actionTd = document.createElement('td');
     actionTd.className = 'is-action admin-col-action';
-    actionTd.setAttribute('data-label', labelRole);
+    actionTd.setAttribute('data-label', labelActions);
 
-    if (u.isOwner) {
+    const isSelf = Boolean(currentAccess?.uid && u.profile.uid === currentAccess.uid);
+
+    if (u.isOwner || isSelf) {
       const ownerText = document.createElement('span');
       ownerText.className = 'admin-role-static';
       ownerText.textContent = tr('adm_badge_owner', 'Owner');
       actionTd.appendChild(ownerText);
-    } else if (u.email) {
-      const roleBtn = document.createElement('button');
-      roleBtn.type = 'button';
-      roleBtn.className = 'btn btn-secondary btn-sm admin-row-action-btn';
-      roleBtn.textContent = u.isDelegatedAdmin
-        ? tr('adm_revoke_admin', 'Revoke Admin')
-        : tr('adm_grant_admin', 'Grant Admin');
-      roleBtn.addEventListener('click', () => {
-        roleBtn.disabled = true;
-        const op = u.isDelegatedAdmin
-          ? revokeDelegatedAdmin(u.profile.uid)
-          : grantDelegatedAdmin(u.profile.uid, u.email);
-        void op
-          .then(() => refreshDirectory())
-          .catch((err) => {
-            roleBtn.disabled = false;
-            showAdminBanner(err instanceof Error ? err.message : 'Role update failed.', true);
-          });
-      });
-      actionTd.appendChild(roleBtn);
     } else {
-      const dash = document.createElement('span');
-      dash.className = 'admin-role-static';
-      dash.textContent = '—';
-      actionTd.appendChild(dash);
+      const actionGroup = document.createElement('div');
+      actionGroup.className = 'admin-row-actions';
+
+      let roleBtn: HTMLButtonElement | null = null;
+      if (u.email) {
+        roleBtn = document.createElement('button');
+        roleBtn.type = 'button';
+        roleBtn.className = 'btn btn-secondary btn-sm admin-row-action-btn';
+        roleBtn.textContent = u.isDelegatedAdmin
+          ? tr('adm_revoke_admin', 'Revoke Admin')
+          : tr('adm_grant_admin', 'Grant Admin');
+        roleBtn.addEventListener('click', () => {
+          if (roleBtn) roleBtn.disabled = true;
+          const op = u.isDelegatedAdmin
+            ? revokeDelegatedAdmin(u.profile.uid)
+            : grantDelegatedAdmin(u.profile.uid, u.email);
+          void op
+            .then(() => refreshDirectory())
+            .catch((err) => {
+              if (roleBtn) roleBtn.disabled = false;
+              showAdminBanner(err instanceof Error ? err.message : 'Role update failed.', true);
+            });
+        });
+        actionGroup.appendChild(roleBtn);
+      }
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'btn btn-danger btn-sm admin-row-action-btn';
+      deleteBtn.textContent = tr('adm_delete_user', 'Delete User');
+      deleteBtn.addEventListener('click', () => {
+        const userLabel = u.email || u.profile.displayName || u.profile.uid;
+        const modal = getQuizApp().Modal;
+        if (!modal || typeof modal.openConfirm !== 'function') {
+          showAdminBanner('Confirmation dialog unavailable. Please reload the page.', true);
+          return;
+        }
+        modal.openConfirm({
+          title: tr('adm_confirm_delete_title', 'Delete user data?'),
+          message: tr(
+            'adm_confirm_delete_msg',
+            'Permanently delete all cloud data for {user} (profile, {csvs} saved CSVs, {attempts} quiz attempts, and any delegated admin access)? This cannot be undone.',
+            {
+              user: userLabel,
+              csvs: u.profile.savedCsvCount,
+              attempts: u.profile.totalQuizzes,
+            }
+          ),
+          confirmLabel: tr('adm_delete_user', 'Delete User'),
+          cancelLabel: tr('confirm_cancel', 'Cancel'),
+          onConfirm: () => {
+            deleteBtn.disabled = true;
+            if (roleBtn) roleBtn.disabled = true;
+            deleteBtn.textContent = tr('adm_deleting_user', 'Deleting...');
+            void deleteUserAsAdmin(u.profile.uid)
+              .then(() => refreshDirectory())
+              .then(() => {
+                showAdminBanner(
+                  tr('adm_user_deleted_msg', 'Deleted all cloud data for {user}.', {
+                    user: userLabel,
+                  }),
+                  false
+                );
+              })
+              .catch((err) => {
+                deleteBtn.disabled = false;
+                if (roleBtn) roleBtn.disabled = false;
+                deleteBtn.textContent = tr('adm_delete_user', 'Delete User');
+                showAdminBanner(
+                  err instanceof Error ? err.message : 'Failed to delete user data.',
+                  true
+                );
+              });
+          },
+        });
+      });
+      actionGroup.appendChild(deleteBtn);
+      actionTd.appendChild(actionGroup);
     }
 
     trEl.appendChild(userTd);
@@ -422,6 +485,7 @@ function initAdminPage(): void {
   qApp.I18n?.init?.();
   qApp.Theme?.init?.();
   qApp.Modal?.init?.();
+  qApp.CsvVault?.init?.();
 
   const promptBtn = document.getElementById('nav-prompt-btn');
   if (promptBtn) {

@@ -32,6 +32,11 @@
   var searchQuery = '';
   var isWired = false;
   var isLoading = false;
+  var cloudEntries = [];
+  var hiddenBuiltInIds = {};
+  var cloudLoadedOnce = false;
+  var cloudLoading = false;
+  var pendingVaultId = null;
 
   function tr(key, fallback, vars) {
     if (app.I18n && typeof app.I18n.t === 'function') {
@@ -52,20 +57,101 @@
     return document.body ? document.body.getAttribute('data-page') || 'quiz' : 'quiz';
   }
 
+  function mapCloudEntry(rec) {
+    return {
+      id: rec.id,
+      title: rec.title,
+      fileName: rec.fileName,
+      downloadName: rec.fileName,
+      type: rec.csvType === 'flashcards' ? 'flashcards' : 'quiz',
+      itemCount: rec.itemCount,
+      description: rec.description || '',
+      csvContent: rec.csvContent,
+      isCloud: true
+    };
+  }
+
+  function getBuiltInAll() {
+    return VAULT_FILES.slice();
+  }
+
+  function getMergedEntries() {
+    var seen = {};
+    var merged = [];
+    var i;
+    for (i = 0; i < cloudEntries.length; i++) {
+      if (cloudEntries[i] && cloudEntries[i].id && !seen[cloudEntries[i].id]) {
+        seen[cloudEntries[i].id] = true;
+        merged.push(cloudEntries[i]);
+      }
+    }
+    for (i = 0; i < VAULT_FILES.length; i++) {
+      var builtIn = VAULT_FILES[i];
+      if (builtIn && builtIn.id && !seen[builtIn.id] && !hiddenBuiltInIds[builtIn.id]) {
+        seen[builtIn.id] = true;
+        merged.push(builtIn);
+      }
+    }
+    return merged;
+  }
+
   function getById(id) {
-    for (var i = 0; i < VAULT_FILES.length; i++) {
-      if (VAULT_FILES[i].id === id) {
-        return VAULT_FILES[i];
+    var all = getMergedEntries();
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id === id) {
+        return all[i];
       }
     }
     return null;
   }
 
   function getAll() {
-    return VAULT_FILES.slice();
+    return getMergedEntries();
+  }
+
+  function refreshCloudEntries() {
+    if (!app.Cloud || typeof app.Cloud.listCsvLibrary !== 'function') {
+      return Promise.resolve(getMergedEntries());
+    }
+    if (cloudLoading) {
+      return Promise.resolve(getMergedEntries());
+    }
+    cloudLoading = true;
+    var listHiddenPromise =
+      typeof app.Cloud.listHiddenBuiltInCsvIds === 'function'
+        ? app.Cloud.listHiddenBuiltInCsvIds().catch(function () {
+            return [];
+          })
+        : Promise.resolve([]);
+
+    return Promise.all([app.Cloud.listCsvLibrary(), listHiddenPromise])
+      .then(function (results) {
+        var records = results[0];
+        var hiddenIds = results[1];
+        cloudLoading = false;
+        cloudLoadedOnce = true;
+        cloudEntries = Array.isArray(records) ? records.map(mapCloudEntry) : [];
+        hiddenBuiltInIds = {};
+        if (Array.isArray(hiddenIds)) {
+          for (var i = 0; i < hiddenIds.length; i++) {
+            hiddenBuiltInIds[hiddenIds[i]] = true;
+          }
+        }
+        if (isOpen()) {
+          renderList();
+        }
+        return getMergedEntries();
+      })
+      .catch(function () {
+        cloudLoading = false;
+        return getMergedEntries();
+      });
   }
 
   function fetchCsvText(entry) {
+    if (entry && typeof entry.csvContent === 'string' && entry.csvContent.length > 0) {
+      return Promise.resolve(entry.csvContent);
+    }
     return fetch(entry.path)
       .then(function (response) {
         if (!response.ok) {
@@ -133,11 +219,19 @@
     // Cross-page navigation when user isn't currently on the target page
     if (targetMode === 'quiz' && page !== 'quiz') {
       close();
+      if (entry.csvContent && app.Cloud && typeof app.Cloud.launchLibraryCsv === 'function') {
+        app.Cloud.launchLibraryCsv({ fileName: entry.downloadName || entry.fileName, csvContent: entry.csvContent }, 'quiz', false);
+        return;
+      }
       window.location.href = 'quiz.html?vault=' + encodeURIComponent(entry.id);
       return;
     }
     if (targetMode === 'flashcards' && page !== 'flashcards') {
       close();
+      if (entry.csvContent && app.Cloud && typeof app.Cloud.launchLibraryCsv === 'function') {
+        app.Cloud.launchLibraryCsv({ fileName: entry.downloadName || entry.fileName, csvContent: entry.csvContent }, 'flashcards', false);
+        return;
+      }
       window.location.href = 'flashcards.html?vault=' + encodeURIComponent(entry.id);
       return;
     }
@@ -205,7 +299,8 @@
     }
 
     var query = searchQuery.trim().toLowerCase();
-    var filtered = VAULT_FILES.filter(function (entry) {
+    var allEntries = getMergedEntries();
+    var filtered = allEntries.filter(function (entry) {
       if (!query) {
         return true;
       }
@@ -487,6 +582,8 @@
     modal.classList.remove('is-hidden');
     document.body.style.overflow = 'hidden';
 
+    refreshCloudEntries();
+
     var searchInput = document.getElementById('csv-vault-search');
     if (searchInput) {
       searchInput.focus();
@@ -524,6 +621,38 @@
     renderList();
   }
 
+  function resolvePendingVaultId(vaultId) {
+    if (!vaultId) {
+      return;
+    }
+    var page = getPageType();
+    if (page !== 'quiz' && page !== 'flashcards') {
+      return;
+    }
+
+    var localEntry = getById(vaultId);
+    if (localEntry) {
+      pendingVaultId = null;
+      loadEntryIntoMode(localEntry, page);
+      return;
+    }
+
+    if (app.Cloud && typeof app.Cloud.getCsvLibraryEntry === 'function') {
+      pendingVaultId = null;
+      app.Cloud.getCsvLibraryEntry(vaultId)
+        .then(function (rec) {
+          if (rec) {
+            loadEntryIntoMode(mapCloudEntry(rec), page);
+          }
+        })
+        .catch(function () {
+          // Ignore unavailable cloud library entry
+        });
+    } else {
+      pendingVaultId = vaultId;
+    }
+  }
+
   function loadPendingFromUrl() {
     var params;
     try {
@@ -533,12 +662,7 @@
     }
 
     var vaultId = params.get('vault');
-    if (!vaultId || !/^[a-z0-9\-]{1,64}$/.test(vaultId)) {
-      return;
-    }
-
-    var entry = getById(vaultId);
-    if (!entry) {
+    if (!vaultId || !/^[a-zA-Z0-9_\-]{1,128}$/.test(vaultId)) {
       return;
     }
 
@@ -550,12 +674,7 @@
       window.history.replaceState({}, document.title, cleanUrl);
     }
 
-    var page = getPageType();
-    if (page === 'quiz') {
-      loadEntryIntoMode(entry, 'quiz');
-    } else if (page === 'flashcards') {
-      loadEntryIntoMode(entry, 'flashcards');
-    }
+    resolvePendingVaultId(vaultId);
   }
 
   function handleGlobalKeydown(event) {
@@ -582,6 +701,17 @@
     if (!isWired) {
       isWired = true;
       document.addEventListener('keydown', handleGlobalKeydown, true);
+      window.addEventListener('quizzard:cloud-ready', function () {
+        if (!cloudLoadedOnce) {
+          refreshCloudEntries();
+        }
+        if (pendingVaultId) {
+          resolvePendingVaultId(pendingVaultId);
+        }
+      });
+    }
+    if (app.Cloud && !cloudLoadedOnce) {
+      refreshCloudEntries();
     }
     loadPendingFromUrl();
   }
@@ -593,7 +723,9 @@
     toggle: toggle,
     isOpen: isOpen,
     getAll: getAll,
+    getBuiltInAll: getBuiltInAll,
     getById: getById,
+    refreshCloudEntries: refreshCloudEntries,
     refreshLanguage: refreshLanguage
   };
 })(window.QuizApp);

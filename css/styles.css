@@ -900,6 +900,24 @@ body[data-page="tutorial"] .main-container {
   background-color: var(--success-accent-hover);
 }
 
+.btn-danger {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+  border-color: var(--error-border);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--error-accent);
+  border-color: var(--error-accent);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .btn-danger:hover:not(:disabled) {
+  background-color: #dc2626;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
 .btn-lg {
   min-height: 50px;
   padding: 0.875rem 1.875rem;
@@ -5032,6 +5050,44 @@ select.form-control {
   gap: 1.125rem;
 }
 
+.admin-subnav {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-bottom: 0.875rem;
+  border-bottom: 1px solid var(--border-hairline);
+  flex-wrap: wrap;
+}
+
+.admin-subnav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0.4375rem 0.9375rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.admin-subnav-link:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-subtle);
+}
+
+.admin-subnav-link.is-active {
+  color: var(--accent-primary);
+  background-color: var(--accent-primary-soft);
+  border-color: var(--accent-primary-ring);
+}
+
 .admin-header-top {
   display: flex;
   align-items: flex-start;
@@ -5203,6 +5259,164 @@ select.form-control {
   color: var(--text-muted);
 }
 
+.admin-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.admin-library-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+
+.admin-library-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.admin-library-upload-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9375rem;
+  padding: 1.125rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+}
+
+.admin-library-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px dashed var(--border-strong);
+  background-color: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+}
+
+.admin-library-dropzone:hover,
+.admin-library-dropzone:focus-visible,
+.admin-library-dropzone.is-dragover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-primary-soft);
+  outline: none;
+}
+
+.admin-library-dropzone-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.admin-library-dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
+.admin-library-dropzone-copy strong {
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+}
+
+.admin-library-dropzone-copy span {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.admin-library-file-status {
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.admin-library-file-status.is-valid {
+  background-color: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
+}
+
+.admin-library-file-status.is-error {
+  background-color: var(--error-bg);
+  border: 1px solid var(--error-border);
+  color: var(--error-text);
+}
+
+.admin-library-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+
+.admin-library-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.admin-library-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.admin-library-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+
+.admin-library-filters {
+  justify-content: flex-start;
+}
+
+.admin-library-list {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.admin-library-restore-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.9375rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background-color: var(--bg-canvas);
+}
+
+.admin-library-restore-bar.is-hidden,
+.admin-library-restore-bar[hidden] {
+  display: none !important;
+}
+
+.admin-library-restore-text {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 .admin-sub-heading {
   margin: 0;
   font-size: 0.8125rem;
@@ -5273,6 +5487,17 @@ select.form-control {
     line-height: 1.25;
   }
 
+  .admin-subnav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .admin-subnav-link {
+    width: 100%;
+    min-height: 44px;
+  }
+
   .admin-header-top {
     flex-direction: column;
     align-items: stretch;
@@ -5283,10 +5508,6 @@ select.form-control {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
-  }
-
-  .admin-header-actions > :last-child {
-    grid-column: 1 / -1;
   }
 
   .admin-header-actions .btn {
@@ -5405,9 +5626,28 @@ select.form-control {
     color: var(--text-muted);
   }
 
+  .admin-row-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
   .admin-row-action-btn {
     min-height: 44px;
     padding-inline: 0.9375rem;
+  }
+
+  .admin-library-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-library-header-actions {
+    width: 100%;
+  }
+
+  .admin-library-header-actions .btn,
+  .admin-library-form-actions .btn {
+    min-height: 44px;
   }
 
   .admin-owner-chip {

@@ -55,6 +55,7 @@ export default defineConfig(() => {
           account: path.resolve(__dirname, 'account.html'),
           privacy: path.resolve(__dirname, 'privacy.html'),
           admin: path.resolve(__dirname, 'admin.html'),
+          adminLibrary: path.resolve(__dirname, 'admin-library.html'),
         },
       },
     },

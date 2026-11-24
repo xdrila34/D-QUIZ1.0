@@ -220,6 +220,87 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenTestCase[] = [
     auth: { uid: 'spoofer', email: 'owner1@example.com', email_verified: false },
     expectedResult: 'PERMISSION_DENIED',
   },
+  {
+    id: 14,
+    name: 'Non-Owner User Account Deletion Attempt',
+    operation: 'delete',
+    path: '/users/alice',
+    auth: { uid: 'bob', email: 'bob@example.com', email_verified: true },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 15,
+    name: 'Bootstrap Owner Self-Deletion Attempt',
+    operation: 'delete',
+    path: '/users/owner_uid',
+    auth: { uid: 'owner_uid', email: 'owner1@example.com', email_verified: true },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 16,
+    name: 'Non-Owner Private Info Deletion Attempt',
+    operation: 'delete',
+    path: '/users/alice/private/info',
+    auth: { uid: 'alice', email: 'alice@example.com', email_verified: true },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 17,
+    name: 'Non-Owner CSV Library Upload Attempt',
+    operation: 'create',
+    path: '/csvLibrary/lib1',
+    auth: { uid: 'alice', email: 'alice@example.com', email_verified: true },
+    payload: {
+      id: 'lib1',
+      title: 'Unauthorized Upload',
+      fileName: 'quiz.csv',
+      description: '',
+      csvType: 'quiz',
+      itemCount: 1,
+      fileSizeBytes: 80,
+      csvContent: 'question,option_a,option_b,correct_answer\nq,a,b,A',
+      isPublic: true,
+      uploadedByUid: 'alice',
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 18,
+    name: 'Non-Owner CSV Library Delete Attempt',
+    operation: 'delete',
+    path: '/csvLibrary/lib1',
+    auth: { uid: 'bob', email: 'bob@example.com', email_verified: true },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 19,
+    name: 'Unauthenticated CSV Library Delete Attempt',
+    operation: 'delete',
+    path: '/csvLibrary/lib1',
+    auth: null,
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 20,
+    name: 'Non-Owner Built-In CSV Hide Attempt',
+    operation: 'create',
+    path: '/csvLibraryHidden/linux-commands-quiz',
+    auth: { uid: 'alice', email: 'alice@example.com', email_verified: true },
+    payload: {
+      id: 'linux-commands-quiz',
+      isHidden: true,
+      hiddenByUid: 'alice',
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 21,
+    name: 'Non-Owner Built-In CSV Restore Attempt',
+    operation: 'delete',
+    path: '/csvLibraryHidden/linux-commands-quiz',
+    auth: { uid: 'bob', email: 'bob@example.com', email_verified: true },
+    expectedResult: 'PERMISSION_DENIED',
+  },
 ];
 
 const BOOTSTRAP_OWNERS = new Set([
@@ -240,10 +321,23 @@ function evaluateInvariant(tc: DirtyDozenTestCase): boolean {
   if (!tc.auth) return false;
   if (tc.operation !== 'get' && tc.operation !== 'list' && !tc.auth.email_verified) return false;
   const segments = tc.path.split('/').filter(Boolean);
+  if (segments[0] === 'csvLibrary' || segments[0] === 'csvLibraryHidden') {
+    if (tc.operation === 'create' || tc.operation === 'update' || tc.operation === 'delete') {
+      return isBootstrapOwner(tc.auth);
+    }
+    return true;
+  }
   if (segments[0] === 'users' && segments.length === 1 && tc.operation === 'list') {
     return isBootstrapOwner(tc.auth);
   }
   const pathUserId = segments[1];
+  if (
+    tc.operation === 'delete' &&
+    segments[0] === 'users' &&
+    (segments.length === 2 || (segments.length === 4 && segments[2] === 'private'))
+  ) {
+    return isBootstrapOwner(tc.auth) && tc.auth.uid !== pathUserId;
+  }
   if (tc.auth.uid !== pathUserId && !isBootstrapOwner(tc.auth)) return false;
   if (segments.length >= 4 && segments[3].length > 128) return false;
   if (segments[2] === 'quizAttempts' && tc.operation === 'update') return false;

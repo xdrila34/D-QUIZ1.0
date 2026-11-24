@@ -159,6 +159,11 @@
       <!-- State 4: Authorized Owner Console -->
       <section id="admin-console-view" class="admin-console is-hidden" hidden>
         <div class="card admin-header-card">
+          <nav class="admin-subnav" aria-label="Owner Console Pages">
+            <a href="admin.html" class="admin-subnav-link is-active" aria-current="page" data-i18n="adm_tab_users">Users &amp; Access</a>
+            <a href="admin-library.html" class="admin-subnav-link" data-i18n="adm_tab_library">CSV Library</a>
+          </nav>
+
           <div class="admin-header-top">
             <div class="admin-header-copy">
               <div class="admin-kicker-row">
@@ -171,6 +176,9 @@
               </p>
             </div>
             <div class="admin-header-actions">
+              <a href="admin-library.html" class="btn btn-secondary btn-sm" data-i18n="adm_manage_library">
+                Manage CSV Library
+              </a>
               <button type="button" id="admin-refresh-btn" class="btn btn-secondary btn-sm" data-i18n="adm_refresh">
                 Refresh Data
               </button>
@@ -234,7 +242,7 @@
                   <th class="is-num" data-i18n="adm_col_avg">Avg Score</th>
                   <th class="is-num" data-i18n="adm_col_best">Best Score</th>
                   <th class="is-num" data-i18n="adm_col_csvs">CSVs</th>
-                  <th class="is-action" data-i18n="adm_col_actions">Access</th>
+                  <th class="is-action" data-i18n="adm_col_actions">Actions</th>
                 </tr>
               </thead>
               <tbody id="admin-users-tbody"></tbody>
@@ -416,6 +424,7 @@
   <script src="js/prompt-data.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/modal.js"></script>
+  <script src="js/csv-vault.js"></script>
   <script type="module" src="/src/firebase-client.ts"></script>
   <script type="module" src="/src/admin-page.ts"></script>
 </body>

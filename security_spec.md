@@ -28,8 +28,11 @@
    - `totalQuestions` in `1..50`, `correctCount + incorrectCount + unansweredCount == totalQuestions`, `percentage` in `0..100`.
    - `quizAttempts` and `admins` are immutable once created (`allow update: if false;`).
 
+9. **Owner-Only User Deletion**: Deleting `/users/{userId}` and `/users/{userId}/private/info` is strictly limited to verified Bootstrap Owners (`isBootstrapOwner()`), blocks self-deletion (`userId != request.auth.uid`), blocks deleting any Bootstrap Owner account, and preserves Master Gate (`userDocExists(userId)`) so subcollections and private info must be deleted prior to `/users/{userId}`.
+10. **Shared CSV Library (`/csvLibrary/{fileId}` & `/csvLibraryHidden/{fileId}`)**: Contains zero PII (stores uploader/owner UID only). Public `get`/`list` strictly require `existing().isPublic == true` (for `/csvLibrary`) or `existing().isHidden == true` (for `/csvLibraryHidden`), or `isBootstrapOwner()`. All create/update/delete operations are strictly limited to verified Bootstrap Owners (`isBootstrapOwner()`), with full schema/size validation (`csvContent` 5..250000, `itemCount` 1..50, `description` <= 300).
+
 ## 3. The "Dirty Dozen" Adversarial Payloads
-Each of the following 13 payloads MUST result in `PERMISSION_DENIED`:
+Each of the following 21 payloads MUST result in `PERMISSION_DENIED`:
 1. **Unauthenticated Profile Read**: Unauthenticated client requests `get(/users/alice)`.
 2. **Cross-User PII Read**: Authenticated `bob` requests `get(/users/alice/private/info)`.
 3. **Unverified Email Write**: Authenticated `alice` with `email_verified: false` creates `/users/alice`.
@@ -43,3 +46,11 @@ Each of the following 13 payloads MUST result in `PERMISSION_DENIED`:
 11. **Attempt Tampering via Update**: `alice` attempts to `update` an existing `/users/alice/quizAttempts/att1` to raise `percentage` from `40` to `100`.
 12. **Profile Immutable Field Hijack on Update**: `alice` updates `/users/alice` attempting to change `createdAt` or `uid` alongside `displayName`.
 13. **Unverified Owner Email Spoof**: Authenticated user claiming `email: "owner@example.com"` with `email_verified: false` requests `list(/users)`.
+14. **Non-Owner User Deletion Attempt**: Regular verified user or delegated admin attempts to `delete(/users/alice)`.
+15. **Owner Self-Deletion Attempt**: Verified Bootstrap Owner attempts to `delete(/users/<own_uid>)`.
+16. **Non-Owner Private Info Deletion Attempt**: Regular verified user attempts to `delete(/users/alice/private/info)`.
+17. **Non-Owner CSV Library Upload Attempt**: Regular verified user attempts to `create(/csvLibrary/lib1)`.
+18. **Non-Owner CSV Library Delete Attempt**: Regular verified user attempts to `delete(/csvLibrary/lib1)`.
+19. **Unauthenticated CSV Library Delete Attempt**: Unauthenticated client attempts to `delete(/csvLibrary/lib1)`.
+20. **Non-Owner Built-In CSV Hide Attempt**: Regular verified user attempts to `create(/csvLibraryHidden/linux-commands-quiz)`.
+21. **Non-Owner Built-In CSV Restore Attempt**: Regular verified user attempts to `delete(/csvLibraryHidden/linux-commands-quiz)`.

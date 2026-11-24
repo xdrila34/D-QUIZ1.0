@@ -304,6 +304,131 @@
         "addedByEmail",
         "createdAt"
       ]
+    },
+    "CsvLibraryEntry": {
+      "title": "CsvLibraryEntry",
+      "description": "Shared platform CSV Library entry managed by verified bootstrap owners and readable publicly for study.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Document ID of the shared CSV library entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title shown in the CSV Library.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Sanitized original CSV filename.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description of the CSV contents.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "csvType": {
+          "type": "string",
+          "description": "Detected study format of the CSV.",
+          "enum": [
+            "quiz",
+            "flashcards"
+          ]
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Number of validated questions or flashcards in the CSV (1 to 50)."
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "UTF-8 byte size of the CSV payload (1 to 250000)."
+        },
+        "csvContent": {
+          "type": "string",
+          "description": "Full validated UTF-8 CSV text.",
+          "minLength": 5,
+          "maxLength": 250000
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this CSV library entry is publicly readable in the shared CSV Library."
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "description": "UID of the verified owner who uploaded the CSV (no PII).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSV was uploaded to the shared library."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the library entry was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "fileName",
+        "description",
+        "csvType",
+        "itemCount",
+        "fileSizeBytes",
+        "csvContent",
+        "isPublic",
+        "uploadedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CsvLibraryHiddenEntry": {
+      "title": "CsvLibraryHiddenEntry",
+      "description": "Tracks built-in starter CSV IDs deleted/hidden from the shared CSV Library by a verified bootstrap owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Built-in CSV entry ID that was deleted from the shared library.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isHidden": {
+          "type": "boolean",
+          "description": "Always true when hidden from the shared CSV Library."
+        },
+        "hiddenByUid": {
+          "type": "string",
+          "description": "UID of the verified owner who removed the built-in entry (no PII).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the built-in CSV was deleted."
+        }
+      },
+      "required": [
+        "id",
+        "isHidden",
+        "hiddenByUid",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -336,6 +461,18 @@
         "$ref": "#/entities/AdminRecord"
       },
       "description": "Delegated admins granted access by verified bootstrap owners configured in security rules."
+    },
+    "/csvLibrary/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/CsvLibraryEntry"
+      },
+      "description": "Shared platform CSV Library (Quiz and Flashcards CSVs) managed exclusively by verified bootstrap owners and readable publicly when isPublic == true."
+    },
+    "/csvLibraryHidden/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/CsvLibraryHiddenEntry"
+      },
+      "description": "Built-in starter CSV IDs removed from the shared CSV Library by verified bootstrap owners."
     }
   }
 }

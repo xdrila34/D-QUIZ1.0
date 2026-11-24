@@ -16,14 +16,17 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    function isBootstrapOwner() {
-      return isEmailVerified()
-        && request.auth.token.email is string
+    function isBootstrapOwnerEmail(email) {
+      return email is string
         && (
-          request.auth.token.email.lower() == 'drilonlatifi9@gmail.com'
-          || request.auth.token.email.lower() == 'okarina.dev@gmail.com'
-          || request.auth.token.email.lower() == 'tcxdrila@gmail.com'
+          email.lower() == 'drilonlatifi9@gmail.com'
+          || email.lower() == 'okarina.dev@gmail.com'
+          || email.lower() == 'tcxdrila@gmail.com'
         );
+    }
+
+    function isBootstrapOwner() {
+      return isEmailVerified() && isBootstrapOwnerEmail(request.auth.token.email);
     }
 
     function isDelegatedAdmin() {
@@ -270,7 +273,127 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidCsvLibraryEntry(data, fileId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'fileName',
+          'description',
+          'csvType',
+          'itemCount',
+          'fileSizeBytes',
+          'csvContent',
+          'isPublic',
+          'uploadedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'fileName',
+          'description',
+          'csvType',
+          'itemCount',
+          'fileSizeBytes',
+          'csvContent',
+          'isPublic',
+          'uploadedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == fileId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 140
+        && data.description is string
+        && data.description.size() <= 300
+        && data.csvType is string
+        && (data.csvType == 'quiz' || data.csvType == 'flashcards')
+        && data.itemCount is int
+        && data.itemCount >= 1
+        && data.itemCount <= 50
+        && data.fileSizeBytes is int
+        && data.fileSizeBytes >= 1
+        && data.fileSizeBytes <= 250000
+        && data.csvContent is string
+        && data.csvContent.size() >= 5
+        && data.csvContent.size() <= 250000
+        && data.isPublic is bool
+        && data.uploadedByUid is string
+        && isValidId(data.uploadedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCsvLibraryHiddenEntry(data, fileId) {
+      return data.keys().hasAll(['id', 'isHidden', 'hiddenByUid', 'createdAt'])
+        && data.keys().hasOnly(['id', 'isHidden', 'hiddenByUid', 'createdAt'])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == fileId
+        && data.isHidden is bool
+        && data.isHidden == true
+        && data.hiddenByUid is string
+        && isValidId(data.hiddenByUid)
+        && data.createdAt is timestamp;
+    }
+
     // --- Collection Match Blocks ---
+
+    match /csvLibraryHidden/{fileId} {
+      allow get: if isValidId(fileId)
+        && (resource == null || existing().isHidden == true || isBootstrapOwner());
+      allow list: if existing().isHidden == true || isBootstrapOwner();
+
+      allow create: if isBootstrapOwner()
+        && isValidId(fileId)
+        && isValidCsvLibraryHiddenEntry(incoming(), fileId)
+        && incoming().hiddenByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isBootstrapOwner()
+        && isValidId(fileId)
+        && resource != null;
+    }
+
+    match /csvLibrary/{fileId} {
+      allow get: if isValidId(fileId)
+        && (resource == null || existing().isPublic == true || isBootstrapOwner());
+      allow list: if existing().isPublic == true || isBootstrapOwner();
+
+      allow create: if isBootstrapOwner()
+        && isValidId(fileId)
+        && isValidCsvLibraryEntry(incoming(), fileId)
+        && incoming().uploadedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isBootstrapOwner()
+        && isValidId(fileId)
+        && isValidCsvLibraryEntry(incoming(), fileId)
+        && incoming().id == existing().id
+        && incoming().uploadedByUid == existing().uploadedByUid
+        && incoming().fileName == existing().fileName
+        && incoming().csvType == existing().csvType
+        && incoming().itemCount == existing().itemCount
+        && incoming().fileSizeBytes == existing().fileSizeBytes
+        && incoming().csvContent == existing().csvContent
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'isPublic', 'updatedAt']);
+
+      allow delete: if isBootstrapOwner()
+        && isValidId(fileId)
+        && resource != null;
+    }
 
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && (isBootstrapOwner() || isOwner(adminId));
@@ -323,7 +446,14 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['totalQuizzes', 'averageScore', 'bestScore', 'savedCsvCount', 'updatedAt'])
         );
 
-      allow delete: if false;
+      allow delete: if isBootstrapOwner()
+        && isValidId(userId)
+        && userId != request.auth.uid
+        && resource != null
+        && (
+          !exists(/databases/$(database)/documents/users/$(userId)/private/info)
+          || !isBootstrapOwnerEmail(get(/databases/$(database)/documents/users/$(userId)/private/info).data.email)
+        );
 
       match /private/{infoDocId} {
         allow get: if isValidId(userId) && infoDocId == 'info' && (isOwner(userId) || isAdmin());
@@ -346,7 +476,13 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
           && userDocExists(userId);
 
-        allow delete: if false;
+        allow delete: if isBootstrapOwner()
+          && isValidId(userId)
+          && infoDocId == 'info'
+          && userId != request.auth.uid
+          && resource != null
+          && !isBootstrapOwnerEmail(existing().email)
+          && userDocExists(userId);
       }
 
       match /savedCsvs/{csvId} {
