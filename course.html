@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coding Course — QUIZZARD by D.L</title>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var courseId = params.get('course') || params.get('id') || '';
+      var lessonId = params.get('lesson') || '';
+      var target = 'code.html';
+      if (courseId) {
+        target += '?course=' + encodeURIComponent(courseId);
+        if (lessonId) {
+          target += '&lesson=' + encodeURIComponent(lessonId);
+        }
+      }
+      window.location.replace(target);
+    })();
+  </script>
+</head>
+<body>
+  <p>Redirecting to <a href="code.html">Course Studio</a>...</p>
+</body>
+</html>

@@ -2,6 +2,7 @@ import {
   subscribe,
   signInWithGoogle,
   signOut,
+  deleteMyAccount,
   saveCsvFile,
   renameSavedCsv,
   deleteSavedCsv,
@@ -722,10 +723,13 @@ function renderAccount(snap: CloudSnapshot): void {
     }
     const authErrEl = document.getElementById('account-auth-error');
     if (authErrEl) {
-      setFeedbackBanner(
-        authErrEl,
-        snap.lastError ? { type: 'error', text: snap.lastError } : null
-      );
+      if (snap.lastError) {
+        setFeedbackBanner(authErrEl, { type: 'error', text: snap.lastError });
+      } else if (uploadMessage && uploadMessage.type === 'success') {
+        setFeedbackBanner(authErrEl, uploadMessage);
+      } else {
+        setFeedbackBanner(authErrEl, null);
+      }
     }
     return;
   }
@@ -826,6 +830,60 @@ function initAccountPage(): void {
     uploadMessage = null;
     editingCsvId = null;
     void signOut();
+  });
+
+  const deleteAccountBtn = document.getElementById('account-delete-btn') as HTMLButtonElement | null;
+  deleteAccountBtn?.addEventListener('click', () => {
+    const dangerBanner = document.getElementById('account-danger-feedback');
+    setFeedbackBanner(dangerBanner, null);
+
+    const runDelete = () => {
+      if (!deleteAccountBtn) return;
+      deleteAccountBtn.disabled = true;
+      const originalText = deleteAccountBtn.textContent || '';
+      deleteAccountBtn.textContent = tr('acc_deleting_account', 'Deleting account...');
+
+      void deleteMyAccount()
+        .then(() => {
+          editingCsvId = null;
+          uploadMessage = {
+            type: 'success',
+            text: tr(
+              'acc_delete_acc_success',
+              'Your account and all Firebase cloud data have been permanently deleted.'
+            ),
+          };
+          const authErrEl = document.getElementById('account-auth-error');
+          setFeedbackBanner(authErrEl, uploadMessage);
+        })
+        .catch((err) => {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : tr('acc_delete_acc_error', 'Could not delete your account. Please sign in again and try once more.');
+          setFeedbackBanner(dangerBanner, { type: 'error', text: msg });
+        })
+        .finally(() => {
+          deleteAccountBtn.disabled = false;
+          deleteAccountBtn.textContent = originalText || tr('acc_delete_account_btn', 'Delete My Account');
+        });
+    };
+
+    const modal = getQuizApp().Modal;
+    if (modal) {
+      modal.openConfirm({
+        title: tr('acc_confirm_delete_acc_title', 'Delete Your Account Permanently?'),
+        message: tr(
+          'acc_confirm_delete_acc_msg',
+          'This will permanently erase your profile, all saved CSV files, quiz scores, and coding course progress stored in Firebase. You may be asked to re-confirm with Google. This cannot be undone.'
+        ),
+        confirmLabel: tr('acc_delete_account_btn', 'Delete My Account'),
+        cancelLabel: tr('confirm_cancel', 'Cancel'),
+        onConfirm: runDelete,
+      });
+    } else {
+      runDelete();
+    }
   });
 
   csvTabBtn?.addEventListener('click', () => {

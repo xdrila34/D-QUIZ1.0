@@ -30,9 +30,17 @@
 
 9. **Owner-Only User Deletion**: Deleting `/users/{userId}` and `/users/{userId}/private/info` is strictly limited to verified Bootstrap Owners (`isBootstrapOwner()`), blocks self-deletion (`userId != request.auth.uid`), blocks deleting any Bootstrap Owner account, and preserves Master Gate (`userDocExists(userId)`) so subcollections and private info must be deleted prior to `/users/{userId}`.
 10. **Shared CSV Library (`/csvLibrary/{fileId}` & `/csvLibraryHidden/{fileId}`)**: Contains zero PII (stores uploader/owner UID only). Public `get`/`list` strictly require `existing().isPublic == true` (for `/csvLibrary`) or `existing().isHidden == true` (for `/csvLibraryHidden`), or `isBootstrapOwner()`. All create/update/delete operations are strictly limited to verified Bootstrap Owners (`isBootstrapOwner()`), with full schema/size validation (`csvContent` 5..250000, `itemCount` 1..50, `description` <= 300).
+11. **Coding Courses & Lessons (`/courses/{courseId}` & `/courses/{courseId}/lessons/{lessonId}`)**:
+    - Contains zero PII (stores creator UID only).
+    - Public `get`/`list` strictly require `existing().published == true` (for courses) or `existing().coursePublished == true` (for lesson lists, plus parent course `published == true` Master Gate on lesson `get`).
+    - All `create`, `update`, and `delete` operations require verified admin status (`isAdmin()` = verified Bootstrap Owner OR verified `/admins/{uid}` with `role == "admin"`).
+    - Enforces maximum 500 lessons per course (`lessonCount` 0..500, lesson `order` 1..500), maximum 100 KB (`100000` chars) per lesson cell, valid identifier pattern for `functionName`, and allowed language enum (`python` | `javascript`).
+12. **Student Course Progress (`/users/{userId}/courseProgress/{progressId}`)**:
+    - Strictly isolated to the verified student owner (`request.auth.uid == userId && existing().ownerId == request.auth.uid`) or verified admins.
+    - Enforces Master Gate (`userDocExists(userId)`), immutable `ownerId`/`courseId`/`lessonId`, `lastCode <= 100000` chars, and server `updatedAt == request.time`.
 
 ## 3. The "Dirty Dozen" Adversarial Payloads
-Each of the following 21 payloads MUST result in `PERMISSION_DENIED`:
+Each of the following 28 payloads MUST result in `PERMISSION_DENIED`:
 1. **Unauthenticated Profile Read**: Unauthenticated client requests `get(/users/alice)`.
 2. **Cross-User PII Read**: Authenticated `bob` requests `get(/users/alice/private/info)`.
 3. **Unverified Email Write**: Authenticated `alice` with `email_verified: false` creates `/users/alice`.
@@ -54,3 +62,10 @@ Each of the following 21 payloads MUST result in `PERMISSION_DENIED`:
 19. **Unauthenticated CSV Library Delete Attempt**: Unauthenticated client attempts to `delete(/csvLibrary/lib1)`.
 20. **Non-Owner Built-In CSV Hide Attempt**: Regular verified user attempts to `create(/csvLibraryHidden/linux-commands-quiz)`.
 21. **Non-Owner Built-In CSV Restore Attempt**: Regular verified user attempts to `delete(/csvLibraryHidden/linux-commands-quiz)`.
+22. **Non-Admin Course Creation Attempt**: Regular verified user attempts to `create(/courses/py1)`.
+23. **Non-Admin Lesson Edit Attempt**: Regular verified user attempts to `update(/courses/py1/lessons/l1)`.
+24. **Non-Admin Course Delete Attempt**: Regular verified user attempts to `delete(/courses/py1)`.
+25. **Unpublished Course Read by Guest**: Unauthenticated client attempts to `get(/courses/draft_course)` where `published == false`.
+26. **Oversized Lesson Cell Bomb (>100KB)**: Verified admin attempts to create a lesson with `explanation` of `120000` characters (> `100000` max).
+27. **Exceeded Max Lesson Order (>500)**: Verified admin attempts to create a lesson with `order: 501`.
+28. **Cross-User Course Progress Hijack**: Authenticated verified `bob` attempts to write `/users/alice/courseProgress/py1__l1`.

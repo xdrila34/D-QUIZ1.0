@@ -31,7 +31,8 @@ service cloud.firestore {
 
     function isDelegatedAdmin() {
       return isEmailVerified()
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
     }
 
     function isAdmin() {
@@ -64,6 +65,14 @@ service cloud.firestore {
 
     function savedCsvDocExistsAfter(userId, csvId) {
       return existsAfter(/databases/$(database)/documents/users/$(userId)/savedCsvs/$(csvId));
+    }
+
+    function courseDocExists(courseId) {
+      return exists(/databases/$(database)/documents/courses/$(courseId));
+    }
+
+    function courseDocExistsAfter(courseId) {
+      return existsAfter(/databases/$(database)/documents/courses/$(courseId));
     }
 
     // --- Entity Validation Helpers (Pillar 2: Anti-Update-Gap) ---
@@ -344,7 +353,259 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidCodingCourse(data, courseId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'description',
+          'language',
+          'emoji',
+          'published',
+          'lessonCount',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'description',
+          'language',
+          'emoji',
+          'published',
+          'lessonCount',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == courseId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.description is string
+        && data.description.size() <= 600
+        && data.language is string
+        && data.language.size() >= 6
+        && data.language.size() <= 10
+        && (data.language == 'python' || data.language == 'javascript')
+        && data.emoji is string
+        && data.emoji.size() >= 1
+        && data.emoji.size() <= 16
+        && data.published is bool
+        && data.lessonCount is int
+        && data.lessonCount >= 0
+        && data.lessonCount <= 500
+        && data.createdByUid is string
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseLesson(data, courseId, lessonId) {
+      return data.keys().hasAll([
+          'id',
+          'courseId',
+          'order',
+          'title',
+          'explanation',
+          'exampleCode',
+          'task',
+          'starterCode',
+          'functionName',
+          'testsJson',
+          'hint',
+          'solution',
+          'language',
+          'coursePublished',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'courseId',
+          'order',
+          'title',
+          'explanation',
+          'exampleCode',
+          'task',
+          'starterCode',
+          'functionName',
+          'testsJson',
+          'hint',
+          'solution',
+          'language',
+          'coursePublished',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == lessonId
+        && data.courseId is string
+        && isValidId(data.courseId)
+        && data.courseId == courseId
+        && data.order is int
+        && data.order >= 1
+        && data.order <= 500
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 180
+        && data.explanation is string
+        && data.explanation.size() >= 1
+        && data.explanation.size() <= 100000
+        && data.exampleCode is string
+        && data.exampleCode.size() <= 100000
+        && data.task is string
+        && data.task.size() >= 1
+        && data.task.size() <= 100000
+        && data.starterCode is string
+        && data.starterCode.size() <= 100000
+        && data.functionName is string
+        && data.functionName.size() >= 1
+        && data.functionName.size() <= 100
+        && data.functionName.matches('^[a-zA-Z_][a-zA-Z0-9_]*$')
+        && data.testsJson is string
+        && data.testsJson.size() >= 2
+        && data.testsJson.size() <= 100000
+        && data.hint is string
+        && data.hint.size() <= 100000
+        && data.solution is string
+        && data.solution.size() <= 100000
+        && data.language is string
+        && data.language.size() >= 6
+        && data.language.size() <= 10
+        && (data.language == 'python' || data.language == 'javascript')
+        && data.coursePublished is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseProgress(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'courseId',
+          'lessonId',
+          'completed',
+          'attempts',
+          'lastCode',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'courseId',
+          'lessonId',
+          'completed',
+          'attempts',
+          'lastCode',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.courseId is string
+        && isValidId(data.courseId)
+        && data.lessonId is string
+        && isValidId(data.lessonId)
+        && data.completed is bool
+        && data.attempts is int
+        && data.attempts >= 0
+        && data.attempts <= 100000
+        && data.lastCode is string
+        && data.lastCode.size() <= 100000
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection Match Blocks ---
+
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId)
+        && (resource == null || existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(courseId)
+        && isValidCodingCourse(incoming(), courseId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(courseId)
+        && isValidCodingCourse(incoming(), courseId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'language',
+          'emoji',
+          'published',
+          'lessonCount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin()
+        && isValidId(courseId)
+        && resource != null;
+
+      match /lessons/{lessonId} {
+        allow get: if isValidId(courseId)
+          && isValidId(lessonId)
+          && (
+            isAdmin()
+            || (
+              courseDocExists(courseId)
+              && get(/databases/$(database)/documents/courses/$(courseId)).data.published == true
+            )
+          );
+
+        allow list: if isValidId(courseId)
+          && (existing().coursePublished == true || isAdmin());
+
+        allow create: if isAdmin()
+          && isValidId(courseId)
+          && isValidId(lessonId)
+          && isValidCourseLesson(incoming(), courseId, lessonId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && courseDocExistsAfter(courseId);
+
+        allow update: if isAdmin()
+          && isValidId(courseId)
+          && isValidId(lessonId)
+          && isValidCourseLesson(incoming(), courseId, lessonId)
+          && incoming().id == existing().id
+          && incoming().courseId == existing().courseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && courseDocExists(courseId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'order',
+            'title',
+            'explanation',
+            'exampleCode',
+            'task',
+            'starterCode',
+            'functionName',
+            'testsJson',
+            'hint',
+            'solution',
+            'language',
+            'coursePublished',
+            'updatedAt'
+          ]);
+
+        allow delete: if isAdmin()
+          && isValidId(courseId)
+          && isValidId(lessonId)
+          && resource != null
+          && courseDocExists(courseId);
+      }
+    }
 
     match /csvLibraryHidden/{fileId} {
       allow get: if isValidId(fileId)
@@ -446,13 +707,24 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['totalQuizzes', 'averageScore', 'bestScore', 'savedCsvCount', 'updatedAt'])
         );
 
-      allow delete: if isBootstrapOwner()
-        && isValidId(userId)
-        && userId != request.auth.uid
+      allow delete: if isValidId(userId)
         && resource != null
         && (
-          !exists(/databases/$(database)/documents/users/$(userId)/private/info)
-          || !isBootstrapOwnerEmail(get(/databases/$(database)/documents/users/$(userId)/private/info).data.email)
+          // Verified user exercising self-service right to erasure (non-bootstrap accounts)
+          (
+            isVerifiedOwner(userId)
+            && !isBootstrapOwner()
+          )
+          ||
+          // Bootstrap owner deleting another non-bootstrap user account
+          (
+            isBootstrapOwner()
+            && userId != request.auth.uid
+            && (
+              !exists(/databases/$(database)/documents/users/$(userId)/private/info)
+              || !isBootstrapOwnerEmail(get(/databases/$(database)/documents/users/$(userId)/private/info).data.email)
+            )
+          )
         );
 
       match /private/{infoDocId} {
@@ -476,12 +748,24 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
           && userDocExists(userId);
 
-        allow delete: if isBootstrapOwner()
-          && isValidId(userId)
+        allow delete: if isValidId(userId)
           && infoDocId == 'info'
-          && userId != request.auth.uid
           && resource != null
-          && !isBootstrapOwnerEmail(existing().email)
+          && (
+            // Verified user exercising self-service right to erasure (non-bootstrap accounts)
+            (
+              isVerifiedOwner(userId)
+              && !isBootstrapOwner()
+              && !isBootstrapOwnerEmail(existing().email)
+            )
+            ||
+            // Bootstrap owner deleting another non-bootstrap user private record
+            (
+              isBootstrapOwner()
+              && userId != request.auth.uid
+              && !isBootstrapOwnerEmail(existing().email)
+            )
+          )
           && userDocExists(userId);
       }
 
@@ -572,6 +856,52 @@ service cloud.firestore {
         allow delete: if (isVerifiedOwner(userId) || isAdmin())
           && isValidId(userId)
           && isValidId(attemptId)
+          && resource != null
+          && existing().ownerId == userId
+          && userDocExists(userId);
+      }
+
+      match /courseProgress/{progressId} {
+        allow get: if isValidId(userId)
+          && isValidId(progressId)
+          && (
+            (isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid))
+            || isAdmin()
+          );
+
+        allow list: if isValidId(userId)
+          && (
+            (isOwner(userId) && existing().ownerId == request.auth.uid)
+            || isBootstrapOwner()
+          );
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(progressId)
+          && isValidCourseProgress(incoming(), userId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && userDocExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(progressId)
+          && isValidCourseProgress(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().courseId == existing().courseId
+          && incoming().lessonId == existing().lessonId
+          && incoming().updatedAt == request.time
+          && userDocExists(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completed',
+            'attempts',
+            'lastCode',
+            'updatedAt'
+          ]);
+
+        allow delete: if (isVerifiedOwner(userId) || isAdmin())
+          && isValidId(userId)
+          && isValidId(progressId)
           && resource != null
           && existing().ownerId == userId
           && userDocExists(userId);

@@ -1,8 +1,20 @@
+import '@fontsource/dm-sans/400.css';
+import '@fontsource/dm-sans/500.css';
+import '@fontsource/dm-sans/600.css';
+import '@fontsource/dm-sans/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  reauthenticateWithPopup,
+  deleteUser,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   type User,
@@ -137,6 +149,7 @@ export interface AdminAccessResult {
   ownerEmails: string[];
   isDelegatedAdmin: boolean;
   isAuthorized: boolean;
+  canManageCourses: boolean;
   email: string;
   uid: string;
   displayName: string;
@@ -838,6 +851,139 @@ export async function signOut(): Promise<void> {
   await firebaseSignOut(auth);
 }
 
+export interface DeleteOwnAccountResult {
+  deletedCsvs: number;
+  deletedAttempts: number;
+  deletedCourseProgress: number;
+}
+
+export async function deleteMyAccount(): Promise<DeleteOwnAccountResult> {
+  const user = await requireVerifiedAuth();
+  const uid = assertValidId(user.uid, 'User ID');
+
+  // Primary bootstrap owner accounts are protected in Firestore rules so the Owner Console cannot be locked out.
+  try {
+    const access = await checkAdminAccess();
+    if (access.isOwner) {
+      throw new Error(
+        tr(
+          'acc_delete_owner_blocked',
+          'Primary owner accounts cannot be deleted from here to protect platform administration access.'
+        )
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('Primary owner') || (err instanceof Error && err.message === tr('acc_delete_owner_blocked', ''))) {
+      throw err;
+    }
+  }
+
+  // Ensure Firebase Auth session is recent enough BEFORE deleting Firestore data so we never leave an orphan Auth user.
+  const userRef = doc(db, 'users', uid);
+  const privRef = doc(db, 'users', uid, 'private', 'info');
+  const userPath = `users/${uid}`;
+  const privPath = `users/${uid}/private/info`;
+  const csvsPath = `users/${uid}/savedCsvs`;
+  const attemptsPath = `users/${uid}/quizAttempts`;
+  const progressPath = `users/${uid}/courseProgress`;
+
+  const [privSnap, userSnap, attemptsSnap, csvsSnap] = await Promise.all([
+    getDoc(privRef).catch((error) => handleFirestoreError(error, OperationType.GET, privPath)),
+    getDoc(userRef).catch((error) => handleFirestoreError(error, OperationType.GET, userPath)),
+    getDocs(collection(db, 'users', uid, 'quizAttempts')).catch((error) =>
+      handleFirestoreError(error, OperationType.LIST, attemptsPath)
+    ),
+    getDocs(collection(db, 'users', uid, 'savedCsvs')).catch((error) =>
+      handleFirestoreError(error, OperationType.LIST, csvsPath)
+    ),
+  ]);
+
+  let courseProgressSnap = null;
+  try {
+    courseProgressSnap = await getDocs(collection(db, 'users', uid, 'courseProgress'));
+  } catch {
+    courseProgressSnap = null;
+  }
+
+  // Detach live snapshots first so deleting documents doesn't trigger spurious listener errors
+  clearFirestoreListeners();
+
+  // Delete all subcollection docs and private/info BEFORE deleting /users/{uid} (Master Gate)
+  const preParentRefs: DocumentReference[] = [];
+  attemptsSnap.forEach((docSnap) => {
+    preParentRefs.push(docSnap.ref);
+  });
+  csvsSnap.forEach((docSnap) => {
+    preParentRefs.push(docSnap.ref);
+  });
+  if (courseProgressSnap) {
+    courseProgressSnap.forEach((docSnap) => {
+      preParentRefs.push(docSnap.ref);
+    });
+  }
+  if (privSnap.exists()) {
+    preParentRefs.push(privRef);
+  }
+
+  const BATCH_LIMIT = 400;
+  for (let i = 0; i < preParentRefs.length; i += BATCH_LIMIT) {
+    const chunk = preParentRefs.slice(i, i + BATCH_LIMIT);
+    try {
+      const batch = writeBatch(db);
+      chunk.forEach((ref) => batch.delete(ref));
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, progressPath);
+    }
+  }
+
+  if (userSnap.exists()) {
+    try {
+      await deleteDoc(userRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, userPath);
+    }
+  }
+
+  // Delete the Firebase Authentication user record (re-authenticating via Google popup if required)
+  try {
+    await deleteUser(user);
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
+    if (code === 'auth/requires-recent-login') {
+      await reauthenticateWithPopup(user, googleProvider);
+      await deleteUser(user);
+    } else {
+      throw err;
+    }
+  }
+
+  // Reset local client state & temporary caches
+  activeUid = null;
+  bootUid = null;
+  profileBootPromise = null;
+  state.isSignedIn = false;
+  state.user = null;
+  state.profile = null;
+  state.savedCsvs = [];
+  state.quizAttempts = [];
+  state.lastError = null;
+  try {
+    window.sessionStorage.removeItem('quizzard_pending_csv');
+    window.localStorage.removeItem('quizzard_guest_course_progress_v1');
+  } catch {
+    // Ignore storage restrictions
+  }
+  notifyListeners();
+
+  return {
+    deletedCsvs: csvsSnap.size,
+    deletedAttempts: attemptsSnap.size,
+    deletedCourseProgress: courseProgressSnap ? courseProgressSnap.size : 0,
+  };
+}
+
 export interface SaveCsvParams {
   title?: string;
   fileName: string;
@@ -1334,6 +1480,7 @@ export async function checkAdminAccess(): Promise<AdminAccessResult> {
       ownerEmails: [],
       isDelegatedAdmin: false,
       isAuthorized: false,
+      canManageCourses: false,
       email: '',
       uid: '',
       displayName: '',
@@ -1421,6 +1568,7 @@ export async function checkAdminAccess(): Promise<AdminAccessResult> {
     ownerEmails,
     isDelegatedAdmin: delegatedFlag,
     isAuthorized: ownerFlag,
+    canManageCourses: Boolean(emailVerified && (ownerFlag || delegatedFlag)),
     email,
     uid: user.uid,
     displayName: clampString(
@@ -1827,6 +1975,13 @@ export async function deleteUserAsAdmin(targetUid: string): Promise<DeleteUserRe
     handleFirestoreError(error, OperationType.LIST, csvsPath);
   }
 
+  let courseProgressSnap;
+  try {
+    courseProgressSnap = await getDocs(collection(db, 'users', safeTargetUid, 'courseProgress'));
+  } catch {
+    courseProgressSnap = null;
+  }
+
   // Delete all subcollections, private info, and delegated admin record BEFORE deleting /users/{uid}
   // so Master Gate (userDocExists(userId)) holds for every subcollection delete.
   const preParentRefs: DocumentReference[] = [];
@@ -1836,6 +1991,11 @@ export async function deleteUserAsAdmin(targetUid: string): Promise<DeleteUserRe
   csvsSnap.forEach((docSnap) => {
     preParentRefs.push(docSnap.ref);
   });
+  if (courseProgressSnap) {
+    courseProgressSnap.forEach((docSnap) => {
+      preParentRefs.push(docSnap.ref);
+    });
+  }
   if (privSnap.exists()) {
     preParentRefs.push(privRef);
   }
@@ -2181,7 +2341,12 @@ function updateLoginModalTranslations(): void {
   }
 
   setTxt('login-modal-account-link', 'login_open_account', 'Open Account Page');
-  setTxt('login-modal-note', 'login_privacy_note', 'Your CSV files remain private to your account.');
+  setTxt('login-modal-privacy-link', 'nav_privacy', 'Privacy Policy');
+  setTxt(
+    'login-modal-note',
+    'login_age_privacy_note',
+    'By continuing, you confirm you are at least 16 years old (or have parent/guardian consent) and have read our'
+  );
 
   const closeBtn = loginModalEl.querySelector('#login-modal-close');
   if (closeBtn) {
@@ -2391,9 +2556,26 @@ function ensureLoginModal(): HTMLDivElement {
   const footerRow = document.createElement('div');
   footerRow.className = 'login-footer-row';
 
+  const legalWrap = document.createElement('p');
+  legalWrap.className = 'login-privacy-note';
+
   const note = document.createElement('span');
   note.id = 'login-modal-note';
-  note.className = 'login-privacy-note';
+
+  const privLink = document.createElement('a');
+  privLink.id = 'login-modal-privacy-link';
+  privLink.href = 'privacy.html';
+  privLink.className = 'inline-link';
+  privLink.addEventListener('click', (event) => {
+    event.preventDefault();
+    closeLoginScreen();
+    navigateSafelyTo('privacy.html');
+  });
+
+  legalWrap.appendChild(note);
+  legalWrap.appendChild(document.createTextNode(' '));
+  legalWrap.appendChild(privLink);
+  legalWrap.appendChild(document.createTextNode('.'));
 
   const accLink = document.createElement('a');
   accLink.id = 'login-modal-account-link';
@@ -2405,7 +2587,7 @@ function ensureLoginModal(): HTMLDivElement {
     navigateSafelyTo('account.html');
   });
 
-  footerRow.appendChild(note);
+  footerRow.appendChild(legalWrap);
   footerRow.appendChild(accLink);
 
   body.appendChild(kicker);
@@ -2719,6 +2901,7 @@ globalWin.QuizApp.Cloud = {
   closeLoginScreen,
   isLoginScreenOpen,
   signOut,
+  deleteMyAccount,
   saveCsvFile,
   renameSavedCsv,
   deleteSavedCsv,

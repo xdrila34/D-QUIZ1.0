@@ -10,9 +10,6 @@
   <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=3" />
   <link rel="shortcut icon" type="image/x-icon" href="favicon.ico?v=3" />
   <link rel="apple-touch-icon" sizes="192x192" href="favicon-192x192.png?v=3" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/theme.js"></script>
   <script src="js/splash.js"></script>
@@ -47,6 +44,7 @@
         <a href="tutorial.html" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
         <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
         <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
+        <a href="code.html" class="nav-link" data-i18n="nav_courses">Courses</a>
         <div id="nav-lang-dropdown" class="nav-lang-dropdown">
           <button type="button" id="nav-lang-btn" class="nav-lang-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-lang-menu" aria-label="Language">
             <span id="nav-lang-active-flag" class="flag-icon" aria-hidden="true">
@@ -161,6 +159,7 @@
         <div class="card admin-header-card">
           <nav class="admin-subnav" aria-label="Owner Console Pages">
             <a href="admin.html" class="admin-subnav-link is-active" aria-current="page" data-i18n="adm_tab_users">Users &amp; Access</a>
+            <a href="admin-courses.html" class="admin-subnav-link" data-i18n="adm_tab_courses">Coding Courses</a>
             <a href="admin-library.html" class="admin-subnav-link" data-i18n="adm_tab_library">CSV Library</a>
           </nav>
 
@@ -176,6 +175,9 @@
               </p>
             </div>
             <div class="admin-header-actions">
+              <a href="admin-courses.html" class="btn btn-secondary btn-sm" data-i18n="adm_manage_courses">
+                Manage Courses
+              </a>
               <a href="admin-library.html" class="btn btn-secondary btn-sm" data-i18n="adm_manage_library">
                 Manage CSV Library
               </a>
@@ -347,6 +349,7 @@
               <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt version">
                 <button type="button" class="filter-tab" data-mode="quiz" role="tab" aria-selected="false" data-i18n="nav_quiz">Quiz</button>
                 <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+                <button type="button" class="filter-tab" data-mode="course" role="tab" aria-selected="false" data-i18n="prompt_mode_course">Coding Course</button>
               </div>
             </div>
             <div class="modal-toolbar-pair">
@@ -374,6 +377,9 @@
             </div>
           </div>
         </div>
+        <p class="prompt-privacy-warning" role="note" data-i18n="modal_prompt_privacy_warn">
+          Privacy reminder: Do not paste or upload lecture notes containing personal data of other people (names, emails, ID numbers, or student lists) into third-party AI tools.
+        </p>
         <div id="prompt-gate-notice" class="prompt-gate-notice" role="status" aria-live="polite">
           <h3 class="prompt-gate-title" data-i18n="prompt_gate_title">Select your options first</h3>
           <p id="prompt-gate-text" class="prompt-gate-text" data-i18n="prompt_gate_both">

@@ -21,9 +21,6 @@
   <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=3" />
   <link rel="shortcut icon" type="image/x-icon" href="favicon.ico?v=3" />
   <link rel="apple-touch-icon" sizes="192x192" href="favicon-192x192.png?v=3" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/theme.js"></script>
   <script src="js/splash.js"></script>
@@ -58,6 +55,7 @@
         <a href="tutorial.html" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
         <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
         <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
+        <a href="code.html" class="nav-link" data-i18n="nav_courses">Courses</a>
         <div id="nav-lang-dropdown" class="nav-lang-dropdown">
           <button type="button" id="nav-lang-btn" class="nav-lang-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-lang-menu" aria-label="Language">
             <span id="nav-lang-active-flag" class="flag-icon" aria-hidden="true">
@@ -163,6 +161,10 @@
               </svg>
               <span data-i18n="acc_google_btn">Continue with Google</span>
             </button>
+            <p class="account-legal-note">
+              <span data-i18n="login_age_privacy_note">By continuing, you confirm you are at least 16 years old (or have parent/guardian consent) and have read our</span>
+              <a href="privacy.html" class="inline-link" data-i18n="nav_privacy">Privacy Policy</a>.
+            </p>
           </div>
         </div>
       </section>
@@ -300,6 +302,24 @@
 
           <div id="account-score-list" class="account-items-grid"></div>
         </section>
+
+        <!-- Account Privacy & Deletion -->
+        <section class="card account-danger-card" aria-labelledby="account-danger-heading">
+          <div class="account-danger-copy">
+            <span class="privacy-num" data-i18n="acc_danger_kicker">Data &amp; Privacy Control</span>
+            <h2 id="account-danger-heading" class="account-danger-title" data-i18n="acc_danger_title">Delete Account &amp; Cloud Data</h2>
+            <p class="account-danger-desc" data-i18n="acc_danger_desc">
+              Permanently delete your QUIZZARD account and all data stored externally in Firebase (profile, saved CSV files, quiz scores, and coding progress). This action cannot be undone.
+            </p>
+            <div id="account-danger-feedback" class="account-banner is-hidden" role="status" aria-live="polite" hidden></div>
+          </div>
+          <div class="account-danger-actions">
+            <a href="privacy.html" class="btn btn-secondary btn-sm" data-i18n="nav_privacy">Privacy Policy</a>
+            <button type="button" id="account-delete-btn" class="btn btn-danger btn-sm" data-i18n="acc_delete_account_btn">
+              Delete My Account
+            </button>
+          </div>
+        </section>
       </section>
     </div>
   </main>
@@ -336,7 +356,9 @@
           <a href="tutorial.html" class="footer-link" data-i18n="nav_tutorial">Tutorial</a>
           <a href="flashcards.html" class="footer-link" data-i18n="nav_flashcards">Flashcards</a>
           <a href="quiz.html" class="footer-link" data-i18n="nav_quiz">Quiz</a>
-          <a href="account.html" class="footer-link" data-i18n="nav_account">Account</a>
+          <a href="code.html" class="footer-link" data-i18n="nav_courses">Courses</a>
+          <a href="account.html" class="footer-link" aria-current="page" data-i18n="nav_account">Account</a>
+          <a href="privacy.html" class="footer-link" data-i18n="nav_privacy">Privacy Policy</a>
         </div>
         <div class="footer-theme-toggle" role="group" aria-label="Theme">
           <button type="button" class="footer-theme-btn" data-theme-choice="light" aria-pressed="false">
@@ -379,6 +401,7 @@
               <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt version">
                 <button type="button" class="filter-tab" data-mode="quiz" role="tab" aria-selected="false" data-i18n="nav_quiz">Quiz</button>
                 <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+                <button type="button" class="filter-tab" data-mode="course" role="tab" aria-selected="false" data-i18n="prompt_mode_course">Coding Course</button>
               </div>
             </div>
             <div class="modal-toolbar-pair">
@@ -406,6 +429,9 @@
             </div>
           </div>
         </div>
+        <p class="prompt-privacy-warning" role="note" data-i18n="modal_prompt_privacy_warn">
+          Privacy reminder: Do not paste or upload lecture notes containing personal data of other people (names, emails, ID numbers, or student lists) into third-party AI tools.
+        </p>
         <div id="prompt-gate-notice" class="prompt-gate-notice" role="status" aria-live="polite">
           <h3 class="prompt-gate-title" data-i18n="prompt_gate_title">Select your options first</h3>
           <p id="prompt-gate-text" class="prompt-gate-text" data-i18n="prompt_gate_both">

@@ -418,6 +418,10 @@ async function evaluateGate(): Promise<void> {
     }
 
     if (!access.isAuthorized) {
+      if (access.canManageCourses) {
+        window.location.replace('admin-courses.html');
+        return;
+      }
       directory = null;
       const deniedMsg = document.getElementById('admin-denied-message');
       if (deniedMsg) {

@@ -238,10 +238,10 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenTestCase[] = [
   },
   {
     id: 16,
-    name: 'Non-Owner Private Info Deletion Attempt',
+    name: 'Cross-User Private Info Deletion Attempt',
     operation: 'delete',
     path: '/users/alice/private/info',
-    auth: { uid: 'alice', email: 'alice@example.com', email_verified: true },
+    auth: { uid: 'bob', email: 'bob@example.com', email_verified: true },
     expectedResult: 'PERMISSION_DENIED',
   },
   {
@@ -301,6 +301,115 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenTestCase[] = [
     auth: { uid: 'bob', email: 'bob@example.com', email_verified: true },
     expectedResult: 'PERMISSION_DENIED',
   },
+  {
+    id: 22,
+    name: 'Non-Admin Course Creation Attempt',
+    operation: 'create',
+    path: '/courses/py1',
+    auth: { uid: 'alice', email: 'alice@example.com', email_verified: true },
+    payload: {
+      id: 'py1',
+      title: 'Hacked Course',
+      description: 'Unauthorized',
+      language: 'python',
+      emoji: '🐍',
+      published: true,
+      lessonCount: 0,
+      createdByUid: 'alice',
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 23,
+    name: 'Non-Admin Lesson Edit Attempt',
+    operation: 'update',
+    path: '/courses/py1/lessons/l1',
+    auth: { uid: 'alice', email: 'alice@example.com', email_verified: true },
+    payload: {
+      title: 'Tampered Lesson',
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 24,
+    name: 'Non-Admin Course Delete Attempt',
+    operation: 'delete',
+    path: '/courses/py1',
+    auth: { uid: 'bob', email: 'bob@example.com', email_verified: true },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 25,
+    name: 'Unpublished Course Read by Guest',
+    operation: 'get',
+    path: '/courses/draft_course',
+    auth: null,
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 26,
+    name: 'Oversized Lesson Cell Bomb (>100KB)',
+    operation: 'create',
+    path: '/courses/py1/lessons/l_bomb',
+    auth: { uid: 'owner1', email: 'owner1@example.com', email_verified: true },
+    payload: {
+      id: 'l_bomb',
+      courseId: 'py1',
+      order: 1,
+      title: 'Bomb',
+      explanation: 'x'.repeat(120000),
+      exampleCode: '',
+      task: 'Do something',
+      starterCode: '',
+      functionName: 'solve',
+      testsJson: '[{"args":[1],"expected":1}]',
+      hint: '',
+      solution: '',
+      language: 'python',
+      coursePublished: true,
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 27,
+    name: 'Exceeded Max Lesson Order (>500)',
+    operation: 'create',
+    path: '/courses/py1/lessons/l_501',
+    auth: { uid: 'owner1', email: 'owner1@example.com', email_verified: true },
+    payload: {
+      id: 'l_501',
+      courseId: 'py1',
+      order: 501,
+      title: 'Overflow Lesson',
+      explanation: 'Too many lessons',
+      exampleCode: '',
+      task: 'Write solve()',
+      starterCode: '',
+      functionName: 'solve',
+      testsJson: '[{"args":[1],"expected":1}]',
+      hint: '',
+      solution: '',
+      language: 'python',
+      coursePublished: true,
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 28,
+    name: 'Cross-User Course Progress Hijack',
+    operation: 'create',
+    path: '/users/alice/courseProgress/py1__l1',
+    auth: { uid: 'bob', email: 'bob@example.com', email_verified: true },
+    payload: {
+      ownerId: 'alice',
+      courseId: 'py1',
+      lessonId: 'l1',
+      completed: true,
+      attempts: 1,
+      lastCode: 'def solve(): return 1',
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
 ];
 
 const BOOTSTRAP_OWNERS = new Set([
@@ -318,9 +427,23 @@ function isBootstrapOwner(auth: DirtyDozenTestCase['auth']): boolean {
 }
 
 function evaluateInvariant(tc: DirtyDozenTestCase): boolean {
+  const segments = tc.path.split('/').filter(Boolean);
+  if (segments[0] === 'courses') {
+    if (tc.operation === 'get' || tc.operation === 'list') {
+      if (segments[1] === 'draft_course') {
+        return isBootstrapOwner(tc.auth);
+      }
+      return true;
+    }
+    if (!isBootstrapOwner(tc.auth)) return false;
+    if (tc.payload) {
+      if (typeof tc.payload.explanation === 'string' && tc.payload.explanation.length > 100000) return false;
+      if (typeof tc.payload.order === 'number' && (tc.payload.order < 1 || tc.payload.order > 500)) return false;
+    }
+    return true;
+  }
   if (!tc.auth) return false;
   if (tc.operation !== 'get' && tc.operation !== 'list' && !tc.auth.email_verified) return false;
-  const segments = tc.path.split('/').filter(Boolean);
   if (segments[0] === 'csvLibrary' || segments[0] === 'csvLibraryHidden') {
     if (tc.operation === 'create' || tc.operation === 'update' || tc.operation === 'delete') {
       return isBootstrapOwner(tc.auth);

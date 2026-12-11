@@ -78,7 +78,13 @@
     if (!isPromptReady()) {
       return '';
     }
-    if (getEffectiveMode() === 'flashcards') {
+    var mode = getEffectiveMode();
+    if (mode === 'course') {
+      return activePromptLang === 'sq'
+        ? app.PromptData.CODING_COURSE_AI_PROMPT_SQ
+        : app.PromptData.CODING_COURSE_AI_PROMPT_EN;
+    }
+    if (mode === 'flashcards') {
       var baseFcPrompt = activePromptLang === 'sq'
         ? app.PromptData.FLASHCARD_AI_PROMPT_SQ
         : app.PromptData.FLASHCARD_AI_PROMPT_EN;
@@ -139,8 +145,15 @@
     var copyTopBtn = app.UI.byId('copy-prompt-top-btn');
     var agentBtn = app.UI.byId('agent-dropdown-btn');
 
+    var countPair = app.UI.byId('prompt-count-pair');
     var countSelect = app.UI.byId('prompt-question-count');
     var countInfoBtn = app.UI.byId('prompt-count-info-btn');
+
+    if (countPair) {
+      var hideCount = effectiveMode === 'course';
+      countPair.hidden = hideCount;
+      countPair.classList.toggle('is-hidden', hideCount);
+    }
 
     if (countSelect && countSelect.value !== activeQuestionCount) {
       countSelect.value = activeQuestionCount;
@@ -223,7 +236,13 @@
   }
 
   function setPromptMode(mode) {
-    activePromptMode = mode === 'flashcards' ? 'flashcards' : 'quiz';
+    if (mode === 'course') {
+      activePromptMode = 'course';
+    } else if (mode === 'flashcards') {
+      activePromptMode = 'flashcards';
+    } else {
+      activePromptMode = 'quiz';
+    }
     syncPromptTabs();
     syncPromptVisibility();
   }

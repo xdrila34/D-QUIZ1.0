@@ -136,12 +136,83 @@
     '"Kush janë \'script kiddies\'?","Sulmues amatorë me pak ose aspak aftësi, që përdorin mjete ose udhëzime ekzistuese nga interneti për të nisur sulme.","Amatorë që përdorin mjete të gatshme"'
   ].join('\n');
 
+  var CODING_COURSE_AI_PROMPT_EN = [
+    'Role: You are an expert computer science instructor designing interactive browser-based coding lessons.',
+    '',
+    'Task: Read the attached lecture notes or slides and turn them into an ordered coding course saved as a UTF-8 CSV file (one row per lesson).',
+    '',
+    'CSV FORMAT (MANDATORY):',
+    '- Save and provide a real downloadable UTF-8 (with BOM) file named coding-course.csv.',
+    '- Exact header (first line):',
+    '  lesson_order,title,explanation,example_code,task,starter_code,function_name,tests,hint,solution',
+    '- Wrap EVERY cell in double quotes "..." (quoting=csv.QUOTE_ALL) and escape internal double quotes as "". Quoted multi-line cells are allowed and encouraged for code blocks.',
+    '- Maximum 500 lessons per course and maximum 100 KB per cell.',
+    '',
+    'COLUMN DEFINITIONS:',
+    '- lesson_order: consecutive integers starting at 1 (1, 2, 3, ...).',
+    '- title: short, clear lesson title.',
+    '- explanation: concise concept explanation in English (supports basic Markdown: **bold**, `inline code`, bullet lists).',
+    '- example_code: short, runnable worked example using print() (Python) or console.log() (JavaScript) that demonstrates the concept.',
+    '- task: clear instructions telling the student what function to implement and what it must return.',
+    '- starter_code: pre-filled function stub with the exact function_name and parameters.',
+    '- function_name: valid identifier matching the starter_code function (e.g. add_numbers).',
+    '- tests: pipe-separated JSON test cases in the exact format [args] => expected | [args] => expected',
+    '  Example: [2,3] => 5 | [10,20] => 30 | [-1,1] => 0',
+    '  Strings inside args or expected MUST use double quotes, e.g. ["Ada"] => "Hello, Ada!"',
+    '- hint: short, helpful clue (optional, do not give away the full solution).',
+    '- solution: clean working reference implementation passing all tests.',
+    '',
+    'PEDAGOGICAL RULES:',
+    '1. Language of explanations, tasks, and hints: English. Programming language: match the lecture notes (Python or JavaScript).',
+    '2. Build progressively from fundamentals to more advanced topics found in the notes.',
+    '3. Keep every function pure and deterministic (no input(), no network calls, no file I/O) so tests run automatically in the browser.',
+    '4. Include at least 3–5 thorough test cases per lesson, including edge cases.',
+    '5. Verify with Python\'s csv module that every row has 10 columns, valid JSON in tests, and every solution passes all its own tests.'
+  ].join('\n');
+
+  var CODING_COURSE_AI_PROMPT_SQ = [
+    'Roli: Je profesor ekspert i shkencave kompjuterike që harton mësime interaktive programimi në shfletues.',
+    '',
+    'Detyra: Lexo shënimet ose slajdet e bashkangjitura të ligjëratës dhe ktheji në një kurs programimi të renditur, të ruajtur si skedar CSV UTF-8 (një rresht për çdo mësim).',
+    '',
+    'FORMATI I CSV-së (I DETYRUESHËM):',
+    '- Krijo dhe jep një skedar të vërtetë të shkarkueshëm UTF-8 (me BOM) të quajtur kurs-kodimi.csv.',
+    '- Rreshti i parë (header) duhet të jetë saktësisht:',
+    '  lesson_order,title,explanation,example_code,task,starter_code,function_name,tests,hint,solution',
+    '- Vendos ÇDO qelizë brenda thonjëzave të dyfishta "..." (quoting=csv.QUOTE_ALL) dhe shkruaj thonjëzat e brendshme si "". Qelizat me shumë rreshta brenda thonjëzave lejohen për kodin.',
+    '- Maksimumi 500 mësime për kurs dhe maksimumi 100 KB për qelizë.',
+    '',
+    'PËRMBAJTJA E KOLONAVE:',
+    '- lesson_order: numra të plotë të njëpasnjëshëm duke filluar nga 1 (1, 2, 3, ...).',
+    '- title: titull i shkurtër dhe i qartë i mësimit.',
+    '- explanation: shpjegim konciz në shqip (mbështet Markdown bazik: **bold**, `kod`, lista).',
+    '- example_code: shembull i shkurtër funksional me print() (Python) ose console.log() (JavaScript) që ilustron konceptin.',
+    '- task: udhëzim i qartë se çfarë funksioni duhet të shkruajë studenti dhe çfarë duhet të kthejë (return).',
+    '- starter_code: skeleti fillestar i funksionit me emrin e saktë function_name dhe parametrat.',
+    '- function_name: emër i vlefshëm funksioni që përputhet me starter_code (p.sh. shuma_numrave).',
+    '- tests: raste testimi JSON të ndara me " | " në formatin e saktë [args] => expected | [args] => expected',
+    '  Shembull: [2,3] => 5 | [10,20] => 30 | [-1,1] => 0',
+    '  Tekstet (strings) brenda args ose expected DUHET të jenë me thonjëza të dyfishta, p.sh. ["Ada"] => "Përshëndetje, Ada!"',
+    '- hint: sugjerim i shkurtër ndihmës (opsional, pa zbuluar zgjidhjen e plotë).',
+    '- solution: zgjidhje e pastër referuese që i kalon të gjitha testet.',
+    '',
+    'RREGULLAT PEDAGOGJIKE:',
+    '1. Gjuha e shpjegimeve, detyrave dhe sugjerimeve: shqip. Gjuha e programimit: sipas materialeve (Python ose JavaScript).',
+    '2. Ndërto mësimet në mënyrë progresive nga bazat drejt koncepteve më të avancuara në shënime.',
+    '3. Çdo funksion duhet të jetë i pastër dhe deterministik (pa input(), pa thirrje rrjeti, pa lexime skedarësh) që testet të ekzekutohen automatikisht në shfletues.',
+    '4. Përfshi të paktën 3–5 teste për çdo mësim, duke përfshirë raste kufitare.',
+    '5. Kontrollo me modulin csv të Python që çdo rresht ka 10 kolona, JSON të vlefshëm në tests, dhe çdo solution i kalon të gjitha testet e veta.'
+  ].join('\n');
+
   app.PromptData = {
     AI_PROMPT: AI_PROMPT_EN,
     AI_PROMPT_EN: AI_PROMPT_EN,
     AI_PROMPT_SQ: AI_PROMPT_SQ,
     FLASHCARD_AI_PROMPT: FLASHCARD_AI_PROMPT_EN,
     FLASHCARD_AI_PROMPT_EN: FLASHCARD_AI_PROMPT_EN,
-    FLASHCARD_AI_PROMPT_SQ: FLASHCARD_AI_PROMPT_SQ
+    FLASHCARD_AI_PROMPT_SQ: FLASHCARD_AI_PROMPT_SQ,
+    CODING_COURSE_AI_PROMPT: CODING_COURSE_AI_PROMPT_EN,
+    CODING_COURSE_AI_PROMPT_EN: CODING_COURSE_AI_PROMPT_EN,
+    CODING_COURSE_AI_PROMPT_SQ: CODING_COURSE_AI_PROMPT_SQ
   };
 })(window.QuizApp);

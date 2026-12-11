@@ -33,7 +33,11 @@ const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const LOGIN_MAX_ATTEMPTS = 5;
 const API_MAX_REQUESTS = 60;
 const GEMINI_MAX_REQUESTS = 15;
+const COURSE_AI_MAX_REQUESTS = 40;
+const COURSE_UPLOAD_MAX_REQUESTS = 15;
 const GLOBAL_MAX_REQUESTS = 600;
+const MAX_CODE_CHARS = 12000;
+const MAX_LESSON_FIELD_CHARS = 6000;
 
 class HttpValidationError extends Error {
   status: number;
@@ -148,6 +152,39 @@ const CONVERSION_SCHEMA = {
     },
   },
   required: ['reply', 'csvType'],
+};
+
+const CODE_REVIEW_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    approved: {
+      type: Type.BOOLEAN,
+      description:
+        'True ONLY if the student code genuinely implements the requested task cleanly (not hardcoded test answers, not stubbed/broken) AND matches all requirements.',
+    },
+    verdictTitle: {
+      type: Type.STRING,
+      description:
+        'Short 3-6 word verdict headline (e.g., "Solid implementation!", "Check your loop logic", "Avoid hardcoding test values").',
+    },
+    feedback: {
+      type: Type.STRING,
+      description:
+        'Concise, encouraging 2-4 sentence code review evaluating how the student implemented the solution relative to the lesson example and task.',
+    },
+    conceptCheck: {
+      type: Type.STRING,
+      description:
+        'One clear sentence connecting what the student wrote back to the key concept taught in the worked example.',
+    },
+    suggestions: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description:
+        'Between 0 and 3 short, concrete next steps or style improvements. Never spoil the complete solution if approved is false.',
+    },
+  },
+  required: ['approved', 'verdictTitle', 'feedback', 'conceptCheck', 'suggestions'],
 };
 
 function getApiKey(): string | null {
@@ -1048,6 +1085,81 @@ function parseConvertRequestFields(body: unknown): {
   };
 }
 
+function validateCourseStringField(
+  value: unknown,
+  label: string,
+  maxLen: number,
+  required = false
+): string {
+  if (value === undefined || value === null) {
+    if (required) throw new HttpValidationError(400, `${label} is required.`);
+    return '';
+  }
+  if (typeof value !== 'string') {
+    throw new HttpValidationError(400, `${label} must be a string.`);
+  }
+  if (hasNullByte(value)) {
+    throw new HttpValidationError(400, `${label} contains invalid null bytes.`);
+  }
+  const cleaned = stripUnsafeControlChars(value, true);
+  if (required && !cleaned.trim()) {
+    throw new HttpValidationError(400, `${label} cannot be empty.`);
+  }
+  if (cleaned.length > maxLen) {
+    throw new HttpValidationError(413, `${label} exceeds maximum length (${maxLen} characters).`);
+  }
+  return cleaned;
+}
+
+interface ParsedLessonContext {
+  courseTitle: string;
+  lessonTitle: string;
+  language: 'python' | 'javascript';
+  explanation: string;
+  exampleCode: string;
+  task: string;
+  functionName: string;
+  userCode: string;
+  uiLang: 'en' | 'sq';
+}
+
+function parseLessonContextPayload(raw: unknown): ParsedLessonContext {
+  if (!isPlainObject(raw)) {
+    throw new HttpValidationError(400, 'Lesson context object is required.');
+  }
+  const unexpected = findUnexpectedKeys(raw, [
+    'courseTitle',
+    'lessonTitle',
+    'language',
+    'explanation',
+    'exampleCode',
+    'task',
+    'functionName',
+    'userCode',
+    'uiLang',
+  ]);
+  if (unexpected.length > 0) {
+    throw new HttpValidationError(400, `Unexpected lesson context field(s): ${unexpected.join(', ')}.`);
+  }
+  const rawLang = raw.language;
+  if (rawLang !== 'python' && rawLang !== 'javascript') {
+    throw new HttpValidationError(400, 'Language must be "python" or "javascript".');
+  }
+  const uiLang = raw.uiLang === 'sq' ? 'sq' : 'en';
+
+  return {
+    courseTitle: validateCourseStringField(raw.courseTitle, 'courseTitle', 200),
+    lessonTitle: validateCourseStringField(raw.lessonTitle, 'lessonTitle', 240, true),
+    language: rawLang,
+    explanation: validateCourseStringField(raw.explanation, 'explanation', MAX_LESSON_FIELD_CHARS),
+    exampleCode: validateCourseStringField(raw.exampleCode, 'exampleCode', MAX_LESSON_FIELD_CHARS),
+    task: validateCourseStringField(raw.task, 'task', MAX_LESSON_FIELD_CHARS, true),
+    functionName: validateCourseStringField(raw.functionName, 'functionName', 100, true),
+    userCode: validateCourseStringField(raw.userCode, 'userCode', MAX_CODE_CHARS),
+    uiLang,
+  };
+}
+
 function extractGeminiError(err: unknown): { status: number; message: string } {
   if (err instanceof HttpValidationError) {
     return {
@@ -1226,6 +1338,36 @@ async function startServer() {
     },
   });
 
+  const courseUploadLimiter = rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    limit: COURSE_UPLOAD_MAX_REQUESTS,
+    standardHeaders: 'draft-7',
+    legacyHeaders: true,
+    handler: (req: Request, res: Response) => {
+      const retryAfterSeconds = getRetryAfterSeconds(req as RateLimitedRequest);
+      res.status(429).json({
+        error: `Too many course uploads (max ${COURSE_UPLOAD_MAX_REQUESTS} per 15 minutes). Please try again in ${formatRetryDuration(retryAfterSeconds)}.`,
+        code: 'COURSE_UPLOAD_RATE_LIMIT_EXCEEDED',
+        retryAfterSeconds,
+      });
+    },
+  });
+
+  const courseAiLimiter = rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    limit: COURSE_AI_MAX_REQUESTS,
+    standardHeaders: 'draft-7',
+    legacyHeaders: true,
+    handler: (req: Request, res: Response) => {
+      const retryAfterSeconds = getRetryAfterSeconds(req as RateLimitedRequest);
+      res.status(429).json({
+        error: `Too many AI review or tutor requests. Please try again in ${formatRetryDuration(retryAfterSeconds)}.`,
+        code: 'COURSE_AI_RATE_LIMIT_EXCEEDED',
+        retryAfterSeconds,
+      });
+    },
+  });
+
   app.use(globalEndpointLimiter);
   app.use(express.json({ limit: MAX_JSON_BYTES }));
   app.use('/api', apiLimiter);
@@ -1286,6 +1428,286 @@ async function startServer() {
       });
     } catch {
       res.status(401).json({ error: 'Invalid or expired authentication token.' });
+    }
+  });
+
+  app.post('/api/courses/upload-gate', courseUploadLimiter, async (req: Request, res: Response) => {
+    const authHeader = req.headers.authorization;
+    if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Authentication required for course uploads.' });
+      return;
+    }
+    const idToken = authHeader.slice('Bearer '.length).trim();
+    if (
+      !idToken ||
+      idToken.length < 20 ||
+      idToken.length > MAX_ID_TOKEN_CHARS ||
+      /[\s\u0000-\u001F\u007F]/.test(idToken)
+    ) {
+      res.status(401).json({ error: 'Malformed authentication token.' });
+      return;
+    }
+
+    const adminAuth = getFirebaseAdminAuth();
+    if (adminAuth) {
+      try {
+        const decoded = await adminAuth.verifyIdToken(idToken);
+        if (!decoded.email_verified) {
+          res.status(403).json({ error: 'A verified email is required for course uploads.' });
+          return;
+        }
+      } catch {
+        res.status(401).json({ error: 'Invalid or expired authentication token.' });
+        return;
+      }
+    }
+
+    const safeBody = isPlainObject(req.body) ? req.body : {};
+    const rawCount = Number(safeBody.lessonCount ?? 0);
+    if (!Number.isInteger(rawCount) || rawCount < 1 || rawCount > 500) {
+      res.status(400).json({ error: 'Lesson count must be an integer between 1 and 500.' });
+      return;
+    }
+
+    const rlReq = req as RateLimitedRequest;
+    res.json({
+      allowed: true,
+      maxUploadsPerWindow: COURSE_UPLOAD_MAX_REQUESTS,
+      remainingUploads:
+        typeof rlReq.rateLimit?.remaining === 'number'
+          ? Math.max(0, rlReq.rateLimit.remaining)
+          : COURSE_UPLOAD_MAX_REQUESTS - 1,
+    });
+  });
+
+  app.post('/api/courses/ai-review', courseAiLimiter, async (req: Request, res: Response) => {
+    try {
+      const body = isPlainObject(req.body) ? req.body : null;
+      if (!body) {
+        res.status(400).json({ error: 'Invalid JSON request payload.' });
+        return;
+      }
+      const unexpected = findUnexpectedKeys(body, ['lesson', 'testSummary', 'allTestsPassed', 'stdout', 'runtimeError']);
+      if (unexpected.length > 0) {
+        res.status(400).json({ error: `Unexpected request field(s): ${unexpected.join(', ')}.` });
+        return;
+      }
+
+      const lesson = parseLessonContextPayload(body.lesson);
+      if (!lesson.userCode.trim()) {
+        res.status(400).json({ error: 'Write some code in the editor before requesting an AI review.' });
+        return;
+      }
+
+      const allTestsPassed = Boolean(body.allTestsPassed);
+      const testSummary = validateCourseStringField(body.testSummary, 'testSummary', 4000);
+      const stdout = validateCourseStringField(body.stdout, 'stdout', 2000);
+      const runtimeError = validateCourseStringField(body.runtimeError, 'runtimeError', 2000);
+
+      const ai = createGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          error: 'GEMINI_API_KEY is not configured yet. Add your Gemini API key in Settings > Secrets and retry.',
+        });
+        return;
+      }
+
+      const langDirective =
+        lesson.uiLang === 'sq'
+          ? 'Write all text fields (verdictTitle, feedback, conceptCheck, suggestions) in clear, natural Albanian (Shqip), keeping code identifiers and keywords in English.'
+          : 'Write all text fields (verdictTitle, feedback, conceptCheck, suggestions) in clear, encouraging English.';
+
+      const systemInstruction = [
+        'You are the QUIZZARD AI Code Reviewer, a friendly and thorough programming instructor.',
+        'Your job is to inspect a student\'s implementation of a coding lesson after they learned the worked example.',
+        'Evaluate:',
+        '1. Does the code genuinely implement the requested function and solve the task using general logic (NOT hardcoding specific test inputs/outputs or returning dummy constants)?',
+        '2. Does it apply the concept introduced in the worked example cleanly and accurately?',
+        '3. Set `approved: true` ONLY when BOTH: (a) all automated tests passed (`allTestsPassed === true`) AND (b) the implementation is genuine, general, and free of cheating/hardcoding or glaring logic flaws.',
+        '4. If `allTestsPassed` is false OR if the student hardcoded test answers / left `pass` / missed a key requirement from the task, set `approved: false` and give constructive, specific guidance WITHOUT pasting the complete final answer.',
+        langDirective,
+        'Keep `feedback` concise (2-4 sentences) and `suggestions` to 0-3 short actionable bullet strings.',
+      ].join('\n');
+
+      const reviewPrompt = [
+        `Course: ${lesson.courseTitle || 'Coding Course'} (${lesson.language})`,
+        `Lesson: ${lesson.lessonTitle}`,
+        `Expected function name: ${lesson.functionName}`,
+        '',
+        '--- LESSON EXPLANATION ---',
+        lesson.explanation || '(none)',
+        '',
+        '--- WORKED EXAMPLE THE STUDENT STUDIED ---',
+        lesson.exampleCode || '(none)',
+        '',
+        '--- ASSIGNED TASK ---',
+        lesson.task,
+        '',
+        '--- STUDENT IMPLEMENTATION ---',
+        lesson.userCode,
+        '',
+        '--- AUTOMATED TEST RUN ---',
+        `All tests passed: ${allTestsPassed ? 'YES' : 'NO'}`,
+        runtimeError ? `Runtime/Syntax error: ${runtimeError}` : 'Runtime/Syntax error: none',
+        stdout ? `Captured output:\n${stdout}` : 'Captured output: (none)',
+        testSummary ? `Test details:\n${testSummary}` : 'Test details: (not run yet)',
+      ].join('\n');
+
+      const response = await ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: reviewPrompt,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+          responseSchema: CODE_REVIEW_SCHEMA,
+        },
+      });
+
+      const rawText = (response.text ?? '').trim();
+      if (!rawText) {
+        res.status(502).json({ error: 'Gemini returned an empty code review. Please try again.' });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as {
+        approved?: unknown;
+        verdictTitle?: unknown;
+        feedback?: unknown;
+        conceptCheck?: unknown;
+        suggestions?: unknown;
+      };
+
+      const approved = Boolean(parsed.approved) && allTestsPassed;
+      const verdictTitle = cleanCell(parsed.verdictTitle, 140) || (approved ? 'Implementation approved!' : 'Needs a quick fix');
+      const feedback = validateCourseStringField(
+        typeof parsed.feedback === 'string' ? parsed.feedback : '',
+        'feedback',
+        2000
+      ).trim() || 'Review completed.';
+      const conceptCheck = cleanCell(parsed.conceptCheck, 400);
+      const suggestions = Array.isArray(parsed.suggestions)
+        ? parsed.suggestions
+            .filter((item): item is string => typeof item === 'string')
+            .map((item) => cleanCell(item, 320))
+            .filter(Boolean)
+            .slice(0, 3)
+        : [];
+
+      res.json({
+        approved,
+        verdictTitle,
+        feedback,
+        conceptCheck,
+        suggestions,
+      });
+    } catch (err) {
+      const mapped = extractGeminiError(err);
+      res.status(mapped.status).json({ error: mapped.message });
+    }
+  });
+
+  app.post('/api/courses/ai-chat', courseAiLimiter, async (req: Request, res: Response) => {
+    try {
+      const body = isPlainObject(req.body) ? req.body : null;
+      if (!body) {
+        res.status(400).json({ error: 'Invalid JSON request payload.' });
+        return;
+      }
+      const unexpected = findUnexpectedKeys(body, ['message', 'history', 'lesson', 'latestStatus']);
+      if (unexpected.length > 0) {
+        res.status(400).json({ error: `Unexpected request field(s): ${unexpected.join(', ')}.` });
+        return;
+      }
+
+      const message = validateCourseStringField(body.message, 'message', 2000, true).trim();
+      const lesson = parseLessonContextPayload(body.lesson);
+      const latestStatus = validateCourseStringField(body.latestStatus, 'latestStatus', 2000);
+
+      // Validate multi-turn history array directly
+      const rawHistory = body.history;
+      const history: ChatHistoryEntry[] = [];
+      if (rawHistory !== undefined && rawHistory !== null) {
+        if (!Array.isArray(rawHistory)) {
+          throw new HttpValidationError(400, 'Chat history must be an array.');
+        }
+        if (rawHistory.length > MAX_HISTORY_ITEMS) {
+          throw new HttpValidationError(400, `Chat history cannot exceed ${MAX_HISTORY_ITEMS} messages.`);
+        }
+        for (let i = 0; i < rawHistory.length; i += 1) {
+          const item = rawHistory[i];
+          if (!isPlainObject(item)) {
+            throw new HttpValidationError(400, `History item #${i + 1} is invalid.`);
+          }
+          const extra = findUnexpectedKeys(item, ['role', 'text']);
+          if (extra.length > 0) {
+            throw new HttpValidationError(400, `History item #${i + 1} contains unexpected fields.`);
+          }
+          if (item.role !== 'user' && item.role !== 'model') {
+            throw new HttpValidationError(400, `History item #${i + 1} has an invalid role.`);
+          }
+          const text = validateCourseStringField(item.text, `history[${i}].text`, 3000, true).trim();
+          history.push({ role: item.role, text });
+        }
+      }
+
+      const ai = createGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          error: 'GEMINI_API_KEY is not configured yet. Add your Gemini API key in Settings > Secrets and retry.',
+        });
+        return;
+      }
+
+      const langDirective =
+        lesson.uiLang === 'sq'
+          ? 'Reply in clear, friendly Albanian (Shqip), keeping code snippets and identifiers in English.'
+          : 'Reply in clear, friendly English.';
+
+      const systemInstruction = [
+        'You are the QUIZZARD AI Coding Tutor, a patient, encouraging computer science mentor embedded inside an interactive coding lesson.',
+        'Your role:',
+        '- Help the student understand the worked example first (break it down line by line if asked).',
+        '- Guide them as they write their own solution to the task, using their live editor code and test results below.',
+        '- Explain errors clearly, give small focused hints, and encourage good coding practices.',
+        '- Do NOT immediately hand over the complete final solution unless the student explicitly asks for it after trying.',
+        '- Keep responses concise, structured with short paragraphs or bullet points, and easy to scan inside a chat panel.',
+        langDirective,
+        '',
+        '=== CURRENT LESSON CONTEXT ===',
+        `Course: ${lesson.courseTitle || 'Coding Course'} (${lesson.language})`,
+        `Lesson: ${lesson.lessonTitle}`,
+        `Function to write: ${lesson.functionName}`,
+        `Explanation:\n${lesson.explanation || '(none)'}`,
+        `Worked Example:\n${lesson.exampleCode || '(none)'}`,
+        `Task:\n${lesson.task}`,
+        `Student's Current Editor Code:\n${lesson.userCode || '(empty)'}`,
+        latestStatus ? `Latest Test / AI Review Status:\n${latestStatus}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const chat = ai.chats.create({
+        model: GEMINI_MODEL,
+        history: history.map((entry) => ({
+          role: entry.role,
+          parts: [{ text: entry.text }],
+        })),
+        config: {
+          systemInstruction,
+        },
+      });
+
+      const response = await chat.sendMessage({ message });
+      const reply = (response.text ?? '').trim();
+      if (!reply) {
+        res.status(502).json({ error: 'The AI tutor returned an empty reply. Please try again.' });
+        return;
+      }
+
+      res.json({ reply });
+    } catch (err) {
+      const mapped = extractGeminiError(err);
+      res.status(mapped.status).json({ error: mapped.message });
     }
   });
 

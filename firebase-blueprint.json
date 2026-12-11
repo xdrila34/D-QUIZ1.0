@@ -429,6 +429,259 @@
         "hiddenByUid",
         "createdAt"
       ]
+    },
+    "CodingCourse": {
+      "title": "CodingCourse",
+      "description": "Interactive coding course containing ordered lessons, managed by verified admins and readable publicly when published.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Course document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the coding course.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Short summary of what students will learn.",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming language executed in-browser for this course.",
+          "enum": [
+            "python",
+            "javascript"
+          ]
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Cover emoji displayed on the course card.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the course is visible to students and guests."
+        },
+        "lessonCount": {
+          "type": "integer",
+          "description": "Number of lessons currently in this course (0 to 500)."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the verified admin who created the course (no PII).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the course was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the course was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "language",
+        "emoji",
+        "published",
+        "lessonCount",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseLesson": {
+      "title": "CourseLesson",
+      "description": "Single ordered interactive coding lesson belonging to a CodingCourse, with Markdown explanation, worked example, coding task, and automated test cases.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Lesson document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Parent course document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "integer",
+          "description": "1-based display and unlock order within the course (1 to 500)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Lesson title.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "explanation": {
+          "type": "string",
+          "description": "Lesson explanation in basic Markdown (max 100 KB).",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "exampleCode": {
+          "type": "string",
+          "description": "Read-only worked example code runnable in-browser (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "task": {
+          "type": "string",
+          "description": "Prompt describing what the student must code (max 100 KB).",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "starterCode": {
+          "type": "string",
+          "description": "Pre-filled code template in the editor (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "functionName": {
+          "type": "string",
+          "description": "Exact identifier name of the function the student must define.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+        },
+        "testsJson": {
+          "type": "string",
+          "description": "Serialized JSON array of {args, expected} test case pairs (max 100 KB).",
+          "minLength": 2,
+          "maxLength": 100000
+        },
+        "hint": {
+          "type": "string",
+          "description": "Optional hint shown on demand (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "solution": {
+          "type": "string",
+          "description": "Optional reference solution behind Show solution button (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming language for this lesson.",
+          "enum": [
+            "python",
+            "javascript"
+          ]
+        },
+        "coursePublished": {
+          "type": "boolean",
+          "description": "Denormalized published flag matching parent course for secure list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lesson was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lesson was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "courseId",
+        "order",
+        "title",
+        "explanation",
+        "exampleCode",
+        "task",
+        "starterCode",
+        "functionName",
+        "testsJson",
+        "hint",
+        "solution",
+        "language",
+        "coursePublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseLessonProgress": {
+      "title": "CourseLessonProgress",
+      "description": "Per-lesson coding progress for a signed-in student (completed flag, attempts count, last submitted code).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the student who owns this progress record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Course document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Lesson document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether all automated tests for this lesson have passed."
+        },
+        "attempts": {
+          "type": "integer",
+          "description": "Number of test runs attempted on this lesson."
+        },
+        "lastCode": {
+          "type": "string",
+          "description": "Most recent code saved or submitted by the student (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress was last saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "courseId",
+        "lessonId",
+        "completed",
+        "attempts",
+        "lastCode",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -456,6 +709,12 @@
       },
       "description": "Historical quiz attempt scores linked to a saved CSV for instant retry."
     },
+    "/users/{userId}/courseProgress/{progressId}": {
+      "schema": {
+        "$ref": "#/entities/CourseLessonProgress"
+      },
+      "description": "Per-lesson coding course progress (completed status, attempts, last code) isolated to the owning student and platform admins."
+    },
     "/admins/{adminId}": {
       "schema": {
         "$ref": "#/entities/AdminRecord"
@@ -473,6 +732,18 @@
         "$ref": "#/entities/CsvLibraryHiddenEntry"
       },
       "description": "Built-in starter CSV IDs removed from the shared CSV Library by verified bootstrap owners."
+    },
+    "/courses/{courseId}": {
+      "schema": {
+        "$ref": "#/entities/CodingCourse"
+      },
+      "description": "Interactive coding courses managed exclusively by verified admins (role='admin' or bootstrap owner) and readable publicly when published == true."
+    },
+    "/courses/{courseId}/lessons/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/CourseLesson"
+      },
+      "description": "Ordered lessons belonging to a coding course, managed exclusively by verified admins and readable publicly when parent course is published."
     }
   }
 }

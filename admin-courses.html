@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Coding Courses Manager — QUIZZARD by D.L</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=3" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon-64x64.png?v=3" />
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=3" />
+  <link rel="shortcut icon" type="image/x-icon" href="favicon.ico?v=3" />
+  <link rel="apple-touch-icon" sizes="192x192" href="favicon-192x192.png?v=3" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/theme.js"></script>
+  <script src="js/splash.js"></script>
+</head>
+<body data-page="admin-courses">
+  <!-- Top Navigation Bar -->
+  <header class="navbar" role="banner">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand" aria-label="QUIZZARD by D.L Home">
+        <span class="nav-logo-crop">
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-light"
+            width="224"
+            height="63"
+          />
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-dark"
+            width="224"
+            height="63"
+          />
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+        <a href="tutorial.html" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
+        <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
+        <a href="code.html" class="nav-link" data-i18n="nav_courses">Courses</a>
+        <div id="nav-lang-dropdown" class="nav-lang-dropdown">
+          <button type="button" id="nav-lang-btn" class="nav-lang-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-lang-menu" aria-label="Language">
+            <span id="nav-lang-active-flag" class="flag-icon" aria-hidden="true">
+              <svg width="18" height="12" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                <rect width="60" height="42" fill="#012169" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+              </svg>
+            </span>
+            <span id="nav-lang-active-label" class="nav-lang-label" data-i18n="lang_abbr_en">ENG</span>
+            <svg class="nav-lang-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div id="nav-lang-menu" class="nav-lang-menu is-hidden" role="menu" aria-label="Language" hidden>
+            <button type="button" class="nav-lang-option" data-lang-choice="en" role="menuitemradio" aria-checked="true" aria-label="English" title="English">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#012169" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                  <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                  <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_en">ENG</span>
+            </button>
+            <button type="button" class="nav-lang-option" data-lang-choice="sq" role="menuitemradio" aria-checked="false" aria-label="Shqip" title="Shqip">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#E41E20" />
+                  <g fill="#111111">
+                    <circle cx="26.5" cy="11.5" r="2.1" />
+                    <circle cx="33.5" cy="11.5" r="2.1" />
+                    <path d="M24.2 11L21.5 10.2L24 12.6Z" />
+                    <path d="M35.8 11L38.5 10.2L36 12.6Z" />
+                    <path d="M27 13L28.5 17.5H31.5L33 13L31 15L30 13.5L29 15Z" />
+                    <path d="M30 17L24 14.5L18.5 12L17 15.5L22.5 18L17.5 19.5L23.5 21.5L27 20.5L28 28.5L24.5 32.5L26.5 33.5L29.5 29.5L30 34.5L30.5 29.5L33.5 33.5L35.5 32.5L32 28.5L33 20.5L36.5 21.5L42.5 19.5L37.5 18L43 15.5L41.5 12L36 14.5Z" />
+                  </g>
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_sq">ALB</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="nav-prompt-btn" class="nav-prompt-cta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 4H6C4.89543 4 4 4.89543 4 6V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M14 4H20V10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M20 4L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span data-i18n="nav_ai_prompt">AI Prompt</span>
+        </button>
+        <button type="button" id="nav-auth-btn" class="btn btn-secondary btn-sm nav-auth-btn">
+          <span data-i18n="nav_sign_in">Sign In</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <div class="admin-layout">
+      <!-- State 1: Loading -->
+      <section id="admin-loading-view" class="card account-auth-card">
+        <p class="hero-subtitle" data-i18n="adm_loading">Verifying admin session...</p>
+      </section>
+
+      <!-- State 2: Signed-Out Gate -->
+      <section id="admin-signed-out-view" class="account-signed-out is-hidden" hidden>
+        <div class="card account-auth-card">
+          <span class="mode-index" data-i18n="adm_course_kicker">Admin Course Studio</span>
+          <h1 class="hero-title" data-i18n="adm_course_signin_title">Admin Authentication Required</h1>
+          <p class="hero-subtitle" data-i18n="adm_course_signin_desc">
+            Sign in with an admin Google account to create, edit, publish, or upload coding courses.
+          </p>
+          <div class="account-auth-actions">
+            <button type="button" id="admin-signin-btn" class="btn btn-primary btn-lg account-google-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M21.8 10.2H12v3.9h5.6c-.3 1.5-1.4 3.4-5.6 3.4-3.4 0-6.1-2.8-6.1-6.2S8.6 5.1 12 5.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 2.4 14.7 1.5 12 1.5 6.2 1.5 1.5 6.2 1.5 12S6.2 22.5 12 22.5c6.1 0 10.1-4.3 10.1-10.3 0-.7-.1-1.4-.3-2z" />
+              </svg>
+              <span data-i18n="adm_signin_btn">Sign In as Admin</span>
+            </button>
+            <a href="code.html" class="btn btn-secondary btn-lg" data-i18n="code_back_to_courses">View Courses</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- State 3: Unauthorized Gate -->
+      <section id="admin-denied-view" class="account-signed-out is-hidden" hidden>
+        <div class="card account-auth-card">
+          <span class="mode-index" data-i18n="adm_course_kicker">Admin Course Studio</span>
+          <h1 class="hero-title" data-i18n="adm_denied_title">Access Restricted</h1>
+          <p id="admin-denied-message" class="hero-subtitle">
+            Only accounts with role = "admin" can manage coding courses.
+          </p>
+          <div class="account-auth-actions">
+            <button type="button" id="admin-switch-btn" class="btn btn-primary btn-lg" data-i18n="adm_switch_account">
+              Switch Google Account
+            </button>
+            <a href="code.html" class="btn btn-secondary btn-lg" data-i18n="code_back_to_courses">View Courses</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- State 4: Authorized Courses Admin Console -->
+      <section id="admin-console-view" class="admin-console is-hidden" hidden>
+        <div class="card admin-header-card">
+          <nav class="admin-subnav" aria-label="Admin Console Pages">
+            <a href="admin.html" id="subnav-users-link" class="admin-subnav-link" data-i18n="adm_tab_users">Users &amp; Access</a>
+            <a href="admin-courses.html" class="admin-subnav-link is-active" aria-current="page" data-i18n="adm_tab_courses">Coding Courses</a>
+            <a href="admin-library.html" id="subnav-library-link" class="admin-subnav-link" data-i18n="adm_tab_library">CSV Library</a>
+          </nav>
+
+          <div class="admin-header-top">
+            <div class="admin-header-copy">
+              <div class="admin-kicker-row">
+                <span class="mode-index" data-i18n="adm_course_kicker">Admin Course Studio</span>
+                <span id="admin-actor-badge" class="admin-role-badge is-owner"></span>
+              </div>
+              <h1 class="admin-title" data-i18n="adm_course_page_title">Coding Courses &amp; Lessons Manager</h1>
+              <p class="admin-subtitle" data-i18n="adm_course_page_subtitle">
+                Create Python or JavaScript coding courses, reorder or edit lessons, and bulk-upload lessons via CSV with live validation.
+              </p>
+            </div>
+            <div class="admin-header-actions">
+              <button type="button" id="adm-seed-python-btn" class="btn btn-secondary btn-sm" data-i18n="adm_course_seed_btn">
+                Seed Python Basics
+              </button>
+              <button type="button" id="adm-download-sample-csv-btn" class="btn btn-secondary btn-sm" data-i18n="adm_course_sample_csv">
+                Download Sample CSV
+              </button>
+              <button type="button" id="adm-courses-refresh-btn" class="btn btn-secondary btn-sm" data-i18n="adm_refresh">
+                Refresh Data
+              </button>
+              <a href="code.html" class="btn btn-primary btn-sm" data-i18n="adm_course_open_student">Open Courses Page</a>
+            </div>
+          </div>
+
+          <div id="admin-courses-banner" class="account-banner is-hidden" role="status" aria-live="polite" hidden></div>
+
+          <div class="results-stats-grid account-stats-grid">
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="adm_course_stat_total">Total Courses</span>
+              <span class="stat-value" id="adm-course-stat-total">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="adm_course_stat_pub">Published</span>
+              <span class="stat-value stat-correct" id="adm-course-stat-pub">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="adm_course_stat_draft">Drafts</span>
+              <span class="stat-value" id="adm-course-stat-draft">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="adm_course_stat_lessons">Total Lessons</span>
+              <span class="stat-value" id="adm-course-stat-lessons">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Course Create / Edit + Directory Grid -->
+        <div class="admin-courses-top-grid">
+          <!-- Create / Edit Course Form -->
+          <div class="card admin-panel">
+            <div class="admin-panel-header">
+              <h2 id="course-form-heading" class="admin-panel-title" data-i18n="adm_course_create_title">Create New Course</h2>
+              <button type="button" id="course-form-reset-btn" class="btn btn-secondary btn-sm is-hidden" hidden data-i18n="adm_course_cancel_edit">Cancel Edit</button>
+            </div>
+            <form id="admin-course-form" class="admin-course-form" novalidate>
+              <input type="hidden" id="course-edit-id" value="" />
+              <div class="admin-course-form-row">
+                <div class="admin-library-field admin-emoji-field">
+                  <label for="course-emoji-input" class="admin-library-label" data-i18n="adm_course_field_emoji">Emoji</label>
+                  <input type="text" id="course-emoji-input" class="form-control" maxlength="16" value="🐍" required />
+                </div>
+                <div class="admin-library-field">
+                  <label for="course-title-input" class="admin-library-label" data-i18n="adm_course_field_title">Course Title</label>
+                  <input type="text" id="course-title-input" class="form-control" maxlength="140" placeholder="e.g. Python Basics" required />
+                </div>
+              </div>
+              <div class="admin-library-field">
+                <label for="course-desc-input" class="admin-library-label" data-i18n="adm_course_field_desc">Description</label>
+                <textarea id="course-desc-input" class="form-control" rows="2" maxlength="600" placeholder="Short overview shown on the course card..." required></textarea>
+              </div>
+              <div class="admin-course-form-row">
+                <div class="admin-library-field">
+                  <label for="course-lang-select" class="admin-library-label" data-i18n="adm_course_field_lang">Language</label>
+                  <select id="course-lang-select" class="form-control">
+                    <option value="python">Python</option>
+                    <option value="javascript">JavaScript</option>
+                  </select>
+                </div>
+                <div class="admin-library-field admin-checkbox-field">
+                  <label class="admin-toggle-label">
+                    <input type="checkbox" id="course-published-check" checked />
+                    <span data-i18n="adm_course_field_published">Published (visible to students)</span>
+                  </label>
+                </div>
+              </div>
+              <div class="admin-library-form-actions">
+                <button type="submit" id="course-save-btn" class="btn btn-primary btn-sm" data-i18n="adm_course_save_btn">Save Course</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Courses List -->
+          <div class="card admin-panel">
+            <div class="admin-panel-header">
+              <h2 class="admin-panel-title" data-i18n="adm_course_list_title">Your Courses</h2>
+              <span id="adm-course-list-count" class="vault-count-label">0 courses</span>
+            </div>
+            <div id="admin-courses-list" class="admin-courses-list"></div>
+            <div id="admin-courses-empty" class="account-empty-state is-hidden" hidden>
+              <p data-i18n="adm_course_list_empty">No courses in Firestore yet. Create one or click "Seed Python Basics" above.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Course Lesson Manager & Bulk CSV Upload -->
+        <div id="admin-lessons-workspace" class="admin-lessons-workspace is-hidden" hidden>
+          <!-- Course Lesson List -->
+          <div class="card admin-panel">
+            <div class="admin-panel-header">
+              <div>
+                <h2 class="admin-panel-title">
+                  <span id="selected-course-emoji" aria-hidden="true">🐍</span>
+                  <span id="selected-course-title">Selected Course</span>
+                  <span id="selected-course-lang-badge" class="course-lang-badge">Python</span>
+                </h2>
+                <p class="admin-subtitle" data-i18n="adm_course_lessons_sub">
+                  Reorder lessons, edit or add individual lessons, or bulk-import lessons from a UTF-8 CSV file.
+                </p>
+              </div>
+              <div class="admin-header-actions">
+                <button type="button" id="adm-export-course-csv-btn" class="btn btn-secondary btn-sm" data-i18n="adm_course_export_csv">
+                  Export Course as CSV
+                </button>
+                <button type="button" id="adm-new-lesson-btn" class="btn btn-primary btn-sm" data-i18n="adm_course_add_lesson">
+                  + Add Lesson
+                </button>
+              </div>
+            </div>
+
+            <div id="admin-lessons-list" class="admin-lessons-list"></div>
+            <div id="admin-lessons-empty" class="account-empty-state is-hidden" hidden>
+              <p data-i18n="adm_course_lessons_empty">This course has no lessons yet. Add a lesson below or upload a CSV.</p>
+            </div>
+          </div>
+
+          <!-- Single Lesson Add / Edit Form -->
+          <div id="admin-lesson-form-panel" class="card admin-panel">
+            <div class="admin-panel-header">
+              <h2 id="lesson-form-heading" class="admin-panel-title" data-i18n="adm_lesson_form_add">Add Lesson</h2>
+              <button type="button" id="lesson-form-cancel-btn" class="btn btn-secondary btn-sm is-hidden" hidden data-i18n="adm_course_cancel_edit">Cancel Edit</button>
+            </div>
+            <form id="admin-lesson-form" class="admin-lesson-form" novalidate>
+              <input type="hidden" id="lesson-edit-id" value="" />
+              <div class="admin-course-form-row">
+                <div class="admin-library-field admin-order-field">
+                  <label for="lesson-order-input" class="admin-library-label" data-i18n="adm_lesson_order">Order</label>
+                  <input type="number" id="lesson-order-input" class="form-control" min="1" max="500" value="1" required />
+                </div>
+                <div class="admin-library-field">
+                  <label for="lesson-title-input" class="admin-library-label" data-i18n="adm_lesson_title">Lesson Title</label>
+                  <input type="text" id="lesson-title-input" class="form-control" maxlength="180" placeholder="e.g. Functions & Return Values" required />
+                </div>
+                <div class="admin-library-field">
+                  <label for="lesson-fn-input" class="admin-library-label" data-i18n="adm_lesson_fn">Function Name</label>
+                  <input type="text" id="lesson-fn-input" class="form-control font-mono" maxlength="100" placeholder="e.g. add_numbers" required />
+                </div>
+              </div>
+
+              <div class="admin-course-form-row">
+                <div class="admin-library-field">
+                  <label for="lesson-explanation-input" class="admin-library-label" data-i18n="adm_lesson_explanation">Explanation (Markdown supported)</label>
+                  <textarea id="lesson-explanation-input" class="form-control" rows="4" required></textarea>
+                </div>
+                <div class="admin-library-field">
+                  <label for="lesson-task-input" class="admin-library-label" data-i18n="adm_lesson_task">Task Instructions</label>
+                  <textarea id="lesson-task-input" class="form-control" rows="4" required></textarea>
+                </div>
+              </div>
+
+              <div class="admin-course-form-row">
+                <div class="admin-library-field">
+                  <label for="lesson-example-input" class="admin-library-label" data-i18n="adm_lesson_example">Example Code (read-only + Run button)</label>
+                  <textarea id="lesson-example-input" class="form-control font-mono" rows="4"></textarea>
+                </div>
+                <div class="admin-library-field">
+                  <label for="lesson-starter-input" class="admin-library-label" data-i18n="adm_lesson_starter">Starter Code (pre-filled in editor)</label>
+                  <textarea id="lesson-starter-input" class="form-control font-mono" rows="4" required></textarea>
+                </div>
+              </div>
+
+              <div class="admin-library-field">
+                <label for="lesson-tests-input" class="admin-library-label" data-i18n="adm_lesson_tests">Tests ([args] =&gt; expected separated by | )</label>
+                <input type="text" id="lesson-tests-input" class="form-control font-mono" placeholder='[2, 3] => 5 | [10, 20] => 30' required />
+              </div>
+
+              <div class="admin-course-form-row">
+                <div class="admin-library-field">
+                  <label for="lesson-hint-input" class="admin-library-label" data-i18n="adm_lesson_hint">Hint (optional)</label>
+                  <textarea id="lesson-hint-input" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="admin-library-field">
+                  <label for="lesson-solution-input" class="admin-library-label" data-i18n="adm_lesson_solution">Reference Solution (optional)</label>
+                  <textarea id="lesson-solution-input" class="form-control font-mono" rows="2"></textarea>
+                </div>
+              </div>
+
+              <div class="admin-library-form-actions">
+                <button type="submit" id="lesson-save-btn" class="btn btn-primary btn-sm" data-i18n="adm_lesson_save_btn">Save Lesson</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Bulk CSV Upload with Live Preview & Error Fixing -->
+          <div class="card admin-panel">
+            <div class="admin-panel-header">
+              <div>
+                <h2 class="admin-panel-title" data-i18n="adm_csv_bulk_title">Bulk Upload Lessons from CSV</h2>
+                <p class="admin-subtitle" data-i18n="adm_csv_bulk_desc">
+                  UTF-8 CSV (quoted multi-line cells allowed). Columns: lesson_order, title, explanation, example_code, task, starter_code, function_name, tests, hint, solution. Max 500 lessons, 100 KB per cell.
+                </p>
+              </div>
+            </div>
+
+            <div id="course-csv-dropzone" class="admin-library-dropzone" tabindex="0" role="button" aria-label="Upload course lessons CSV">
+              <input type="file" id="course-csv-file-input" class="visually-hidden" accept=".csv,text/csv" />
+              <div class="admin-library-dropzone-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M17 8L12 3L7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M12 3V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div class="admin-library-dropzone-copy">
+                <strong data-i18n="adm_csv_drop_title">Drop a Course Lessons .csv file here, or click to browse</strong>
+                <span data-i18n="adm_csv_drop_meta">Every row is validated and previewed before saving — fix or skip bad rows inline.</span>
+              </div>
+            </div>
+
+            <div id="course-csv-file-errors" class="lesson-error-box is-hidden" role="alert" hidden></div>
+
+            <div id="course-csv-preview-wrap" class="course-csv-preview-wrap is-hidden" hidden>
+              <div class="course-csv-preview-toolbar">
+                <div id="course-csv-preview-summary" class="course-csv-preview-summary"></div>
+                <div class="course-csv-preview-controls">
+                  <label class="admin-toggle-label">
+                    <input type="checkbox" id="course-csv-replace-check" />
+                    <span data-i18n="adm_csv_replace_existing">Replace existing lessons in this course</span>
+                  </label>
+                  <button type="button" id="course-csv-clear-btn" class="btn btn-secondary btn-sm" data-i18n="adm_lib_clear_btn">Clear</button>
+                  <button type="button" id="course-csv-import-btn" class="btn btn-primary btn-sm" data-i18n="adm_csv_import_btn">Import Valid Rows</button>
+                </div>
+              </div>
+
+              <!-- Inline Row Fix Editor -->
+              <div id="course-csv-row-editor" class="course-csv-row-editor is-hidden" hidden>
+                <div class="admin-panel-header">
+                  <h3 id="csv-row-editor-title" class="admin-panel-title">Fix CSV Row</h3>
+                  <button type="button" id="csv-row-editor-close" class="btn btn-secondary btn-sm" data-i18n="confirm_cancel">Cancel</button>
+                </div>
+                <div class="admin-course-form-row">
+                  <div class="admin-library-field admin-order-field">
+                    <label for="csv-fix-order" class="admin-library-label">lesson_order</label>
+                    <input type="text" id="csv-fix-order" class="form-control" />
+                  </div>
+                  <div class="admin-library-field">
+                    <label for="csv-fix-title" class="admin-library-label">title</label>
+                    <input type="text" id="csv-fix-title" class="form-control" />
+                  </div>
+                  <div class="admin-library-field">
+                    <label for="csv-fix-fn" class="admin-library-label">function_name</label>
+                    <input type="text" id="csv-fix-fn" class="form-control font-mono" />
+                  </div>
+                </div>
+                <div class="admin-library-field">
+                  <label for="csv-fix-tests" class="admin-library-label">tests</label>
+                  <input type="text" id="csv-fix-tests" class="form-control font-mono" />
+                </div>
+                <div class="admin-course-form-row">
+                  <div class="admin-library-field">
+                    <label for="csv-fix-explanation" class="admin-library-label">explanation</label>
+                    <textarea id="csv-fix-explanation" class="form-control" rows="3"></textarea>
+                  </div>
+                  <div class="admin-library-field">
+                    <label for="csv-fix-task" class="admin-library-label">task</label>
+                    <textarea id="csv-fix-task" class="form-control" rows="3"></textarea>
+                  </div>
+                </div>
+                <div class="admin-course-form-row">
+                  <div class="admin-library-field">
+                    <label for="csv-fix-example" class="admin-library-label">example_code</label>
+                    <textarea id="csv-fix-example" class="form-control font-mono" rows="2"></textarea>
+                  </div>
+                  <div class="admin-library-field">
+                    <label for="csv-fix-starter" class="admin-library-label">starter_code</label>
+                    <textarea id="csv-fix-starter" class="form-control font-mono" rows="2"></textarea>
+                  </div>
+                </div>
+                <div class="admin-course-form-row">
+                  <div class="admin-library-field">
+                    <label for="csv-fix-hint" class="admin-library-label">hint</label>
+                    <input type="text" id="csv-fix-hint" class="form-control" />
+                  </div>
+                  <div class="admin-library-field">
+                    <label for="csv-fix-solution" class="admin-library-label">solution</label>
+                    <textarea id="csv-fix-solution" class="form-control font-mono" rows="2"></textarea>
+                  </div>
+                </div>
+                <div class="admin-library-form-actions">
+                  <button type="button" id="csv-row-editor-apply" class="btn btn-primary btn-sm" data-i18n="adm_csv_apply_fix">Apply &amp; Re-validate Row</button>
+                </div>
+              </div>
+
+              <div class="admin-table-wrap">
+                <table class="admin-table course-csv-preview-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="adm_csv_col_skip">Skip</th>
+                      <th>#</th>
+                      <th data-i18n="adm_lesson_order">Order</th>
+                      <th data-i18n="adm_lesson_title">Title</th>
+                      <th data-i18n="adm_lesson_fn">Function</th>
+                      <th data-i18n="adm_csv_col_tests">Tests</th>
+                      <th data-i18n="adm_csv_col_status">Validation</th>
+                      <th data-i18n="adm_col_actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="course-csv-preview-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="site-footer-inner">
+      <div class="footer-brand-note">
+        <a href="index.html" class="footer-logo-badge" aria-label="QUIZZARD by D.L Home">
+          <span class="footer-logo-crop">
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-light"
+              width="194"
+              height="55"
+            />
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-dark"
+              width="194"
+              height="55"
+            />
+          </span>
+        </a>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span data-i18n="footer_note">Use instantly in your browser without an account, or sign in anytime to save CSVs and quiz scores.</span>
+      </div>
+      <div class="footer-actions">
+        <div class="footer-theme-toggle" role="group" aria-label="Theme">
+          <button type="button" class="footer-theme-btn" data-theme-choice="light" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2" />
+              <path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span data-i18n="theme_light">Light</span>
+          </button>
+          <button type="button" class="footer-theme-btn" data-theme-choice="dark" aria-pressed="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="theme_dark">Dark</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- AI PROMPT MODAL -->
+  <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <h2 id="modal-prompt-title" class="modal-title" data-i18n="modal_prompt_title_home">AI CSV Prompt Generator</h2>
+        <button type="button" id="modal-prompt-close" class="modal-close-btn" aria-label="Close AI Prompt modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-description" data-i18n="modal_prompt_desc_home">
+          Choose the mode and language below, then copy the prompt and give it to any AI agent with your study material.
+        </p>
+        <div class="modal-toolbar">
+          <div class="modal-toolbar-group">
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_version_label">Version</span>
+              <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt version">
+                <button type="button" class="filter-tab" data-mode="quiz" role="tab" aria-selected="false" data-i18n="nav_quiz">Quiz</button>
+                <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+                <button type="button" class="filter-tab" data-mode="course" role="tab" aria-selected="false" data-i18n="prompt_mode_course">Coding Course</button>
+              </div>
+            </div>
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_lang_label">Language</span>
+              <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
+                <button type="button" class="filter-tab" data-lang="en" role="tab" aria-selected="false" data-i18n="lang_en">English</button>
+                <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false" data-i18n="lang_sq">Shqip</button>
+              </div>
+            </div>
+            <div id="prompt-count-pair" class="modal-toolbar-pair">
+              <span class="prompt-count-label-wrap">
+                <label for="prompt-question-count" class="modal-toolbar-label" data-i18n="modal_question_count_label">Questions</label>
+                <span id="prompt-count-info" class="prompt-count-info">
+                  <button type="button" id="prompt-count-info-btn" class="prompt-info-btn" aria-label="Question count tip" aria-describedby="prompt-count-tooltip" aria-expanded="false">!</button>
+                  <span id="prompt-count-tooltip" class="prompt-info-tooltip" role="tooltip" data-i18n="modal_question_count_tip">more slides = more questions</span>
+                </span>
+              </span>
+              <select id="prompt-question-count" class="prompt-count-select">
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="40" selected>40</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <p class="prompt-privacy-warning" role="note" data-i18n="modal_prompt_privacy_warn">
+          Privacy reminder: Do not paste or upload lecture notes containing personal data of other people (names, emails, ID numbers, or student lists) into third-party AI tools.
+        </p>
+        <div id="prompt-gate-notice" class="prompt-gate-notice" role="status" aria-live="polite">
+          <h3 class="prompt-gate-title" data-i18n="prompt_gate_title">Select your options first</h3>
+          <p id="prompt-gate-text" class="prompt-gate-text" data-i18n="prompt_gate_both">
+            Choose a Version and a Language above to generate your AI prompt.
+          </p>
+        </div>
+        <div id="prompt-content-layout" class="prompt-content-layout is-hidden" hidden>
+          <div class="prompt-textarea-wrap">
+            <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
+            <textarea id="ai-prompt-textarea" class="prompt-textarea is-hidden" readonly rows="14" hidden></textarea>
+          </div>
+          <div id="prompt-toolbar-actions" class="prompt-side-actions is-hidden" hidden>
+            <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm prompt-side-btn">
+              <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt" disabled>Copy Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="modal-backdrop is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title" data-i18n="confirm_default_title">Confirm Action</h2>
+        <button type="button" id="confirm-modal-close" class="modal-close-btn" aria-label="Close confirmation dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="modal-description"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary" data-i18n="confirm_cancel">Cancel</button>
+        <button type="button" id="confirm-accept-btn" class="btn btn-primary" data-i18n="confirm_accept">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/state.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/prompt-data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/csv-vault.js"></script>
+  <script type="module" src="/src/firebase-client.ts"></script>
+  <script type="module" src="/src/admin-courses-page.ts"></script>
+</body>
+</html>

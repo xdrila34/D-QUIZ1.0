@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coding Courses — QUIZZARD by D.L</title>
+  <meta name="description" content="Learn Python and JavaScript interactively in your browser with worked examples, live code execution, and automated test cases on QUIZZARD by D.L." />
+  <meta property="og:title" content="Coding Courses — QUIZZARD by D.L" />
+  <meta property="og:description" content="Interactive browser-based Python and JavaScript coding courses with instant test feedback." />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=3" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon-64x64.png?v=3" />
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=3" />
+  <link rel="shortcut icon" type="image/x-icon" href="favicon.ico?v=3" />
+  <link rel="apple-touch-icon" sizes="192x192" href="favicon-192x192.png?v=3" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/theme.js"></script>
+  <script src="js/splash.js"></script>
+</head>
+<body data-page="code">
+  <!-- Top Navigation Bar -->
+  <header class="navbar" role="banner">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand" aria-label="QUIZZARD by D.L Home">
+        <span class="nav-logo-crop">
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-light"
+            width="224"
+            height="63"
+          />
+          <img
+            src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+            alt="QUIZZARD by D.L"
+            class="nav-logo-img logo-for-dark"
+            width="224"
+            height="63"
+          />
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+        <a href="tutorial.html" class="nav-link" data-i18n="nav_tutorial">Tutorial</a>
+        <a href="flashcards.html" class="nav-link" data-i18n="nav_flashcards">Flashcards</a>
+        <a href="quiz.html" class="nav-link" data-i18n="nav_quiz">Quiz</a>
+        <a href="code.html" class="nav-link is-active" aria-current="page" data-i18n="nav_courses">Courses</a>
+        <div id="nav-lang-dropdown" class="nav-lang-dropdown">
+          <button type="button" id="nav-lang-btn" class="nav-lang-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-lang-menu" aria-label="Language">
+            <span id="nav-lang-active-flag" class="flag-icon" aria-hidden="true">
+              <svg width="18" height="12" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                <rect width="60" height="42" fill="#012169" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+              </svg>
+            </span>
+            <span id="nav-lang-active-label" class="nav-lang-label" data-i18n="lang_abbr_en">ENG</span>
+            <svg class="nav-lang-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div id="nav-lang-menu" class="nav-lang-menu is-hidden" role="menu" aria-label="Language" hidden>
+            <button type="button" class="nav-lang-option" data-lang-choice="en" role="menuitemradio" aria-checked="true" aria-label="English" title="English">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#012169" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#FFFFFF" stroke-width="7" />
+                  <path d="M0 0L60 42M60 0L0 42" stroke="#C8102E" stroke-width="4" />
+                  <path d="M30 0V42M0 21H60" stroke="#FFFFFF" stroke-width="11" />
+                  <path d="M30 0V42M0 21H60" stroke="#C8102E" stroke-width="6.5" />
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_en">ENG</span>
+            </button>
+            <button type="button" class="nav-lang-option" data-lang-choice="sq" role="menuitemradio" aria-checked="false" aria-label="Shqip" title="Shqip">
+              <span class="flag-icon" aria-hidden="true">
+                <svg width="20" height="14" viewBox="0 0 60 42" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="60" height="42" fill="#E41E20" />
+                  <g fill="#111111">
+                    <circle cx="26.5" cy="11.5" r="2.1" />
+                    <circle cx="33.5" cy="11.5" r="2.1" />
+                    <path d="M24.2 11L21.5 10.2L24 12.6Z" />
+                    <path d="M35.8 11L38.5 10.2L36 12.6Z" />
+                    <path d="M27 13L28.5 17.5H31.5L33 13L31 15L30 13.5L29 15Z" />
+                    <path d="M30 17L24 14.5L18.5 12L17 15.5L22.5 18L17.5 19.5L23.5 21.5L27 20.5L28 28.5L24.5 32.5L26.5 33.5L29.5 29.5L30 34.5L30.5 29.5L33.5 33.5L35.5 32.5L32 28.5L33 20.5L36.5 21.5L42.5 19.5L37.5 18L43 15.5L41.5 12L36 14.5Z" />
+                  </g>
+                </svg>
+              </span>
+              <span data-i18n="lang_abbr_sq">ALB</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="nav-prompt-btn" class="nav-prompt-cta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 4H6C4.89543 4 4 4.89543 4 6V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M14 4H20V10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M20 4L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span data-i18n="nav_ai_prompt">AI Prompt</span>
+        </button>
+        <button type="button" id="nav-auth-btn" class="btn btn-secondary btn-sm nav-auth-btn">
+          <span data-i18n="nav_sign_in">Sign In</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container courses-main-container">
+    <!-- CATALOG VIEW -->
+    <section id="courses-catalog-view" class="courses-catalog-view">
+      <div class="courses-hero-header">
+        <div>
+          <span class="mode-index" data-i18n="code_kicker">Interactive Coding Studio</span>
+          <h1 class="courses-page-title" data-i18n="code_catalog_title">Coding Courses</h1>
+          <p class="courses-page-subtitle" data-i18n="code_catalog_subtitle">
+            Read concise explanations, run worked examples, and solve hands-on coding tasks right in your browser.
+          </p>
+        </div>
+        <div class="courses-catalog-filters" role="group" aria-label="Filter courses by language">
+          <button type="button" class="filter-tab active" data-course-lang="all" aria-pressed="true" data-i18n="filter_all">All</button>
+          <button type="button" class="filter-tab" data-course-lang="python" aria-pressed="false">Python</button>
+          <button type="button" class="filter-tab" data-course-lang="javascript" aria-pressed="false">JavaScript</button>
+        </div>
+      </div>
+
+      <div id="courses-guest-note" class="courses-guest-banner is-hidden" hidden>
+        <span data-i18n="code_guest_catalog_note">
+          Guests can try Lesson 1 of every course immediately. Sign in for free to unlock all lessons and save your code &amp; progress.
+        </span>
+        <button type="button" id="courses-guest-signin-btn" class="btn btn-primary btn-sm" data-i18n="nav_sign_in">Sign In</button>
+      </div>
+
+      <div id="courses-loading" class="card courses-empty-card">
+        <p class="hero-subtitle" data-i18n="code_loading_courses">Loading courses...</p>
+      </div>
+
+      <div id="courses-grid" class="courses-grid is-hidden" hidden></div>
+
+      <div id="courses-empty" class="card courses-empty-card is-hidden" hidden>
+        <p class="hero-subtitle" data-i18n="code_no_courses">No published courses match this filter yet.</p>
+      </div>
+    </section>
+
+    <!-- STUDIO VIEW (ACTIVE COURSE) -->
+    <section id="course-studio-view" class="course-studio-view is-hidden" hidden>
+      <div class="course-studio-topbar card">
+        <div class="course-topbar-left">
+          <button type="button" id="course-back-btn" class="btn btn-secondary btn-sm">
+            &larr; <span data-i18n="code_back_to_courses">All Courses</span>
+          </button>
+          <div class="course-topbar-title-wrap">
+            <span id="studio-course-emoji" class="course-emoji-sm" aria-hidden="true">🐍</span>
+            <div>
+              <h1 id="studio-course-title" class="course-topbar-title">Python Basics</h1>
+              <div class="course-topbar-meta">
+                <span id="studio-course-lang" class="course-lang-badge">Python</span>
+                <span id="studio-course-progress-text" class="course-progress-label">0 / 5 completed</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="course-topbar-right">
+          <div id="studio-pyodide-status" class="course-runtime-status is-hidden" role="status" aria-live="polite" hidden>
+            <span class="course-runtime-dot" aria-hidden="true"></span>
+            <span id="studio-pyodide-status-text">Loading Python runtime...</span>
+          </div>
+          <div class="course-topbar-progress-wrap" aria-label="Course progress">
+            <div class="course-progress-track">
+              <div id="studio-course-progress-fill" class="course-progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="course-studio-grid">
+        <!-- Lesson Sidebar -->
+        <aside class="card course-sidebar" aria-label="Course lessons">
+          <div class="course-sidebar-header">
+            <h2 class="course-sidebar-title" data-i18n="code_lessons_heading">Lessons</h2>
+            <span id="studio-lesson-count-badge" class="course-lesson-count">0</span>
+          </div>
+          <ol id="course-lesson-list" class="course-lesson-list"></ol>
+        </aside>
+
+        <!-- Active Lesson Workspace -->
+        <div class="course-workspace">
+          <!-- Guest Lock Gate (when guest clicks Lesson 2+) -->
+          <div id="lesson-guest-gate" class="card course-gate-card is-hidden" hidden>
+            <h2 class="course-section-title" data-i18n="code_guest_gate_title">Sign in to continue this course</h2>
+            <p class="course-gate-desc" data-i18n="code_guest_gate_desc">
+              Lesson 1 is open to everyone without an account. Sign in for free to unlock all lessons and save your progress &amp; code across devices.
+            </p>
+            <div class="course-gate-actions">
+              <button type="button" id="lesson-guest-signin-btn" class="btn btn-primary" data-i18n="code_signin_unlock">Sign In with Google</button>
+              <button type="button" id="lesson-guest-back-l1-btn" class="btn btn-secondary" data-i18n="code_back_to_lesson1">Return to Lesson 1</button>
+            </div>
+          </div>
+
+          <!-- Lesson Content & Editor -->
+          <div id="lesson-main-content" class="lesson-main-content">
+            <!-- 2-Step Guided Lesson Stepper -->
+            <div class="lesson-stepper card" role="tablist" aria-label="Lesson stages">
+              <button
+                type="button"
+                id="lesson-step-learn-btn"
+                class="lesson-step-pill is-active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="lesson-learn-card"
+              >
+                <span class="lesson-step-num" aria-hidden="true">1</span>
+                <span class="lesson-step-copy">
+                  <strong data-i18n="code_step1_title">Learn the Example</strong>
+                  <small id="lesson-step1-sub" data-i18n="code_step1_sub">Read &amp; run the worked example first</small>
+                </span>
+              </button>
+              <span class="lesson-step-arrow" aria-hidden="true">&rarr;</span>
+              <button
+                type="button"
+                id="lesson-step-practice-btn"
+                class="lesson-step-pill is-locked"
+                role="tab"
+                aria-selected="false"
+                aria-controls="lesson-editor-card"
+                disabled
+              >
+                <span class="lesson-step-num" aria-hidden="true">2</span>
+                <span class="lesson-step-copy">
+                  <strong data-i18n="code_step2_title">Write Code &amp; AI Review</strong>
+                  <small id="lesson-step2-sub" data-i18n="code_step2_locked_sub">Complete Step 1 to unlock task</small>
+                </span>
+              </button>
+            </div>
+
+            <!-- STEP 1: Header, Explanation & Worked Example Card -->
+            <article id="lesson-learn-card" class="card lesson-card" role="tabpanel" aria-labelledby="lesson-step-learn-btn">
+              <div class="lesson-header-row">
+                <div>
+                  <span id="lesson-step-label" class="mode-index">Lesson 1 of 10</span>
+                  <h2 id="lesson-title" class="lesson-title">Lesson Title</h2>
+                </div>
+                <div class="lesson-badges">
+                  <span id="lesson-status-badge" class="lesson-status-badge">In Progress</span>
+                  <span id="lesson-attempts-badge" class="lesson-attempts-badge is-hidden" hidden></span>
+                </div>
+              </div>
+
+              <div id="lesson-explanation" class="lesson-markdown"></div>
+
+              <!-- Worked Example -->
+              <div id="lesson-example-section" class="lesson-example-box is-hidden" hidden>
+                <div class="lesson-example-header">
+                  <span class="lesson-sub-label" data-i18n="code_worked_example">Worked Example</span>
+                  <div class="lesson-example-actions">
+                    <span id="lesson-example-done-badge" class="lesson-example-done-badge is-hidden" hidden data-i18n="code_example_learned_badge">Example ran ✓</span>
+                    <button type="button" id="run-example-btn" class="btn btn-primary btn-sm">
+                      &#9654; <span data-i18n="code_run_example">Run example</span>
+                    </button>
+                  </div>
+                </div>
+                <pre class="lesson-example-pre"><code id="lesson-example-code"></code></pre>
+                <div id="lesson-example-output-wrap" class="lesson-output-panel is-hidden" hidden>
+                  <div class="lesson-output-label" data-i18n="code_example_output">Example Output</div>
+                  <pre id="lesson-example-output" class="lesson-output-pre"></pre>
+                </div>
+              </div>
+
+              <!-- Step 1 -> Step 2 Gate Footer -->
+              <div id="lesson-step1-footer" class="lesson-step1-footer">
+                <p id="lesson-step1-hint" class="lesson-step1-hint" data-i18n="code_step1_run_prompt">
+                  Step 1: Click <strong>Run example</strong> above to see how the concept works, then continue to your coding task.
+                </p>
+                <button type="button" id="continue-to-task-btn" class="btn btn-primary" disabled>
+                  <span data-i18n="code_continue_to_task">I've Learned the Example &rarr; Start Task</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- STEP 2: Task + Editor + AI Implementation Review + Results Card -->
+            <section id="lesson-editor-card" class="card lesson-editor-card is-hidden" role="tabpanel" aria-labelledby="lesson-step-practice-btn" aria-label="Coding task and editor" hidden>
+              <div class="lesson-practice-topbar">
+                <button type="button" id="back-to-example-btn" class="btn btn-secondary btn-sm">
+                  &larr; <span data-i18n="code_review_example_btn">Review Example</span>
+                </button>
+                <span class="lesson-practice-stage-tag" data-i18n="code_step2_badge">Step 2 &middot; Write &amp; Verify with AI</span>
+              </div>
+
+              <div class="lesson-task-box">
+                <div class="lesson-task-header">
+                  <span class="lesson-sub-label" data-i18n="code_your_task">Your Task</span>
+                  <span class="lesson-fn-pill">
+                    <span data-i18n="code_expected_fn">Function:</span>
+                    <code id="lesson-fn-name">solve</code>
+                  </span>
+                </div>
+                <div id="lesson-task-desc" class="lesson-markdown lesson-task-text"></div>
+              </div>
+
+              <!-- CodeMirror Mount -->
+              <div class="lesson-editor-shell">
+                <div class="lesson-editor-bar">
+                  <span id="editor-lang-label" class="editor-lang-label">Python</span>
+                  <span class="editor-shortcut-hint" data-i18n="code_shortcut_hint">Tab indents &middot; Ctrl+Enter runs tests &amp; AI review</span>
+                </div>
+                <div id="lesson-editor-mount" class="lesson-editor-mount"></div>
+              </div>
+
+              <!-- Action Toolbar -->
+              <div class="lesson-toolbar">
+                <div class="lesson-toolbar-left">
+                  <button type="button" id="run-tests-btn" class="btn btn-primary">
+                    &#9654; <span data-i18n="code_run_and_review">Run &amp; AI Check</span>
+                  </button>
+                  <button type="button" id="ai-review-only-btn" class="btn btn-secondary btn-sm">
+                    &#10024; <span data-i18n="code_ai_review_btn">Ask AI to Review</span>
+                  </button>
+                  <button type="button" id="toggle-hint-btn" class="btn btn-secondary btn-sm is-hidden" hidden>
+                    <span data-i18n="code_hint_btn">Hint</span>
+                  </button>
+                  <button type="button" id="reset-code-btn" class="btn btn-secondary btn-sm">
+                    <span data-i18n="code_reset_btn">Reset</span>
+                  </button>
+                  <button type="button" id="toggle-solution-btn" class="btn btn-secondary btn-sm is-hidden" hidden>
+                    <span data-i18n="code_show_solution">Show solution</span>
+                  </button>
+                </div>
+                <div class="lesson-toolbar-right">
+                  <button type="button" id="next-lesson-btn" class="btn btn-primary btn-sm" disabled>
+                    <span data-i18n="code_next_lesson">Next lesson</span> &rarr;
+                  </button>
+                </div>
+              </div>
+
+              <!-- Collapsible Hint -->
+              <div id="lesson-hint-box" class="lesson-callout lesson-callout--hint is-hidden" hidden>
+                <div class="lesson-callout-title" data-i18n="code_hint_btn">Hint</div>
+                <div id="lesson-hint-text" class="lesson-markdown"></div>
+              </div>
+
+              <!-- Collapsible Solution -->
+              <div id="lesson-solution-box" class="lesson-callout lesson-callout--solution is-hidden" hidden>
+                <div class="lesson-callout-header">
+                  <span class="lesson-callout-title" data-i18n="code_solution_heading">Reference Solution</span>
+                  <button type="button" id="use-solution-btn" class="btn btn-secondary btn-sm" data-i18n="code_copy_to_editor">Copy to editor</button>
+                </div>
+                <pre class="lesson-example-pre"><code id="lesson-solution-code"></code></pre>
+              </div>
+
+              <!-- Guest Lesson 1 Completion Banner -->
+              <div id="lesson-guest-passed-banner" class="lesson-callout lesson-callout--success is-hidden" hidden>
+                <div class="lesson-callout-header">
+                  <div>
+                    <strong data-i18n="code_guest_l1_passed_title">Awesome! You passed Lesson 1.</strong>
+                    <p class="lesson-callout-sub" data-i18n="code_guest_l1_passed_desc">Sign in with Google for free to save your progress and unlock the rest of this course.</p>
+                  </div>
+                  <button type="button" id="lesson-guest-passed-signin-btn" class="btn btn-primary btn-sm" data-i18n="code_signin_unlock">Sign In with Google</button>
+                </div>
+              </div>
+
+              <!-- AI Code Implementation Review Panel -->
+              <div id="lesson-ai-review-card" class="lesson-ai-review-card is-hidden" aria-live="polite" hidden>
+                <div class="lesson-ai-review-header">
+                  <div class="lesson-ai-review-title-wrap">
+                    <span class="lesson-ai-review-kicker" data-i18n="code_ai_review_label">AI Implementation Review</span>
+                    <h3 id="lesson-ai-review-verdict" class="lesson-ai-review-verdict">Reviewing your code...</h3>
+                  </div>
+                  <span id="lesson-ai-review-badge" class="lesson-ai-review-badge">Checking</span>
+                </div>
+                <p id="lesson-ai-review-feedback" class="lesson-ai-review-feedback"></p>
+                <div id="lesson-ai-review-concept" class="lesson-ai-review-concept is-hidden" hidden></div>
+                <ul id="lesson-ai-review-suggestions" class="lesson-ai-review-suggestions is-hidden" hidden></ul>
+              </div>
+
+              <!-- Program Output & Test Results -->
+              <div id="lesson-results-area" class="lesson-results-area is-hidden" aria-live="polite" hidden>
+                <div id="lesson-run-error" class="lesson-error-box is-hidden" role="alert" hidden></div>
+
+                <div id="lesson-stdout-wrap" class="lesson-output-panel is-hidden" hidden>
+                  <div class="lesson-output-label" data-i18n="code_console_output">Console Output</div>
+                  <pre id="lesson-stdout-pre" class="lesson-output-pre"></pre>
+                </div>
+
+                <div id="lesson-tests-wrap" class="lesson-tests-wrap is-hidden" hidden>
+                  <div id="lesson-tests-summary" class="lesson-tests-summary"></div>
+                  <div class="lesson-tests-table-wrap">
+                    <table class="lesson-tests-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th data-i18n="code_col_input">Input</th>
+                          <th data-i18n="code_col_expected">Expected</th>
+                          <th data-i18n="code_col_got">Got</th>
+                          <th data-i18n="code_col_status">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="lesson-tests-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Multi-Turn Gemini AI Coding Tutor Chat -->
+            <section id="lesson-ai-tutor-card" class="card lesson-ai-tutor-card" aria-label="AI Coding Tutor Chat">
+              <div class="ai-tutor-header">
+                <div>
+                  <span class="mode-index" data-i18n="code_tutor_kicker">AI Coding Tutor</span>
+                  <h3 class="ai-tutor-title" data-i18n="code_tutor_title">Ask about the example or your code</h3>
+                </div>
+                <button type="button" id="ai-tutor-clear-btn" class="btn btn-secondary btn-sm" data-i18n="code_tutor_clear">Clear chat</button>
+              </div>
+
+              <div class="ai-tutor-chips" role="group" aria-label="Quick tutor questions">
+                <button type="button" class="ai-tutor-chip" data-tutor-prompt-key="explain_example" data-i18n="code_tutor_chip_example">Explain the example line by line</button>
+                <button type="button" class="ai-tutor-chip" data-tutor-prompt-key="check_approach" data-i18n="code_tutor_chip_approach">Is my approach on the right track?</button>
+                <button type="button" class="ai-tutor-chip" data-tutor-prompt-key="small_hint" data-i18n="code_tutor_chip_hint">Give me a small hint</button>
+              </div>
+
+              <div id="ai-tutor-messages" class="ai-tutor-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+              <form id="ai-tutor-form" class="ai-tutor-form">
+                <label for="ai-tutor-input" class="visually-hidden" data-i18n="code_tutor_input_label">Ask your AI Coding Tutor</label>
+                <textarea
+                  id="ai-tutor-input"
+                  class="ai-tutor-input"
+                  rows="2"
+                  maxlength="1800"
+                  data-i18n-placeholder="code_tutor_placeholder"
+                  placeholder="Ask how the example works, why a test failed, or how to improve your code..."
+                ></textarea>
+                <button type="submit" id="ai-tutor-send-btn" class="btn btn-primary btn-sm ai-tutor-send-btn">
+                  <span data-i18n="code_tutor_send">Send</span>
+                </button>
+              </form>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="site-footer-inner">
+      <div class="footer-brand-note">
+        <a href="index.html" class="footer-logo-badge" aria-label="QUIZZARD by D.L Home">
+          <span class="footer-logo-crop">
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_transparent_8ab67196.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-light"
+              width="194"
+              height="55"
+            />
+            <img
+              src="assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              data-file-fallback="public/assets/aistudio/Quizzard_Logo_1x_white_text_transparent__1__fd9d5ed5.png"
+              alt="Quizzard by D.L"
+              class="footer-logo-img logo-for-dark"
+              width="194"
+              height="55"
+            />
+          </span>
+        </a>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span data-i18n="footer_note">Use instantly in your browser without an account, or sign in anytime to save CSVs and quiz scores.</span>
+      </div>
+      <div class="footer-actions">
+        <div class="footer-theme-toggle" role="group" aria-label="Theme">
+          <button type="button" class="footer-theme-btn" data-theme-choice="light" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2" />
+              <path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span data-i18n="theme_light">Light</span>
+          </button>
+          <button type="button" class="footer-theme-btn" data-theme-choice="dark" aria-pressed="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="theme_dark">Dark</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- AI PROMPT MODAL -->
+  <div id="ai-prompt-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-prompt-title" hidden>
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <h2 id="modal-prompt-title" class="modal-title" data-i18n="modal_prompt_title_home">AI CSV Prompt Generator</h2>
+        <button type="button" id="modal-prompt-close" class="modal-close-btn" aria-label="Close AI Prompt modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-description" data-i18n="modal_prompt_desc_home">
+          Choose the mode and language below, then copy the prompt and give it to any AI agent with your study material.
+        </p>
+        <div class="modal-toolbar">
+          <div class="modal-toolbar-group">
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_version_label">Version</span>
+              <div id="prompt-mode-tabs" class="filter-tabs" role="tablist" aria-label="Prompt version">
+                <button type="button" class="filter-tab" data-mode="quiz" role="tab" aria-selected="false" data-i18n="nav_quiz">Quiz</button>
+                <button type="button" class="filter-tab" data-mode="flashcards" role="tab" aria-selected="false" data-i18n="nav_flashcards">Flashcards</button>
+                <button type="button" class="filter-tab" data-mode="course" role="tab" aria-selected="false" data-i18n="prompt_mode_course">Coding Course</button>
+              </div>
+            </div>
+            <div class="modal-toolbar-pair">
+              <span class="modal-toolbar-label" data-i18n="modal_lang_label">Language</span>
+              <div id="prompt-lang-tabs" class="filter-tabs" role="tablist" aria-label="Prompt language">
+                <button type="button" class="filter-tab" data-lang="en" role="tab" aria-selected="false" data-i18n="lang_en">English</button>
+                <button type="button" class="filter-tab" data-lang="sq" role="tab" aria-selected="false" data-i18n="lang_sq">Shqip</button>
+              </div>
+            </div>
+            <div id="prompt-count-pair" class="modal-toolbar-pair">
+              <span class="prompt-count-label-wrap">
+                <label for="prompt-question-count" class="modal-toolbar-label" data-i18n="modal_question_count_label">Questions</label>
+                <span id="prompt-count-info" class="prompt-count-info">
+                  <button type="button" id="prompt-count-info-btn" class="prompt-info-btn" aria-label="Question count tip" aria-describedby="prompt-count-tooltip" aria-expanded="false">!</button>
+                  <span id="prompt-count-tooltip" class="prompt-info-tooltip" role="tooltip" data-i18n="modal_question_count_tip">more slides = more questions</span>
+                </span>
+              </span>
+              <select id="prompt-question-count" class="prompt-count-select">
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="40" selected>40</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <p class="prompt-privacy-warning" role="note" data-i18n="modal_prompt_privacy_warn">
+          Privacy reminder: Do not paste or upload lecture notes containing personal data of other people (names, emails, ID numbers, or student lists) into third-party AI tools.
+        </p>
+        <div id="prompt-gate-notice" class="prompt-gate-notice" role="status" aria-live="polite">
+          <h3 class="prompt-gate-title" data-i18n="prompt_gate_title">Select your options first</h3>
+          <p id="prompt-gate-text" class="prompt-gate-text" data-i18n="prompt_gate_both">
+            Choose a Version and a Language above to generate your AI prompt.
+          </p>
+        </div>
+        <div id="prompt-content-layout" class="prompt-content-layout is-hidden" hidden>
+          <div class="prompt-textarea-wrap">
+            <label for="ai-prompt-textarea" class="visually-hidden">AI Prompt Text</label>
+            <textarea id="ai-prompt-textarea" class="prompt-textarea is-hidden" readonly rows="14" hidden></textarea>
+          </div>
+          <div id="prompt-toolbar-actions" class="prompt-side-actions is-hidden" hidden>
+            <button type="button" id="copy-prompt-top-btn" class="btn btn-secondary btn-sm prompt-side-btn">
+              <span id="copy-prompt-top-text" data-i18n="copy_prompt">Copy Prompt</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="copy-prompt-btn" class="btn btn-primary" data-i18n="copy_prompt" disabled>Copy Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="modal-backdrop is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title" data-i18n="confirm_default_title">Confirm Action</h2>
+        <button type="button" id="confirm-modal-close" class="modal-close-btn" aria-label="Close confirmation dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="modal-description"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary" data-i18n="confirm_cancel">Cancel</button>
+        <button type="button" id="confirm-accept-btn" class="btn btn-primary" data-i18n="confirm_accept">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/state.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/prompt-data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/csv-vault.js"></script>
+  <script type="module" src="/src/firebase-client.ts"></script>
+  <script type="module" src="/src/code-page.ts"></script>
+</body>
+</html>
